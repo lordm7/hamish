@@ -54,7 +54,7 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 ## Pending
 - [x] Write the Project 1 implementation plan (superpowers:writing-plans)
 - [x] Research real Amazon.sa / Noon / Salla / Zid / Shopify fees with sources
-- [ ] Plan 1 final review (whole branch feat/plan1)
-- [ ] Browser end-to-end walk (sign up → product → listings → breakdown → target → dashboard → settings → calculator → Arabic/RTL)
+- [x] Plan 1 final review (whole branch feat/plan1; fix wave 120bc1f + 42a5591)
+- [x] Browser end-to-end walk (sign up → product → listings → breakdown → target → dashboard → settings → calculator → Arabic/RTL)
 - [ ] Plan 2 deploy checklist (also in README "Known limitations / before production"): `SECURE_PROXY_SSL_HEADER` (behind the host's proxy); `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`; HSTS (`SECURE_HSTS_SECONDS`) and `SECURE_SSL_REDIRECT` when not DEBUG; `CSRF_TRUSTED_ORIGINS` for the real domain; a real email backend (email verification is mandatory when DEBUG is off); 404 and 500 templates; static file serving (WhiteNoise); rate limiting on the public calculator; a non-default admin path (not `/admin/`); `manage.py check --deploy` in CI; squash the migrations before the first deploy; load the fee tables once per test session (faster tests); editing and deleting a saved cost
 - [ ] Plan 2 (Arabic translations, Salla connection, ...)
