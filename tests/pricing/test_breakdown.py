@@ -202,3 +202,33 @@ def test_three_decimal_price_gives_halala_rounded_profit():
 def test_return_rate_boundaries_accepted(rate):
     b = worked(True, return_rate=rate, cost_per_return="25")
     assert b.returns_cost == (D("25.00") if rate == "100" else D("0.00"))
+
+
+def test_actual_amounts_replace_table_values():
+    """Per-unit amounts from the seller's real fee reports replace the computed ones."""
+    fees = FeeRule(
+        referral_pct=D("0.15"), min_referral_fee=D("0"), fixed_fee=D("0"),
+        payment_pct=D("0.02"), bands=(FulfilmentBand(1000, D("40"), D("8")),),
+        verified_on=None, complete=True,
+        sources={"referral": "actual", "fixed": "table", "payment": "actual",
+                 "fulfilment": "actual"},
+        actual_referral_fee=D("9.50"), actual_payment_fee=D("1.10"),
+        actual_fulfilment_fee=D("6.40"),
+    )
+    # The actual fulfilment amount beats even the seller's override.
+    b = breakdown(L(override="12", weight=500, longest="20"), C(0, 0, 0, 0, 0), fees,
+                  vat_registered=True)
+    assert (b.referral_fee, b.payment_fee, b.fulfilment_fee) == (
+        D("9.50"), D("1.10"), D("6.40"))
+    assert b.fulfilment_method == "actual"
+    assert b.fee_sources == {"referral": "actual", "fixed": "table", "payment": "actual",
+                             "fulfilment": "actual"}
+    assert "fees_incomplete" not in b.warnings
+
+
+def test_actual_referral_without_pct_is_not_incomplete():
+    fees = F(referral_pct=None, sources={"referral": "actual"})
+    fees = FeeRule(**{**fees.__dict__, "actual_referral_fee": D("5")})
+    b = breakdown(L(override="0"), C(0, 0, 0, 0, 0), fees, vat_registered=True)
+    assert b.referral_fee == D("5.00")
+    assert "fees_incomplete" not in b.warnings

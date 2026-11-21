@@ -40,14 +40,19 @@ WHERE EACH FEE COMES FROM ("fee sources")
 Every fee component (referral, fixed, payment, fulfilment) carries a source saying how
 much to trust it:
     "actual"  - read from a real order/invoice of the seller
-    "seller"  - typed in by the seller (a fulfilment_fee_override)
+    "seller"  - typed in by the seller (a fulfilment_fee_override, or an account override)
     "table"   - from our verified fee table
     "unknown" - we do not know it; the number shown may be too optimistic
 Priority when choosing: actual, then seller, then table, then unknown.
 If a FeeRule does not say (sources=None), we infer: referral is "table" if we have a
 referral percentage, else "unknown"; fixed and payment are "table". Fulfilment is always
-decided here: override -> "seller"; a matching band -> "table"; no bands at all -> "table"
-(nothing to charge); bands exist but none matched -> "unknown".
+decided here: an actual amount -> "actual"; else override -> "seller"; a matching band ->
+"table"; no bands at all -> "table" (nothing to charge); bands exist but none matched -> "unknown".
+
+ACTUAL AMOUNTS: a FeeRule may carry per-unit amounts read from the seller's real fee
+reports (actual_referral_fee, actual_payment_fee, actual_fulfilment_fee). When one is set,
+it is used as-is for that component instead of the percentage/band calculation. (The
+fixed fee is already an amount, so an actual fixed fee simply goes in fixed_fee.)
 Any "unknown" source (or an incomplete rule) adds the warning "fees_incomplete" once.
 """
 
@@ -62,7 +67,7 @@ ZERO = Decimal("0")
 ONE_PLUS_VAT = Decimal("1") + VAT_RATE  # 1.15
 
 FeeSource = Literal["actual", "table", "seller", "unknown"]
-FulfilmentMethod = Literal["manual", "band", "none", "missing"]
+FulfilmentMethod = Literal["actual", "manual", "band", "none", "missing"]
 
 
 @dataclass(frozen=True)
@@ -100,6 +105,11 @@ class FeeRule:
     complete: bool  # False means some values are unknown
     # Optional per-component sources: keys "referral", "fixed", "payment", "fulfilment".
     sources: dict[str, FeeSource] | None = None
+    # Optional per-unit amounts (ex-VAT) from the seller's real fee reports. When set, each
+    # replaces the amount the table would give for that component (see module docstring).
+    actual_referral_fee: Decimal | None = None
+    actual_payment_fee: Decimal | None = None
+    actual_fulfilment_fee: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -143,6 +153,8 @@ class Breakdown:
 
 def _pick_fulfilment(listing: ListingInputs, fees: FeeRule) -> tuple[Decimal, FulfilmentMethod]:
     """Work out the fulfilment fee and how we got it."""
+    if fees.actual_fulfilment_fee is not None:  # real fee reports beat everything
+        return q(fees.actual_fulfilment_fee), "actual"
     if listing.fulfilment_fee_override is not None:
         return q(listing.fulfilment_fee_override), "manual"
     if not fees.bands:
@@ -164,7 +176,9 @@ def _fee_sources(fees: FeeRule, method: FulfilmentMethod) -> dict[str, FeeSource
         "fixed": given.get("fixed", "table"),
         "payment": given.get("payment", "table"),
     }
-    if method == "manual":
+    if method == "actual":
+        sources["fulfilment"] = "actual"
+    elif method == "manual":
         sources["fulfilment"] = "seller"
     elif method == "missing":
         sources["fulfilment"] = "unknown"
@@ -190,12 +204,17 @@ def breakdown(
     net_revenue = q(price - output_vat)
 
     # --- Marketplace fees (ex-VAT; percentages apply to the VAT-inclusive price) ---
-    if fees.referral_pct is None:
+    if fees.actual_referral_fee is not None:
+        referral_fee = q(fees.actual_referral_fee)  # from the seller's real fee reports
+    elif fees.referral_pct is None:
         referral_fee = ZERO  # unknown; flagged with a warning below
     else:
         referral_fee = max(q(price * fees.referral_pct), fees.min_referral_fee)
     fixed_fee = q(fees.fixed_fee)
-    payment_fee = q(price * fees.payment_pct)
+    if fees.actual_payment_fee is not None:
+        payment_fee = q(fees.actual_payment_fee)
+    else:
+        payment_fee = q(price * fees.payment_pct)
     fulfilment_fee, method = _pick_fulfilment(listing, fees)
     fee_total = referral_fee + fixed_fee + payment_fee + fulfilment_fee
 
@@ -239,7 +258,7 @@ def breakdown(
         warnings.append("fulfilment_fee_missing")
     if (
         not fees.complete
-        or fees.referral_pct is None
+        or (fees.referral_pct is None and fees.actual_referral_fee is None)
         or any(s == "unknown" for s in sources.values())
     ):
         warnings.append("fees_incomplete")  # added once, however many reasons there are
