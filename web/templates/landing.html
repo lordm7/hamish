@@ -29,19 +29,21 @@
       <div class="waterfall">
         {% include "partials/waterfall_row.html" with label=_("Sale price, VAT included") amount=example.price kind="start" %}
         {% for row in example.rows %}
-          {% include "partials/waterfall_row.html" with label=row.label amount=row.amount swatch=row.swatch kind="" status="" %}
+          {% include "partials/waterfall_row.html" with label=row.label amount=row.amount swatch=row.swatch source=row.source verified_on=example.verified_on kind="" status="" %}
         {% endfor %}
         {% include "partials/waterfall_row.html" with label=_("Profit you keep") amount=example.profit kind="total" status="ok" swatch="var(--color-ok)" %}
       </div>
       <div class="mt-5">
-        <div class="split-bar" role="img" aria-label="{% blocktranslate with pct=example.margin_pct|stringformat:'.1f' %}Of the price, {{ pct }}% is profit{% endblocktranslate %}">
+        <div class="split-bar" role="img" aria-label="{% blocktranslate with price=example.price|money profit=example.profit|money %}Of the {{ price }} SAR price, {{ profit }} SAR is profit{% endblocktranslate %}">
           {% for row in example.rows %}<span style="width: {{ row.share|stringformat:'.2f' }}%; background: {{ row.swatch }}"></span>{% endfor %}<span style="width: {{ example.profit_share|stringformat:'.2f' }}%; background: var(--color-ok)"></span>
         </div>
         <p class="mt-2 flex items-center justify-between text-sm text-ink-soft">
           <span>{% translate "Where the price goes" %}</span>
-          <span>{% translate "Margin" %} <span class="money font-semibold text-ok">{{ example.margin_pct|stringformat:".1f" }}%</span></span>
+          {# Margin as the engine defines it: profit / net revenue (price without VAT). #}
+          <span>{% translate "Margin on net revenue" %} <span class="money font-semibold text-ok">{{ example.margin_pct|stringformat:".1f" }}%</span></span>
         </p>
       </div>
+      <div class="mt-4">{% include "partials/estimate_note.html" with verified_on=example.verified_on %}</div>
     </figure>
   </div>
 </section>

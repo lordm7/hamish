@@ -1,5 +1,6 @@
 {% load i18n %}{% comment %}
 "Estimate" note shown under computed numbers. Usage:
-  {% include "partials/estimate_note.html" with verified_on=schedule.verified_on %}
-Without verified_on it just says "Estimate".
-{% endcomment %}<span class="estimate-note">{% include "partials/icon.html" with name="info" %}{% if verified_on %}{% blocktranslate with date=verified_on|date:"j M Y" %}Estimate · fees verified on {{ date }}{% endblocktranslate %}{% else %}{% translate "Estimate" %}{% endif %}</span>
+  {% include "partials/estimate_note.html" with verified_on=breakdown.verified_on %}
+Without verified_on it just says "Estimate". The date sits in <bdi> so it never
+reorders inside Arabic text.
+{% endcomment %}<span class="estimate-note">{% include "partials/icon.html" with name="info" %}<span>{% if verified_on %}{% blocktranslate with date=verified_on|date:"j M Y" %}Estimate · fees verified on <bdi>{{ date }}</bdi>{% endblocktranslate %}{% else %}{% translate "Estimate" %}{% endif %}</span></span>

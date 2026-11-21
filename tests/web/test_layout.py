@@ -4,6 +4,8 @@ These tests only check the HTML Django renders. They never need the built CSS fi
 (web/static/dist/app.css is a build output and is gitignored).
 """
 
+from decimal import Decimal
+
 import pytest
 from django.urls import reverse
 
@@ -77,3 +79,52 @@ def test_styleguide_only_in_debug(client, settings):
     html = response.content.decode()
     for marker in ("badge-loss", "badge-thin", "badge-ok", "badge-unknown", "waterfall-row"):
         assert marker in html
+
+
+# --- Fix round 1: engine-backed example, sources, form a11y --------------------------
+
+
+def test_landing_margin_matches_engine(client):
+    """Margin is profit / net revenue (17.00 / 100.00), as the engine computes it."""
+    html = client.get("/en/").content.decode()
+    assert "17.0%" in html
+    assert "14.8%" not in html
+
+
+def test_landing_example_comes_from_engine():
+    from web.views.pages import example_breakdown
+
+    example = example_breakdown()
+    assert example["profit"] == Decimal("17.00")
+    assert example["margin_pct"] == Decimal("17.00")
+    amounts = {row["key"]: row["amount"] for row in example["rows"]}
+    assert amounts == {
+        "vat": Decimal("-15.00"), "referral": Decimal("-15.00"),
+        "fulfilment": Decimal("-12.00"), "cost": Decimal("-45.00"),
+        "ads": Decimal("-8.00"), "returns": Decimal("-3.00"),
+    }
+
+
+def test_landing_example_shows_sources_and_estimate_note(client):
+    html = client.get("/en/").content.decode()
+    assert "fee table (verified on <bdi>1 Nov 2026</bdi>)" in html
+    assert html.count("entered by seller") == 3  # cost, ads, returns
+    assert "Estimate · fees verified on <bdi>1 Nov 2026</bdi>" in html
+    assert "Illustrative example, not real seller data" in html
+
+
+def test_login_password_has_no_dangling_describedby(client):
+    """allauth's password help text is hidden on our login page, so the input must not
+    point aria-describedby at it."""
+    html = client.get(reverse("account_login")).content.decode()
+    assert "id_password_helptext" not in html
+
+
+def test_field_errors_are_linked_to_the_input(client):
+    response = client.post(
+        reverse("account_signup"), {"email": "not-an-email", "password1": "", "password2": ""}
+    )
+    html = response.content.decode()
+    assert 'id="id_email_error"' in html
+    assert 'aria-describedby="id_email_error"' in html
+    assert 'aria-invalid="true"' in html

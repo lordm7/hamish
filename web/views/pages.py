@@ -8,38 +8,83 @@ from django.http import Http404
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 
-VAT_RATE = Decimal("0.15")
+from pricing.engine import CostInputs, FeeRule, FulfilmentBand, ListingInputs, breakdown
+
+# The landing example's "fee table" date. Illustrative, like the rest of the example.
+EXAMPLE_VERIFIED_ON = date(2026, 11, 1)
 
 
 def example_breakdown():
     """An ILLUSTRATIVE breakdown of one sale, for the landing page and the styleguide.
 
-    The numbers are made up to show how the breakdown reads; they are not a real
-    seller's data and not real fee rates. The page labels them as an example.
-    Each row: key, label, amount (negative = deducted), swatch colour for the split bar.
+    The inputs are made up (not a real seller, not a real channel's fee rates), and the
+    page says so. The numbers themselves come from the real profit engine, so the
+    example can never disagree with how Hamish actually calculates profit and margin.
+
+    Inputs chosen so the result reads cleanly:
+      price 115.00 incl. VAT -> VAT 15.00, net revenue 100.00
+      referral 15.00, fulfilment 12.00 (from a weight band), product cost 45.00,
+      ads 8.00, returns 10% x 30.00 = 3.00  ->  profit 17.00, margin 17.00% of net revenue.
     """
-    price = Decimal("115.00")  # what the customer pays, VAT included
-    vat = (price * VAT_RATE / (1 + VAT_RATE)).quantize(Decimal("0.01"))  # 15.00
+    listing = ListingInputs(
+        price=Decimal("115.00"),
+        weight_g=350,
+        longest_cm=Decimal("12"),
+        fulfilment_fee_override=None,
+        own_shipping=Decimal("0"),
+        ad_cost_per_unit=Decimal("8.00"),
+        return_rate_pct=Decimal("10"),
+        cost_per_return=Decimal("30.00"),
+    )
+    costs = CostInputs(
+        purchase=Decimal("45.00"),
+        inbound_shipping=Decimal("0"),
+        customs=Decimal("0"),
+        packaging=Decimal("0"),
+        other=Decimal("0"),
+        vat_inclusive=False,
+    )
+    fees = FeeRule(
+        referral_pct=Decimal("0.1304"),  # 115.00 x 13.04% = 14.996 -> 15.00
+        min_referral_fee=Decimal("0"),
+        fixed_fee=Decimal("0"),
+        payment_pct=Decimal("0"),
+        bands=(FulfilmentBand(max_weight_g=500, max_longest_cm=Decimal("30"),
+                              fee=Decimal("12.00")),),
+        verified_on=EXAMPLE_VERIFIED_ON,
+        complete=True,
+    )
+    result = breakdown(listing, costs, fees, vat_registered=True)
+
+    # One row per deduction. "source" is where the number comes from (see the engine's
+    # fee sources); None = no source tag (VAT is set by law, not looked up).
+    # Swatch colours are CSS variables defined in input.css (--color-split-*).
     deductions = [
-        ("vat", _("VAT 15%"), -vat, "#b7c2bf"),
-        ("referral", _("Marketplace referral fee"), Decimal("-15.00"), "#0d5560"),
-        ("fulfilment", _("Fulfilment fee"), Decimal("-12.00"), "#5e9199"),
-        ("cost", _("Product cost"), Decimal("-45.00"), "#56676d"),
-        ("ads", _("Ads per unit sold"), Decimal("-8.00"), "#94a6aa"),
-        ("returns", _("Returns allowance"), Decimal("-3.00"), "#cdd5d3"),
+        ("vat", _("VAT 15%"), result.output_vat, None),
+        ("referral", _("Marketplace referral fee"), result.referral_fee,
+         result.fee_sources["referral"]),
+        ("fulfilment", _("Fulfilment fee"), result.fulfilment_fee,
+         result.fee_sources["fulfilment"]),
+        ("cost", _("Product cost"), result.landed_cost, "seller"),
+        ("ads", _("Ads per unit sold"), result.ad_cost, "seller"),
+        ("returns", _("Returns allowance"), result.returns_cost, "seller"),
     ]
-    profit = price + sum(amount for _key, _label, amount, _swatch in deductions)
+    price = result.price
     rows = [
-        {"key": key, "label": label, "amount": amount, "swatch": swatch,
-         "share": float(-amount / price * 100)}
-        for key, label, amount, swatch in deductions
+        {"key": key, "label": label, "amount": -amount, "source": source,
+         "swatch": f"var(--color-split-{key})", "share": float(amount / price * 100)}
+        for key, label, amount, source in deductions
     ]
     return {
         "price": price,
         "rows": rows,
-        "profit": profit,
-        "profit_share": float(profit / price * 100),
-        "margin_pct": (profit / price * 100).quantize(Decimal("0.1")),
+        "profit": result.profit,
+        "verified_on": result.verified_on,
+        # Margin as the engine defines it: profit / net revenue (17.00 / 100.00).
+        "margin_pct": result.margin_pct,
+        # Profit as a share of the VAT-inclusive price: only for the split bar's width.
+        # (Not shown as a number, so it can't be mistaken for the margin.)
+        "profit_share": float(result.profit / price * 100),
     }
 
 
@@ -76,5 +121,5 @@ class StyleguideView(TemplateView):
         context = super().get_context_data(**kwargs)
         context["example"] = example_breakdown()
         context["loss_example"] = Decimal("-6.40")
-        context["verified_on"] = date(2026, 11, 1)  # sample date for the estimate note
+        context["verified_on"] = EXAMPLE_VERIFIED_ON
         return context

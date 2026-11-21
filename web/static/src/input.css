@@ -111,9 +111,28 @@
 
   a { color: var(--color-petrol); }
 
+  /* Keyboard focus: a solid 2px petrol ring (about 7.5:1 on paper, well above the
+     3:1 WCAG 1.4.11 minimum), offset so it also shows around petrol buttons. */
   :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--color-petrol) 55%, white);
+    outline: 2px solid var(--color-petrol);
     outline-offset: 2px;
+  }
+
+  /* Placeholders use ink-faint (>= 4.5:1 on white), not the browser's pale grey. */
+  ::placeholder {
+    color: var(--color-ink-faint);
+    opacity: 1;
+  }
+
+  /* Price split-bar colours (used from Python via var(--color-split-*), so they are
+     plain variables rather than Tailwind theme tokens, which are dropped if unused). */
+  :root {
+    --color-split-vat: #b7c2bf;
+    --color-split-referral: #0d5560;
+    --color-split-fulfilment: #5e9199;
+    --color-split-cost: #56676d;
+    --color-split-ads: #94a6aa;
+    --color-split-returns: #cdd5d3;
   }
 
   ::selection { background: var(--color-petrol-wash); }
@@ -160,6 +179,15 @@
     font-variant-numeric: tabular-nums lining-nums;
     unicode-bidi: isolate;
     direction: ltr;
+    white-space: nowrap;
+  }
+  /* partials/amount.html: number + unit as one isolated group, so neighbouring
+     Latin text (e.g. "SAR" next to another amount) never merges with it in RTL.
+     It keeps the page direction, so the unit sits after the number in either language. */
+  .amount {
+    display: inline-flex;
+    align-items: baseline;
+    unicode-bidi: isolate;
     white-space: nowrap;
   }
   .money-unit {
@@ -231,9 +259,10 @@
   }
   .input:hover, .select:hover { border-color: var(--color-ink-faint); }
   .input:focus, .select:focus {
-    outline: none;
+    /* Visible 2px petrol ring hugging the field (contrast well above 3:1). */
+    outline: 2px solid var(--color-petrol);
+    outline-offset: 1px;
     border-color: var(--color-petrol);
-    box-shadow: 0 0 0 3px var(--color-petrol-wash);
   }
   .input[aria-invalid="true"], .field [aria-invalid="true"] { border-color: var(--color-loss); }
 
@@ -250,9 +279,10 @@
   }
   .field textarea { padding-block: 0.625rem; }
   .field :is(input, select, textarea):focus {
-    outline: none;
+    /* Visible 2px petrol ring hugging the field (contrast well above 3:1). */
+    outline: 2px solid var(--color-petrol);
+    outline-offset: 1px;
     border-color: var(--color-petrol);
-    box-shadow: 0 0 0 3px var(--color-petrol-wash);
   }
   /* Email and number fields stay LTR on Arabic pages. */
   .field :is(input[type="email"], input[type="number"], input[type="url"]) { direction: ltr; }

@@ -1,17 +1,18 @@
-{% load i18n money %}{% comment %}
+{% comment %}
 One row of a profit breakdown (price -> VAT -> fees -> costs -> ads -> returns -> profit).
 Usage:
-  {% include "partials/waterfall_row.html" with label=row.label amount=row.amount source="table" source_label=row.source_label %}
+  {% include "partials/waterfall_row.html" with label=row.label amount=row.amount source=row.source verified_on=example.verified_on %}
 Params:
   label         row text
   amount        Decimal; negatives are styled as deductions
-  source        table | seller | actual | (empty)  -> colour of the source tag
-  source_label  text of the source tag (optional)
+  source        table | seller | actual | unknown | (empty = no source tag)
+  verified_on   date of the fee table (shown for source="table")
+  source_label  optional custom source text (e.g. "set by VAT law"); shows a tag even without source
   kind          start | total | (empty)
   status        ok | thin | loss | unknown  (total rows only: colours the amount, adds a badge)
   swatch        CSS colour for a small key matching the split bar (optional)
 {% endcomment %}<div class="waterfall-row{% if kind %} is-{{ kind }}{% endif %}{% if amount < 0 and kind != 'total' %} is-negative{% endif %}{% if status %} is-{{ status }}{% endif %}">
   <span class="waterfall-label flex items-center gap-2">{% if swatch %}<span class="inline-block size-2.5 rounded-sm flex-none" style="background: {{ swatch }}"></span>{% endif %}{{ label }}{% if kind == "total" and status %} {% include "partials/badge.html" with status=status %}{% endif %}</span>
-  <span class="waterfall-amount"><span class="money">{{ amount|money }}</span><span class="money-unit">{% translate "SAR" %}</span></span>
-  {% if source_label %}<span class="source-tag source-{{ source|default:'table' }}">{{ source_label }}</span>{% endif %}
+  <span class="waterfall-amount">{% include "partials/amount.html" with value=amount %}</span>
+  {% if source or source_label %}{% include "partials/source_tag.html" with source=source label=source_label verified_on=verified_on %}{% endif %}
 </div>

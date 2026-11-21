@@ -19,14 +19,14 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 ## Key Paths
 - Design spec (source of truth): `docs/superpowers/specs/2026-11-21-profit-core-design.md`
 - Overview PDF for the user: `docs/Hamish-Project-Overview.pdf` (also on the Desktop)
-- Design system: tokens + components in `web/static/src/input.css`; partials in `web/templates/partials/` (badge, waterfall_row, field, estimate_note, icon); live gallery at `/en/_styleguide/` (DEBUG only); screenshots in `docs/screenshots/`
+- Design system: tokens + components in `web/static/src/input.css`; partials in `web/templates/partials/` (amount, badge, source_tag, waterfall_row, field, estimate_note, icon); form widgets via `{% field_widget %}` (`web/templatetags/formfields.py`); live gallery at `/en/_styleguide/` (DEBUG only); screenshots in `docs/screenshots/`
 - Planned: `pricing/engine.py` (pure-Python profit engine, no Django imports), `ai/` (swappable AI provider)
 
 ## Conventions
 - All account-scoped queries go through a scoped manager (`for_account(...)`); never raw `.objects` in views.
 - Money uses `Decimal`, rounded to halalas; the engine always works in SAR.
 - Fee values must have a source URL and a verified date. Never invent fee numbers.
-- UI: logical CSS only (ms-/me-/ps-/pe-, start/end, *-inline-*); wrap amounts in an INLINE `<span class="money">` (never on a td/flex item: its `direction: ltr` flips alignment); use `{{ x|money }}` (`{% load money %}`); status always colour + icon + word; every string in `{% translate %}`
+- UI: logical CSS only (ms-/me-/ps-/pe-, start/end, *-inline-*); wrap amounts in an INLINE `<span class="money">` (never on a td/flex item: its `direction: ltr` flips alignment); show amounts with `partials/amount.html` (uses the `money` filter); status always colour + icon + word; every string in `{% translate %}`
 - Plain, conventional, well-commented code: the user must be able to explain it in interviews (knows Java, learning Python).
 - Free tiers only for now; switching to paid must be config-only.
 
