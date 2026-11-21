@@ -15,7 +15,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from catalog.models import Channel, FeeSchedule, FulfilmentBand
+from catalog.models import GAP_FIELDS, Channel, FeeSchedule, FulfilmentBand
 
 DEFAULT_DIR = Path(__file__).resolve().parents[2] / "fees"
 
@@ -49,6 +49,9 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(f"Loaded {total} fee schedules."))
 
     def _upsert(self, channel, entry):
+        unknown = set(entry.get("gaps", [])) - set(GAP_FIELDS)
+        if unknown:
+            raise CommandError(f"{channel.code}: unknown gap field(s) {sorted(unknown)}")
         schedule, _ = FeeSchedule.objects.update_or_create(
             channel=channel,
             category_code=entry.get("category_code", ""),
@@ -65,6 +68,7 @@ class Command(BaseCommand):
                 "verified_on": entry["verified_on"],
                 "notes": entry.get("notes", ""),
                 "complete": entry["complete"],
+                "gaps": entry.get("gaps", []),
             },
         )
         schedule.bands.all().delete()  # bands are replaced, never merged

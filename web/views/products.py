@@ -97,11 +97,12 @@ def save_or_duplicate_error(form, field, message):
 
     The form already checks for duplicates, but a double-click can send two POSTs at
     once: both pass the check, and the second INSERT hits the unique constraint
-    (uniq_product_sku_per_account or uniq_listing_per_channel). The savepoint from
-    atomic() undoes the failed INSERT, and the seller sees the same message as the
-    form check instead of a server error. Returns the saved object, or None.
-    These forms' only unique constraints are those two, so an IntegrityError here
-    always means that duplicate.
+    (uniq_product_sku_per_account, uniq_listing_per_channel, or, for the settings
+    page's fee overrides, uniq_fee_override_per_account_channel_category). The
+    savepoint from atomic() undoes the failed INSERT, and the seller sees the same
+    message as the form check instead of a server error. Returns the saved object, or
+    None. Each of these forms has only that one unique constraint, so an
+    IntegrityError here always means that duplicate.
     """
     try:
         with transaction.atomic():

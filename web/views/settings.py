@@ -18,7 +18,8 @@ settings/overrides/new/?channel=<id> and keeps only the category field from the 
 Tenant safety: the settings form always edits request.account; a new override gets its
 account from the server; delete loads the override with get_owned_or_404, so another
 seller's id answers 404. Only owners (Membership.role == "owner") may change anything;
-others see the page read-only and get 403 on POST.
+others see the settings page read-only (no add or delete buttons) and get 403 on every
+POST and on the delete confirmation page.
 """
 
 from django.contrib import messages
@@ -31,6 +32,7 @@ from django.views import View
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404, is_account_owner
 from catalog.models import AccountFeeOverride
 from web.forms import DUPLICATE_OVERRIDE, AccountSettingsForm, FeeOverrideForm, plain_decimal
+from web.links import OVERRIDES_SECTION, fee_overrides_url
 from web.views.products import (
     category_labels,
     is_htmx,
@@ -38,14 +40,6 @@ from web.views.products import (
     section_response,
     vary_on_htmx,
 )
-
-# The id of the swappable overrides section (also the anchor the profit cards link to).
-OVERRIDES_SECTION = "fee-overrides"
-
-
-def settings_url_for_overrides():
-    """Where the profit cards send a seller to enter a missing rate."""
-    return reverse("settings") + f"#{OVERRIDES_SECTION}"
 
 
 def owner_only(request):
@@ -145,7 +139,7 @@ class OverrideCreateView(AccountRequiredMixin, View):
         if is_htmx(request):
             return section_response(request, "partials/override_section.html",
                                     overrides_context(request), OVERRIDES_SECTION)
-        return redirect(settings_url_for_overrides())
+        return redirect(fee_overrides_url())
 
     def form_response(self, request, form):
         context = {"override_form": form, "inline": is_htmx(request)}
@@ -160,13 +154,14 @@ class OverrideDeleteView(AccountRequiredMixin, View):
 
     def get(self, request, pk):
         override = get_owned_or_404(AccountFeeOverride, account=request.account, pk=pk)
+        owner_only(request)  # after the lookup: another account's id is still a 404
         context = {
             "title": _("Delete these rates?"),
             "object_name": override_name(override),
             "consequence": _("Profit on this channel goes back to the fee table's rates "
                              "(or “Fees unknown” where the table has none)."),
             "confirm_label": _("Delete rates"),
-            "cancel_url": settings_url_for_overrides(),
+            "cancel_url": fee_overrides_url(),
         }
         return render(request, "products/confirm_delete.html", context)
 
@@ -179,7 +174,7 @@ class OverrideDeleteView(AccountRequiredMixin, View):
         if is_htmx(request):
             return section_response(request, "partials/override_section.html",
                                     overrides_context(request), OVERRIDES_SECTION)
-        return redirect(settings_url_for_overrides())
+        return redirect(fee_overrides_url())
 
 
 def override_name(override):

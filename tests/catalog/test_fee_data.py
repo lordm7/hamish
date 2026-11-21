@@ -56,6 +56,53 @@ def test_percentages_are_fractions():
             assert 0 <= Decimal(str(value)) < 1, f"{code} {field}={value}"
 
 
+# Incomplete rows that declare NO gaps on purpose: noon marks them "Some exceptions
+# apply" and we have their rates, but not the exceptions. A seller's override cannot
+# make them complete, because we cannot tell what is missing (see SOURCES.md).
+NON_FILLABLE = {("noon", code) for code in (
+    "apparel_footwear", "televisions", "laptops_desktops", "headphones", "ar_vr",
+    "vg_consoles", "stationery_office",
+)}
+GAP_FIELDS = {"referral", "payment", "fixed"}
+
+
+def test_every_incomplete_row_declares_gaps_or_is_a_known_exception():
+    for code, entry in all_entries():
+        label = (code, entry.get("category_code", ""))
+        gaps = entry["gaps"]  # every row states it, even if empty
+        assert set(gaps) <= GAP_FIELDS, label
+        assert len(gaps) == len(set(gaps)), label
+        if entry["complete"]:
+            assert gaps == [], label
+        elif not gaps:
+            assert label in NON_FILLABLE, label
+        # A null rate is always a declared gap (never a silent "known").
+        for field in ("referral", "payment"):
+            if entry.get(f"{field}_pct") is None:
+                assert field in gaps, (label, field)
+
+
+def test_own_store_gaps():
+    gaps = {code: e["gaps"] for code, e in all_entries() if code in {"salla", "zid", "shopify"}}
+    assert gaps == {"salla": ["payment"], "shopify": ["referral", "payment"],
+                    "zid": ["referral", "payment", "fixed"]}
+
+
+@pytest.mark.django_db
+def test_load_fees_stores_gaps_and_refuses_unknown_names(tmp_path):
+    from django.core.management.base import CommandError
+
+    call_command("load_fees")
+    zid = FeeSchedule.objects.get(channel__code="zid")
+    assert zid.gaps == ["referral", "payment", "fixed"]
+    entry = {"effective_from": "2026-01-01", "verified_on": "2026-11-21",
+             "source_url": "https://example.com", "notes": "x", "complete": False,
+             "gaps": ["shipping"]}
+    (tmp_path / "zid.json").write_text(json.dumps([entry]), encoding="utf-8")
+    with pytest.raises(CommandError, match="unknown gap"):
+        call_command("load_fees", dir=str(tmp_path))
+
+
 def test_complete_entries_have_a_referral_rate():
     for code, entry in all_entries():
         if entry["complete"]:

@@ -14,7 +14,6 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
-from django.utils import translation
 
 from accounts.models import Account
 from catalog.models import AccountFeeOverride, Listing, Product, ProductCost
@@ -26,12 +25,6 @@ HX = {"HTTP_HX_REQUEST": "true"}
 NEUTRAL = "Fill in price and cost to see your profit"
 CTA = "Create a free account to track all your products"
 
-
-@pytest.fixture(autouse=True)
-def english():
-    """reverse() follows the active language; an earlier /ar/ request must not leak."""
-    with translation.override("en"):
-        yield
 
 
 @pytest.fixture

@@ -11,7 +11,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Other Categories > All other categories: 14%', identical on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Not included: fulfilment fees (FBN outbound / FBP direct ship) and storage, see SOURCES.md.",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "apparel_footwear",
@@ -25,7 +26,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Fashion: Apparel, Footwear: 27%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "eyewear",
@@ -39,7 +41,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Fashion: Eyewear: 15%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "gold_bars_coins",
@@ -53,7 +56,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Jewelry: Gold Bars & Coins: 5%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "silver_bars",
@@ -67,7 +71,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Jewelry: Silver Bars: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "travel_luggage",
@@ -81,7 +86,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Bags & Luggage: Travel Luggage: 20%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_bags",
@@ -95,7 +101,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Bags & Luggage: All other bags: 25%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "cleaning_hygiene",
@@ -109,7 +116,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Home: Cleaning & Hygiene: 9%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "home_kitchen_decor",
@@ -123,7 +131,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Home: Bath, Bedding, Home Decor, Home Improvement, Gardening, Kitchen & Dining: 14%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "fragrance",
@@ -137,7 +146,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Health & Beauty: Fragrance: 15%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "televisions",
@@ -151,7 +161,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Televisions: 8%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "projectors_streaming",
@@ -165,7 +176,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Projectors, Streaming Devices: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "tv_accessories_microphones",
@@ -179,7 +191,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: TV Accessories, Microphones: 15%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_audio_video_accessories",
@@ -193,7 +206,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Other audio/video accessories: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "sim_cards",
@@ -207,7 +221,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Sim Cards: 4%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "stylus_pens",
@@ -221,7 +236,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Stylus Digital Pens: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "laptops_desktops",
@@ -235,7 +251,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Laptops and Desktop: 6%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "laptops_desktops",
@@ -249,7 +266,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Laptops and Desktop: 6.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "memory_cards",
@@ -263,7 +281,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Memory Card: 7%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "memory_cards",
@@ -277,7 +296,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Memory Card: 7.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_storage",
@@ -291,7 +311,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Other Storage Devices: 6%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_storage",
@@ -305,7 +326,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Other Storage Devices: 6.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "networking_accessories",
@@ -319,7 +341,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Networking Accessories: 6%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "networking_accessories",
@@ -333,7 +356,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Networking Accessories: 6.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "monitors_graphic_cards",
@@ -347,7 +371,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Monitors, Graphic Cards: 6%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "monitors_graphic_cards",
@@ -361,7 +386,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Monitors, Graphic Cards: 6.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_computer_hardware",
@@ -375,7 +401,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Other Computer Hardware: 13%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_computer_hardware",
@@ -389,7 +416,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Other Computer Hardware: 13.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_pc_accessories",
@@ -403,7 +431,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Other PC Accessories: 13%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_pc_accessories",
@@ -417,7 +446,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Other PC Accessories: 13.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "software",
@@ -431,7 +461,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Software: 15%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "software",
@@ -445,7 +476,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Software: 15.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "laptop_bags_sleeves",
@@ -459,7 +491,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Laptop Bags & Sleeves: 15%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "laptop_bags_sleeves",
@@ -473,7 +506,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Laptop Bags & Sleeves: 15.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "printers_scanners",
@@ -487,7 +521,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Printers, Scanner & Accessories: 6%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "printers_scanners",
@@ -501,7 +536,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Printers, Scanner & Accessories: 6.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_office_electronics",
@@ -515,7 +551,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-noon-fbn-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBN page row 'Electronics: Other Office Electronics: 13%' (the FBP rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_office_electronics",
@@ -529,7 +566,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "FBP page row 'Electronics: Other Office Electronics: 13.5%' (the FBN rate differs). Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "headphones",
@@ -543,7 +581,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Headphones / Headphone Accessories: 20%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "ar_vr",
@@ -557,7 +596,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: AR Glasses, VR Headsets: 12%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "smartwatches_wearables",
@@ -571,7 +611,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Smartwatches, Fitness Bands, Smart Glasses, Smart Rings: 15%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "wearable_accessories",
@@ -585,7 +626,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Wearable Accessories: 15%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "compact_appliances",
@@ -599,7 +641,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Compact Refrigerators, Vacuums, Room Heater: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "vg_consoles",
@@ -613,7 +656,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: VG Consoles: 5%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "video_games",
@@ -627,7 +671,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Video Games: 14%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "gift_cards",
@@ -641,7 +686,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Gift Cards: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "other_vg_accessories",
@@ -655,7 +701,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Electronics: Other Video Game Accessories: 15%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "books",
@@ -669,7 +716,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Books & Media: Books: 13%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "music",
@@ -683,7 +731,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Books & Media: Music: 15%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "video",
@@ -697,7 +746,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Books & Media: Video: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "toys",
@@ -711,7 +761,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Baby & Kids: Toys: 14%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "auto_audio_video",
@@ -725,7 +776,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Automotive: Audio & Video: 7%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "vehicles",
@@ -739,7 +791,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Automotive: Vehicles: 5%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "auto_others",
@@ -753,7 +806,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Automotive: Others: 10%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "food_beverages",
@@ -767,7 +821,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Food & Beverages: 9%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "stationery_office",
@@ -781,7 +836,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Stationery & Office Supplies: 12%', same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": []
   },
   {
     "category_code": "garage_equipment_tyres",
@@ -795,7 +851,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Page row 'Garage Equipment & Tyre: 6%' effective 1 January 2026, same on the FBN and FBP pages. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. ",
-    "complete": true
+    "complete": true,
+    "gaps": []
   },
   {
     "category_code": "watches",
@@ -809,7 +866,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 15% up to 5,000 SAR; 5% above 5,000 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "fine_jewelry",
@@ -823,7 +881,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: price-tiered at 1,000 SAR and the source layout is ambiguous. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "furniture",
@@ -837,7 +896,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 15% up to 750 SAR; 10% above 750 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "colour_cosmetics",
@@ -851,7 +911,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: depends on brand: 15% Generic brand, 10% other brands. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "hair_skin_personal_care",
@@ -865,7 +926,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: depends on brand and price (Generic 15%; other brands 9% up to 50 SAR, 12.5% above 50 SAR on FBN). Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "electronic_personal_care",
@@ -879,7 +941,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: depends on brand: 15% Generic, 13% other brands. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "health_nutrition",
@@ -893,7 +956,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 8.5% up to 50 SAR; 11% above 50 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "phones_tablets",
@@ -907,7 +971,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: price-tiered at 750 SAR (FBN 5% / 4.5%; FBP 6% / 5.5%). Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "mobile_accessories",
@@ -921,7 +986,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 20% up to 50 SAR; 15% above 50 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "flash_drives",
@@ -935,7 +1001,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: price-tiered at 250 SAR (FBN 15% / 8%; FBP 15.5% / 8.5%). Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "cameras_lenses",
@@ -949,7 +1016,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 10% up to 250 SAR; 8% above 250 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "other_camera_accessories",
@@ -963,7 +1031,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 15% up to 250 SAR; 8% above 250 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "large_appliances",
@@ -977,7 +1046,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 12% up to 250 SAR; 6% above 250 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. Official page says some exceptions apply; exceptions sheet not reviewed. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "other_small_appliances",
@@ -991,7 +1061,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: depends on brand: 10% top brands, 15% other brands. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "baby_products",
@@ -1005,7 +1076,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 8% up to 50 SAR; 15% above 50 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "pet_furniture",
@@ -1019,7 +1091,8 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 8% up to 50 SAR; 15% above 50 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   },
   {
     "category_code": "sports_outdoors",
@@ -1033,6 +1106,7 @@
     "source_url": "https://supportagent.noon.partners/portal/en/kb/articles/fulfilled-by-partner-fbp-fees-in-ksa",
     "verified_on": "2026-11-21",
     "notes": "Not a single flat rate: 20% up to 30 SAR; 13% above 30 SAR. Left null on purpose (not averaged). FBN and FBP pages may differ slightly. Page: 'All fees are exclusive of VAT' (stored as shown, ex-VAT). Minimum referral fee 1 SAR per item. Effective 1 September 2025. ",
-    "complete": false
+    "complete": false,
+    "gaps": ["referral"]
   }
 ]

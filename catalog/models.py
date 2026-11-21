@@ -79,6 +79,10 @@ def in_current_language(arabic, english):
     return english or arabic
 
 
+# The fee fields a schedule may declare as gaps (FeeSchedule.gaps) and an override can fill.
+GAP_FIELDS = ("referral", "payment", "fixed")
+
+
 class FeeSchedule(models.Model):
     """One verified fee table: a channel, a category (blank = channel default),
     a fulfilment method (blank = any), from a given date.
@@ -101,6 +105,13 @@ class FeeSchedule(models.Model):
     verified_on = models.DateField()  # when we last checked them
     notes = models.TextField(blank=True)
     complete = models.BooleanField(default=False)  # False = some values are still unknown
+    # The fees of an incomplete table that are unknown AND that a seller can supply as
+    # their own rate: a list of "referral", "payment", "fixed" (see GAP_FIELDS). An
+    # incomplete table with gaps becomes complete for a seller once every gap is covered
+    # by their override or real fees; with no gaps (e.g. "some exceptions apply" on a
+    # rate we do have) it can never be completed that way. Declared in the fee JSON,
+    # never guessed from null values.
+    gaps = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["channel", "category_code", "-effective_from"]

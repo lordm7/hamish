@@ -27,12 +27,6 @@ pytestmark = pytest.mark.django_db
 HX = {"HTTP_HX_REQUEST": "true"}
 
 
-@pytest.fixture(autouse=True)
-def english():
-    """reverse() in these tests builds /en/ URLs, whatever an earlier test left active."""
-    with translation.override("en"):
-        yield
-
 
 @pytest.fixture
 def seller(client, two_accounts):

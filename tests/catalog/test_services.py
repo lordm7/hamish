@@ -78,6 +78,7 @@ def test_account_override_replaces_fields(two_accounts):
 
 
 def test_category_override_beats_channel_wide_override(two_accounts):
+    """For the fields it sets, the category row wins over the "All categories" row."""
     a, _ = two_accounts
     make_schedule(category_code="kitchen")
     AccountFeeOverride.objects.create(account=a, channel=channel(), category_code="",
@@ -88,11 +89,27 @@ def test_category_override_beats_channel_wide_override(two_accounts):
     assert resolve_fees(a, channel(), "toys", "", ON)[0].fixed_fee == D("3")
 
 
-def test_override_filling_every_unknown_rate_makes_the_rule_complete(two_accounts):
-    """Salla's table is incomplete only because its payment rate is unknown (null).
-    When the seller enters that rate, nothing is unknown any more."""
+def test_override_fields_fall_back_one_by_one(two_accounts):
+    """Category -> channel-wide -> table, per field: a kitchen-only referral rate keeps
+    the seller's channel-wide payment rate, and the table's fixed fee."""
+    a, _ = two_accounts
+    make_schedule(referral_pct=D("0.15"), payment_pct=D("0"), fixed_fee=D("1"))
+    AccountFeeOverride.objects.create(account=a, channel=channel(), category_code="",
+                                      referral_pct=D("0.12"), payment_pct=D("0.02"))
+    AccountFeeOverride.objects.create(account=a, channel=channel(), category_code="kitchen",
+                                      referral_pct=D("0.08"))
+    rule, _ = resolve_fees(a, channel(), "kitchen", "", ON)
+    assert (rule.referral_pct, rule.payment_pct, rule.fixed_fee) == (
+        D("0.08"), D("0.02"), D("1"))
+    assert (rule.sources["referral"], rule.sources["payment"], rule.sources["fixed"]) == (
+        "seller", "seller", "table")
+
+
+def test_salla_payment_gap_covered_by_override_completes(two_accounts):
+    """Salla declares one gap (payment). When the seller enters it, nothing is unknown."""
     a, b = two_accounts
-    make_schedule("salla", referral_pct=D("0"), payment_pct=None, complete=False)
+    make_schedule("salla", referral_pct=D("0"), payment_pct=None, complete=False,
+                  gaps=["payment"])
     assert resolve_fees(a, channel("salla"), "", "", ON)[0].complete is False
     AccountFeeOverride.objects.create(account=a, channel=channel("salla"),
                                       payment_pct=D("0.025"))
@@ -100,22 +117,52 @@ def test_override_filling_every_unknown_rate_makes_the_rule_complete(two_account
     assert resolve_fees(b, channel("salla"), "", "", ON)[0].complete is False
 
 
-def test_override_filling_only_some_unknown_rates_stays_incomplete(two_accounts):
+def test_zid_stays_incomplete_until_the_fixed_fee_gap_is_covered(two_accounts):
+    """zid charges "x% + 1 SAR": the 1 SAR is a declared gap although fixed_fee is 0."""
     a, _ = two_accounts
-    make_schedule("zid", referral_pct=None, payment_pct=None, complete=False)
+    make_schedule("zid", referral_pct=None, payment_pct=None, complete=False,
+                  gaps=["referral", "payment", "fixed"])
+    rule, _ = resolve_fees(a, channel("zid"), "", "", ON)
+    assert rule.sources["fixed"] == "unknown"  # never a silent 0 from the table
+
+    override = AccountFeeOverride.objects.create(
+        account=a, channel=channel("zid"), referral_pct=D("0"), payment_pct=D("0.023"))
+    rule, _ = resolve_fees(a, channel("zid"), "", "", ON)
+    assert rule.complete is False
+    assert rule.sources["fixed"] == "unknown"
+
+    override.fixed_fee = D("1")
+    override.save()
+    rule, _ = resolve_fees(a, channel("zid"), "", "", ON)
+    assert rule.complete is True
+    assert (rule.fixed_fee, rule.sources["fixed"]) == (D("1"), "seller")
+
+
+def test_incomplete_row_without_gaps_never_completes(two_accounts):
+    """noon's "some exceptions apply" rows: values present, gaps empty. We cannot tell
+    what the exceptions are, so no override can make the row complete."""
+    a, _ = two_accounts
+    make_schedule("noon", category_code="apparel", referral_pct=D("0.27"),
+                  payment_pct=D("0"), complete=False, gaps=[])
+    AccountFeeOverride.objects.create(account=a, channel=channel("noon"),
+                                      category_code="apparel", referral_pct=D("0.20"),
+                                      payment_pct=D("0"), fixed_fee=D("0"))
+    assert resolve_fees(a, channel("noon"), "apparel", "", ON)[0].complete is False
+
+
+def test_completeness_is_declared_not_guessed_from_nulls(two_accounts):
+    """A null rate without a declared gap: filling it does not complete the table."""
+    a, _ = two_accounts
+    make_schedule("zid", referral_pct=D("0"), payment_pct=None, complete=False, gaps=[])
     AccountFeeOverride.objects.create(account=a, channel=channel("zid"),
-                                      payment_pct=D("0.025"))
+                                      payment_pct=D("0.02"))
     assert resolve_fees(a, channel("zid"), "", "", ON)[0].complete is False
 
 
-def test_incomplete_table_without_unknown_rates_stays_incomplete(two_accounts):
-    """A table marked incomplete for another reason (no null rate) is not "fixed" by an
-    override: we cannot tell what is missing, so it stays incomplete."""
-    a, _ = two_accounts
-    make_schedule("noon", referral_pct=D("0.27"), payment_pct=D("0"), complete=False)
-    AccountFeeOverride.objects.create(account=a, channel=channel("noon"),
-                                      referral_pct=D("0.20"))
-    assert resolve_fees(a, channel("noon"), "", "", ON)[0].complete is False
+def test_category_default_note_only_where_the_channel_has_categories():
+    make_schedule("salla", referral_pct=D("0"), payment_pct=D("0.02"))
+    rule, _ = resolve_fees(None, channel("salla"), "kitchen", "", ON)
+    assert rule.category_default_used is False  # Salla has one rate for everything
 
 
 def test_no_schedule_gives_incomplete_rule():

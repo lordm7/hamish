@@ -13,8 +13,10 @@ WHERE EACH FEE COMES FROM (per component: referral, fixed, payment, fulfilment)
 ------------------------------------------------------------------------------
 For each component we take the first of these that has a value:
     1. "actual"  the seller's own real fees (latest ActualFeeSummary with a value)
-    2. "seller"  the seller's AccountFeeOverride (or, for fulfilment only, the
-                 listing's fulfilment_fee_override, which the engine labels itself)
+    2. "seller"  the seller's AccountFeeOverride, per field: their rate for this
+                 category, else their "All categories" rate for the channel (or, for
+                 fulfilment only, the listing's fulfilment_fee_override, which the
+                 engine labels itself)
     3. "table"   our verified FeeSchedule
     4. "unknown" nobody knows it; the engine then warns "fees_incomplete"
 
@@ -104,13 +106,30 @@ def _find_band_schedule(channel, category_code, fulfilment_method, on):
     return max(candidates, key=rank, default=None)
 
 
-def _find_override(account, channel, category_code):
-    """The seller's override for this category, else their channel-wide one, else None."""
+# Override fields per fee component (AccountFeeOverride has no fulfilment field).
+OVERRIDE_FIELDS = {"referral": "referral_pct", "payment": "payment_pct", "fixed": "fixed_fee"}
+
+
+def _override_values(account, channel, category_code):
+    """The seller's own rates that apply, per component: {"payment": Decimal(...)}.
+
+    Each field falls back on its own: the seller's rate for this category, else their
+    "All categories" rate for the channel, else nothing (the fee table then decides).
+    So a kitchen-only referral rate keeps the seller's channel-wide payment rate.
+    """
     overrides = AccountFeeOverride.objects.for_account(account).filter(
         channel=channel, category_code__in={category_code, ""}
     )
-    # Sort so the category-specific row (non-blank category_code) comes first.
-    return max(overrides, key=lambda o: o.category_code != "", default=None)
+    # The category row first, then the channel-wide row (blank category_code).
+    ordered = sorted(overrides, key=lambda o: o.category_code == "")
+    values = {}
+    for component, field in OVERRIDE_FIELDS.items():
+        for override in ordered:
+            value = getattr(override, field)
+            if value is not None:
+                values[component] = value
+                break
+    return values
 
 
 def _latest_actuals(account, product, channel):
@@ -137,6 +156,18 @@ def _latest_actuals(account, product, channel):
             if component not in actuals and value is not None:
                 actuals[component] = value
     return actuals
+
+
+def _category_default_used(channel, category_code, schedule):
+    """True when a category was asked for but the channel default row had to be used.
+
+    Only for channels whose fee tables name categories at all (Amazon.sa, noon). Salla,
+    Zid, Shopify and shops have one rate for everything, so a product's category is not
+    "missing" there. The exists() query runs only when the default row was used.
+    """
+    if not category_code or schedule is None or schedule.category_code != "":
+        return False
+    return FeeSchedule.objects.filter(channel=channel).exclude(category_code="").exists()
 
 
 def resolve_fees(
@@ -186,20 +217,25 @@ def resolve_fees(
             # schedule we know nothing about the channel, so it stays "unknown".
             sources["fulfilment"] = "none"
 
-    # --- Step 2: the seller's override replaces non-null fields ------------------------
+    # --- Step 1c: declared gaps are unknown, never a silent table value -------------
+    # e.g. zid's "+ 1 SAR" per transaction: fixed_fee is stored as 0 (the column cannot
+    # be null), but the table declares it a gap, so it counts as unknown.
+    gaps = set(schedule.gaps) if schedule is not None else set()
+    for component in gaps:
+        sources[component] = "unknown"
+
+    # --- Step 2: the seller's own rates replace the table, field by field -------------
     actuals = {}
     if account is not None:
-        override = _find_override(account, channel, category_code or "")
-        if override is not None:
-            if override.referral_pct is not None:
-                referral_pct = override.referral_pct
-                sources["referral"] = "seller"
-            if override.fixed_fee is not None:
-                fixed_fee = override.fixed_fee
-                sources["fixed"] = "seller"
-            if override.payment_pct is not None:
-                payment_pct = override.payment_pct
-                sources["payment"] = "seller"
+        seller = _override_values(account, channel, category_code or "")
+        if "referral" in seller:
+            referral_pct = seller["referral"]
+        if "fixed" in seller:
+            fixed_fee = seller["fixed"]
+        if "payment" in seller:
+            payment_pct = seller["payment"]
+        for component in seller:
+            sources[component] = "seller"
 
         # --- Step 3: the seller's real fees beat everything ----------------------------
         if product is not None:
@@ -210,18 +246,14 @@ def resolve_fees(
                 fixed_fee = actuals["fixed"]  # the fixed fee is an amount already
 
     # --- Step 4: complete? ---------------------------------------------------------------
-    # Without a verified table we cannot call the fees complete. A table marked
-    # incomplete BECAUSE a rate is unknown (null, e.g. Salla's payment rate) becomes
-    # complete once the seller (or their real fees) supplies every such rate. A table
-    # that is incomplete with no null rate stays incomplete: we cannot tell what is
-    # missing, so an override cannot fix it.
+    # Without a verified table we cannot call the fees complete. An incomplete table
+    # becomes complete only through its DECLARED gaps (FeeSchedule.gaps, from the fee
+    # JSON): once the seller's rates or real fees cover every gap. An incomplete table
+    # with no gaps (e.g. noon's "some exceptions apply" rows) never becomes complete.
     complete = False
     if schedule is not None:
-        unknown_rates = [name for name, rate in (("referral", schedule.referral_pct),
-                                                 ("payment", schedule.payment_pct))
-                         if rate is None]
-        filled = all(sources[name] in ("seller", "actual") for name in unknown_rates)
-        complete = schedule.complete or (bool(unknown_rates) and filled)
+        covered = all(sources[component] in ("seller", "actual") for component in gaps)
+        complete = schedule.complete or (bool(gaps) and covered)
 
     rule = FeeRule(
         referral_pct=referral_pct,
@@ -239,8 +271,7 @@ def resolve_fees(
         # category): e.g. noon lists "laptops" only for FBN/FBP, so a self-ship listing
         # gets noon's default rate. We keep that rate (it is the channel's own rule for
         # "other" categories) but say so, instead of passing it off as the category's.
-        category_default_used=bool(category_code) and schedule is not None
-        and schedule.category_code == "",
+        category_default_used=_category_default_used(channel, category_code, schedule),
     )
     return rule, schedule
 

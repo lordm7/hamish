@@ -9,7 +9,6 @@ from decimal import Decimal
 
 import pytest
 from django.urls import reverse
-from django.utils import translation
 
 from accounts.models import Account
 from catalog.models import AccountFeeOverride
@@ -29,12 +28,6 @@ pytestmark = pytest.mark.django_db
 
 HX = {"HTTP_HX_REQUEST": "true"}
 
-
-@pytest.fixture(autouse=True)
-def english():
-    """English messages and /en/ URLs, whatever page an earlier test rendered."""
-    with translation.override("en"):
-        yield
 
 
 @pytest.fixture
@@ -235,6 +228,14 @@ def member(client):
     account = make_account("Shared shop", user=user, role="member")
     client.force_login(user)
     return client, account
+
+
+def test_non_owner_cannot_open_the_delete_page(member):
+    client, account = member
+    override = make_override(account, payment_pct=Decimal("0.02"))
+    assert client.get(reverse("override_delete", args=[override.pk])).status_code == 403
+    assert "Delete" not in client.get(reverse("settings")).content.decode().split(
+        'id="fee-overrides"')[1]  # no delete buttons for members
 
 
 def test_only_owners_can_change_settings(member):
@@ -474,7 +475,8 @@ def test_htmx_override_delete_returns_section(seller):
 
 def salla_listing(account):
     """A Salla listing with the real table shape: referral 0, payment unknown (null)."""
-    make_schedule("salla", referral_pct=Decimal("0"), payment_pct=None, complete=False)
+    make_schedule("salla", referral_pct=Decimal("0"), payment_pct=None, complete=False,
+                  gaps=["payment"])
     product = make_product(account)
     make_cost(product, purchase="40")
     return make_listing(product, "salla", price="99")
@@ -493,6 +495,23 @@ def test_salla_payment_override_makes_fees_complete(seller):
     assert "badge-unknown" not in after
     assert "at most" not in after
     assert waterfall_rows(after)["Payment fee"] == "−2.48"
+
+
+def test_no_category_note_on_a_channel_without_categories(seller):
+    """Salla has one rate for everything: a product category is not "missing" there."""
+    client, account, _ = seller
+    make_schedule("salla", referral_pct=Decimal("0"), payment_pct=Decimal("0.02"))
+    product = make_product(account, category_code="kitchen")
+    make_cost(product, purchase="40")
+    listing = make_listing(product, "salla", price="99")
+    html = card(detail_html(client, product), listing)
+    assert "the channel's default rate is used" not in html
+
+
+def test_override_help_explains_the_fallback(two_accounts):
+    form = FeeOverrideForm(account=two_accounts[0])
+    assert "Empty boxes fall back to your “All categories” rates, then to the fee table." \
+        == str(form.fields["category_code"].help_text)
 
 
 def test_category_override_beats_channel_override(seller):

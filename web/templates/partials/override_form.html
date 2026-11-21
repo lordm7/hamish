@@ -15,7 +15,7 @@ Percentages are typed as percents (2.5 for 2.5%).
     {% include "partials/field.html" with field=override_form.channel %}
     <div id="override-category">{% include "partials/field.html" with field=override_form.category_code %}</div>
   </div>
-  <p class="help -mb-1">{% translate "Fill in only the fees you know. Empty boxes keep the fee table's rate." %}</p>
+  <p class="help -mb-1">{% translate "Fill in only the fees you know." %}</p>
   <div class="grid gap-5 sm:grid-cols-3">
     {% include "partials/field.html" with field=override_form.referral_pct %}
     {% include "partials/field.html" with field=override_form.payment_pct %}

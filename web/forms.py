@@ -776,7 +776,8 @@ class FeeOverrideForm(forms.ModelForm):
     channel = forms.ModelChoiceField(label=_("Channel"), queryset=Channel.objects.none())
     category_code = forms.ChoiceField(
         label=_("Category"), required=False,
-        help_text=_("Rates for one category beat your rates for “All categories”."),
+        help_text=_("Empty boxes fall back to your “All categories” rates, then to the "
+                    "fee table."),
     )
     referral_pct = PercentField(label=_("Referral fee (%)"))
     payment_pct = PercentField(label=_("Payment fee (%)"),

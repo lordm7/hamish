@@ -7,6 +7,24 @@ price-tiered rate or no number, the value is `null` (referral) or the schedule i
 `python -m uv run python manage.py load_fees` (idempotent). All amounts are ex-VAT SAR;
 percentages are fractions (0.15 = 15%).
 
+## Declared gaps (`gaps`)
+Each row lists in `gaps` the fees that are unknown AND that a seller can supply as their
+own rate (Settings → "Your own fee rates"): any of `"referral"`, `"payment"`, `"fixed"`.
+Hamish never guesses this from null values. A gap counts as unknown on every profit card
+(even when the stored number is 0, as for zid's fixed fee, whose column cannot be null).
+An incomplete row becomes complete for a seller only when their override (or their real
+fees) covers every gap. Rows:
+- salla `["payment"]`; shopify `["referral", "payment"]`; zid `["referral", "payment", "fixed"]`
+  (the "+ 1 SAR" per transaction).
+- amazon_sa and noon rows with a price- or brand-tiered referral: `["referral"]`.
+- noon furniture, phones_tablets and large_appliances are tiered AND marked "Some
+  exceptions apply": also `["referral"]` only, because the exceptions concern the referral
+  rate, which the seller then supplies for their own products.
+- The other noon "Some exceptions apply" rows (apparel_footwear, televisions,
+  laptops_desktops fbn/fbp, headphones, ar_vr, vg_consoles, stationery_office) have a
+  rate but unreviewed exceptions: `gaps` is empty on purpose, so they stay incomplete
+  whatever the seller enters. `tests/catalog/test_fee_data.py` keeps this list.
+
 | Channel | What was found | URL | Checked | Gaps |
 |---|---|---|---|---|
 | amazon_sa | Referral: 29 flat categories + "All other categories" 10% (min 1 SAR). Fees stated as excluding VAT. | https://sell.amazon.sa/pricing (and /en/pricing) | 2026-11-21 | 10 categories price-tiered or contradictory: referral left null (baby, beauty, electronics_accessories, furniture, grocery, health_personal_care, jewelry, personal_care_appliances, watches, wireless; Arabic vs English page disagree for wireless). **FBA fees not loaded**: the table (effective 1 Aug 2025, from 5.5 SAR) has two prices per size band depending on selling price below/above 25 SAR, which our band table (weight + size only) cannot hold. The Easy Ship section says "5% VAT", conflicting with Saudi 15%: likely copy carried over from the UAE page; the fee overview says fees exclude VAT; it affects no loaded number (noted once, on the default row). No referral effective date is stated. Subscription amount not stated. |

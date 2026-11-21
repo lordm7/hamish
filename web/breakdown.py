@@ -32,6 +32,7 @@ from django.utils.translation import gettext_lazy as _
 
 from pricing.engine import Breakdown
 from pricing.status import profit_status
+from web.links import fee_overrides_url
 from web.templatetags.money import money, plain_number
 
 ZERO = Decimal("0")
@@ -176,7 +177,7 @@ def card_hint_links(listing):
     Rates go in the settings page's "Your own fee rates" section; a fulfilment fee on
     this listing's edit form.
     """
-    rates_url = reverse("settings") + "#fee-overrides"
+    rates_url = fee_overrides_url()
     return {
         "referral": rates_url,
         "fixed": rates_url,

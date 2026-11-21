@@ -10,7 +10,8 @@
     "payment_pct": null,
     "source_url": "https://zid.sa/en/solutions/payments",
     "verified_on": "2026-11-21",
-    "notes": "INCOMPLETE: referral_pct and payment_pct are null (unknown). The page shows Growth-plan transaction fees '1% + 1 SAR', '2.3% + 1 SAR', 'Based on the card used' and '3.3% + 1 SAR' (all excluding VAT; 'zero setup or monthly charges') but the payment method behind each rate is not labelled in the text we could read, and other plans are not shown. Zid Pay terms (https://zid.sa/en/legal/zidpay-terms-conditions-sa): fees depend on the subscription package, maximum SAR 200 for Mada. Enter the seller's own rate as a fee override.",
-    "complete": false
+    "notes": "INCOMPLETE: referral_pct and payment_pct are null (unknown). The page shows Growth-plan transaction fees '1% + 1 SAR', '2.3% + 1 SAR', 'Based on the card used' and '3.3% + 1 SAR' (all excluding VAT; 'zero setup or monthly charges') but the payment method behind each rate is not labelled in the text we could read, and other plans are not shown. Zid Pay terms (https://zid.sa/en/legal/zidpay-terms-conditions-sa): fees depend on the subscription package, maximum SAR 200 for Mada. The '+ 1 SAR' per transaction is a declared gap (\"fixed\" in gaps): fixed_fee stays 0.00 only because the column cannot be null, and it counts as unknown until the seller enters it. Enter the seller's own rates as a fee override.",
+    "complete": false,
+    "gaps": ["referral", "payment", "fixed"]
   }
 ]
