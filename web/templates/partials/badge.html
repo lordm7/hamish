@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}
+Profit status badge. Usage: {% include "partials/badge.html" with status="loss" %}
+status: ok | thin | loss | unknown. Colour, icon and word together, so it reads without colour.
+{% endcomment %}{% if status == "ok" %}<span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Profitable" %}</span>{% elif status == "thin" %}<span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Thin margin" %}</span>{% elif status == "loss" %}<span class="badge badge-loss">{% include "partials/icon.html" with name="down" %}{% translate "Loss" %}</span>{% else %}<span class="badge badge-unknown">{% include "partials/icon.html" with name="question" %}{% translate "Fees unknown" %}</span>{% endif %}

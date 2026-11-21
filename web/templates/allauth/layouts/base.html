@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% comment %}
+Overrides allauth's own bare layout so every allauth page (login, signup, logout,
+password reset, email confirm...) uses our base.html. allauth templates fill the
+blocks head_title and content; we map head_title into our title block.
+Pages we have not restyled by hand get readable defaults from .allauth-page in input.css.
+{% endcomment %}
+{% block title %}{% block head_title %}{% endblock head_title %} | Hamish{% endblock title %}
+{% block main %}
+  <main id="main" class="flex-1 allauth-page">
+    <div class="container-page py-12 md:py-16">
+      {% block content %}{% endblock content %}
+    </div>
+  </main>
+{% endblock main %}

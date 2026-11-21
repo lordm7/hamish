@@ -1,0 +1,13 @@
+{% extends "allauth/layouts/base.html" %}
+{% comment %}
+Entrance pages (login, signup, password reset...): a single narrow column on a ledger panel.
+{% endcomment %}
+{% block main %}
+  <main id="main" class="flex-1 allauth-page">
+    <div class="container-page py-12 md:py-20">
+      <div class="auth-shell ledger">
+        {% block content %}{% endblock content %}
+      </div>
+    </div>
+  </main>
+{% endblock main %}

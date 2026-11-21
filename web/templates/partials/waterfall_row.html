@@ -1,0 +1,17 @@
+{% load i18n money %}{% comment %}
+One row of a profit breakdown (price -> VAT -> fees -> costs -> ads -> returns -> profit).
+Usage:
+  {% include "partials/waterfall_row.html" with label=row.label amount=row.amount source="table" source_label=row.source_label %}
+Params:
+  label         row text
+  amount        Decimal; negatives are styled as deductions
+  source        table | seller | actual | (empty)  -> colour of the source tag
+  source_label  text of the source tag (optional)
+  kind          start | total | (empty)
+  status        ok | thin | loss | unknown  (total rows only: colours the amount, adds a badge)
+  swatch        CSS colour for a small key matching the split bar (optional)
+{% endcomment %}<div class="waterfall-row{% if kind %} is-{{ kind }}{% endif %}{% if amount < 0 and kind != 'total' %} is-negative{% endif %}{% if status %} is-{{ status }}{% endif %}">
+  <span class="waterfall-label flex items-center gap-2">{% if swatch %}<span class="inline-block size-2.5 rounded-sm flex-none" style="background: {{ swatch }}"></span>{% endif %}{{ label }}{% if kind == "total" and status %} {% include "partials/badge.html" with status=status %}{% endif %}</span>
+  <span class="waterfall-amount"><span class="money">{{ amount|money }}</span><span class="money-unit">{% translate "SAR" %}</span></span>
+  {% if source_label %}<span class="source-tag source-{{ source|default:'table' }}">{{ source_label }}</span>{% endif %}
+</div>

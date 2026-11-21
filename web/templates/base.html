@@ -1,0 +1,39 @@
+{% load static i18n %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}" dir="{% if LANGUAGE_BIDI %}rtl{% else %}ltr{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% translate "Hamish: true profit for Saudi sellers" %}{% endblock title %}</title>
+  <meta name="description" content="{% translate 'See the true profit on every product and every sales channel, after fees, 15% VAT, ads and returns.' %}">
+  {# Fonts: IBM Plex Sans Arabic (Arabic, drawn to match Plex) + IBM Plex Sans (Latin, tabular figures for money). #}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+  {# Built by the Tailwind CLI (see README). The file is gitignored; tests never need it. #}
+  <link rel="stylesheet" href="{% static 'dist/app.css' %}">
+  {# htmx 2.0.11, vendored from https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js #}
+  <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
+  {% block extra_head %}{% endblock extra_head %}
+</head>
+{# hx-headers: every HTMX request sends the CSRF token, so hx-post passes Django's CSRF check. #}
+<body data-layout="hamish-base" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
+  {% include "partials/nav.html" %}
+  {% include "partials/messages.html" %}
+  {% block main %}
+    <main id="main" class="flex-1">
+      {% block content %}{% endblock content %}
+    </main>
+  {% endblock main %}
+  <footer class="border-t border-line mt-20">
+    <div class="container-page py-8 flex flex-col gap-3 md:flex-row md:items-center md:justify-between text-sm text-ink-faint">
+      <p>{% translate "Hamish shows estimates, not financial advice. Check important numbers against your own statements." %}</p>
+      <p class="flex items-center gap-5">
+        <a class="text-ink-soft hover:text-ink" href="{% url 'calculator' %}">{% translate "Free calculator" %}</a>
+        <span>{% translate "Made for sellers in Saudi Arabia" %}</span>
+      </p>
+    </div>
+  </footer>
+  {% block extra_body %}{% endblock extra_body %}
+</body>
+</html>

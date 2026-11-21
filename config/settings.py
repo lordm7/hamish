@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "allauth.account",
     "accounts",
     "catalog",
+    "web",  # templates, static files and the `money` template filter
 ]
 
 MIDDLEWARE = [
@@ -65,6 +66,8 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                # Gives templates LANGUAGE_CODE and LANGUAGE_BIDI (for lang/dir on <html>).
+                "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
             ],
@@ -118,3 +121,5 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Our static files live in web/static/ (found because "web" is an installed app):
+# src/input.css (Tailwind source), dist/app.css (built, gitignored), vendor/htmx.min.js.

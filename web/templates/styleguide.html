@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% load i18n money %}
+{% comment %}
+DEBUG-only component gallery (/en/_styleguide/, /ar/_styleguide/).
+Later pages copy markup from here. Strings are translatable like any page.
+{% endcomment %}
+{% block title %}{% translate "Styleguide" %} | Hamish{% endblock title %}
+
+{% block content %}
+<div class="container-page py-12 flex flex-col gap-14">
+  <header>
+    <h1 class="text-3xl">{% translate "Styleguide" %}</h1>
+    <p class="mt-2 text-ink-soft max-w-2xl">{% translate "Every component in the Hamish design system. Visible only when DEBUG is on. Switch language to check the right-to-left layout." %}</p>
+  </header>
+
+  {# ---- Colour tokens #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Colour tokens" %}</h2>
+    <div class="grid gap-3 grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 text-xs">
+      <div><div class="h-14 rounded-md border border-line bg-paper"></div><p class="mt-1">paper</p></div>
+      <div><div class="h-14 rounded-md border border-line bg-surface"></div><p class="mt-1">surface</p></div>
+      <div><div class="h-14 rounded-md bg-ink"></div><p class="mt-1">ink</p></div>
+      <div><div class="h-14 rounded-md bg-petrol"></div><p class="mt-1">petrol</p></div>
+      <div><div class="h-14 rounded-md bg-ok"></div><p class="mt-1">ok</p></div>
+      <div><div class="h-14 rounded-md bg-thin"></div><p class="mt-1">thin</p></div>
+      <div><div class="h-14 rounded-md bg-loss"></div><p class="mt-1">loss</p></div>
+      <div><div class="h-14 rounded-md bg-unknown"></div><p class="mt-1">unknown</p></div>
+    </div>
+  </section>
+
+  {# ---- Type #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Type scale" %}</h2>
+    <div class="card flex flex-col gap-3">
+      <p class="text-4xl font-semibold">{% translate "Know your margin" %} <span lang="ar">اعرف هامشك</span></p>
+      <p class="text-2xl font-semibold">{% translate "Section heading" %} <span lang="ar">عنوان القسم</span></p>
+      <p class="text-lg">{% translate "Lead paragraph for short introductions." %}</p>
+      <p>{% translate "Body text. Plain sentences, sentence case." %} <span lang="ar">نص أساسي بخط آي بي إم بلكس العربي.</span></p>
+      <p class="text-sm text-ink-soft">{% translate "Small secondary text." %}</p>
+      <p class="text-lg"><span class="money">1,234,567.89</span> <span class="money">{{ loss_example|money }}</span> <span class="text-ink-faint text-sm">({% translate "tabular figures" %})</span></p>
+    </div>
+  </section>
+
+  {# ---- Buttons #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Buttons" %}</h2>
+    <div class="flex flex-wrap items-center gap-3">
+      <button class="btn btn-primary" type="button">{% translate "Save product" %}</button>
+      <button class="btn btn-secondary" type="button">{% translate "Cancel" %}</button>
+      <button class="btn btn-danger" type="button">{% translate "Delete product" %}</button>
+      <button class="btn btn-quiet" type="button">{% translate "Quiet action" %}</button>
+      <button class="btn btn-primary btn-sm" type="button">{% include "partials/icon.html" with name="plus" %}{% translate "Add cost" %}</button>
+      <button class="btn btn-primary" type="button" disabled>{% translate "Disabled" %}</button>
+    </div>
+  </section>
+
+  {# ---- Forms #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Form fields" %}</h2>
+    <div class="card grid gap-6 md:grid-cols-3">
+      <div class="field">
+        <label class="label" for="sg-name">{% translate "Product name" %}</label>
+        <input class="input" id="sg-name" type="text" value="{% translate 'Ceramic mug, 350 ml' %}">
+        <p class="help">{% translate "As it appears on the listing." %}</p>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-channel">{% translate "Channel" %}</label>
+        <select class="select" id="sg-channel"><option>Amazon.sa</option><option>Noon</option><option>Salla</option></select>
+      </div>
+      <div class="field">
+        <label class="label" for="sg-cost">{% translate "Unit cost (SAR)" %}</label>
+        <input class="input input-money" id="sg-cost" type="text" inputmode="decimal" value="-4" aria-invalid="true" aria-describedby="sg-cost-error">
+        <p class="error" id="sg-cost-error">{% translate "Enter a cost of zero or more." %}</p>
+      </div>
+    </div>
+  </section>
+
+  {# ---- Badges and source tags #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Status badges and source tags" %}</h2>
+    <div class="flex flex-wrap items-center gap-3">
+      {% include "partials/badge.html" with status="ok" %}
+      {% include "partials/badge.html" with status="thin" %}
+      {% include "partials/badge.html" with status="loss" %}
+      {% include "partials/badge.html" with status="unknown" %}
+    </div>
+    <div class="mt-4 flex flex-wrap items-center gap-5">
+      <span class="source-tag source-table">{% translate "fee table (verified on 1 Nov 2026)" %}</span>
+      <span class="source-tag source-seller">{% translate "entered by seller" %}</span>
+      <span class="source-tag source-actual">{% translate "actual (from store)" %}</span>
+    </div>
+  </section>
+
+  {# ---- Stat tiles #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Stat tiles" %}</h2>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="stat"><span class="stat-label">{% translate "Products" %}</span><span class="stat-value"><span class="money">24</span></span><span class="stat-note">{% translate "across 3 channels" %}</span></div>
+      <div class="stat"><span class="stat-label">{% translate "Average margin" %}</span><span class="stat-value text-ok"><span class="money">14.8%</span></span><span class="stat-note">{% include "partials/badge.html" with status="ok" %}</span></div>
+      <div class="stat"><span class="stat-label">{% translate "Losing money" %}</span><span class="stat-value text-loss"><span class="money">3</span></span><span class="stat-note">{% include "partials/badge.html" with status="loss" %}</span></div>
+      <div class="stat"><span class="stat-label">{% translate "Fees unknown" %}</span><span class="stat-value"><span class="money">1</span></span><span class="stat-note">{% include "partials/badge.html" with status="unknown" %}</span></div>
+    </div>
+  </section>
+
+  {# ---- Table #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Table" %}</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>
+          <th scope="col">{% translate "Product" %}</th>
+          <th scope="col">{% translate "Channel" %}</th>
+          <th scope="col" class="num">{% translate "Price" %}</th>
+          <th scope="col" class="num">{% translate "Profit" %}</th>
+          <th scope="col">{% translate "Status" %}</th>
+        </tr></thead>
+        <tbody>
+          <tr><td>{% translate "Ceramic mug, 350 ml" %}</td><td>Amazon.sa</td><td class="num"><span class="money">115.00</span></td><td class="num text-ok"><span class="money">17.00</span></td><td>{% include "partials/badge.html" with status="ok" %}</td></tr>
+          <tr><td>{% translate "Phone stand" %}</td><td>Noon</td><td class="num"><span class="money">39.00</span></td><td class="num text-thin"><span class="money">1.20</span></td><td>{% include "partials/badge.html" with status="thin" %}</td></tr>
+          <tr><td>{% translate "Gift box" %}</td><td>Salla</td><td class="num"><span class="money">59.00</span></td><td class="num text-loss"><span class="money">{{ loss_example|money }}</span></td><td>{% include "partials/badge.html" with status="loss" %}</td></tr>
+          <tr><td>{% translate "Desk lamp" %}</td><td>Zid</td><td class="num"><span class="money">149.00</span></td><td class="num text-ink-faint">&mdash;</td><td>{% include "partials/badge.html" with status="unknown" %}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {# ---- Waterfall #}
+  <section class="grid gap-8 lg:grid-cols-2">
+    <div>
+      <h2 class="text-xl mb-4">{% translate "Waterfall breakdown" %}</h2>
+      <div class="ledger">
+        <div class="waterfall">
+          {% include "partials/waterfall_row.html" with label=_("Sale price, VAT included") amount=example.price kind="start" %}
+          {% include "partials/waterfall_row.html" with label=example.rows.0.label amount=example.rows.0.amount source="table" source_label=_("set by VAT law") %}
+          {% include "partials/waterfall_row.html" with label=example.rows.1.label amount=example.rows.1.amount source="table" source_label=_("fee table (verified on 1 Nov 2026)") %}
+          {% include "partials/waterfall_row.html" with label=example.rows.2.label amount=example.rows.2.amount source="actual" source_label=_("actual (from store)") %}
+          {% include "partials/waterfall_row.html" with label=example.rows.3.label amount=example.rows.3.amount source="seller" source_label=_("entered by seller") %}
+          {% include "partials/waterfall_row.html" with label=example.rows.4.label amount=example.rows.4.amount source="seller" source_label=_("entered by seller") %}
+          {% include "partials/waterfall_row.html" with label=example.rows.5.label amount=example.rows.5.amount source="seller" source_label=_("entered by seller") %}
+          {% include "partials/waterfall_row.html" with label=_("Profit") amount=example.profit kind="total" status="ok" %}
+        </div>
+        <div class="mt-4">{% include "partials/estimate_note.html" with verified_on=verified_on %}</div>
+      </div>
+    </div>
+    <div>
+      <h2 class="text-xl mb-4">{% translate "Loss total and alerts" %}</h2>
+      <div class="ledger">
+        <div class="waterfall">
+          {% include "partials/waterfall_row.html" with label=_("Profit") amount=loss_example kind="total" status="loss" %}
+        </div>
+      </div>
+      <div class="mt-6 flex flex-col gap-3">
+        <div class="alert alert-info">{% include "partials/icon.html" with name="info" %}<p>{% translate "Fees for this category come from the channel default table." %}</p></div>
+        <div class="alert alert-success">{% include "partials/icon.html" with name="check" %}<p>{% translate "Product saved." %}</p></div>
+        <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" %}<p>{% translate "This fee table was verified more than 90 days ago." %}</p></div>
+        <div class="alert alert-error">{% include "partials/icon.html" with name="x" %}<p>{% translate "We could not read this file. Upload a CSV or XLSX file." %}</p></div>
+        <div>{% include "partials/estimate_note.html" %}</div>
+      </div>
+    </div>
+  </section>
+
+  {# ---- Empty state #}
+  <section>
+    <h2 class="text-xl mb-4">{% translate "Empty state" %}</h2>
+    <div class="empty-state">
+      <h3>{% translate "No products yet" %}</h3>
+      <p>{% translate "Add your first product with its cost and the channels you sell on. Hamish then shows the profit on each one." %}</p>
+      <div class="mt-5"><button class="btn btn-primary" type="button">{% include "partials/icon.html" with name="plus" %}{% translate "Add a product" %}</button></div>
+    </div>
+  </section>
+</div>
+{% endblock content %}

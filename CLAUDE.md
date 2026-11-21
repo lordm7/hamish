@@ -13,17 +13,20 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - Run/dev: `docker compose up -d db`, `uv run python manage.py migrate`, `uv run python manage.py runserver`
 - Fees: `uv run python manage.py load_fees` loads `catalog/fees/*.json` (idempotent; sources in `catalog/fees/SOURCES.md`; re-run after editing the JSON)
 - Test: `uv run pytest -v` (needs the docker db up); lint: `uv run ruff check .`
-- Build: not set up yet (Dockerfile comes later); CI is `.github/workflows/ci.yml`
+- CSS: `python scripts/get_tailwind.py` (once, pinned Tailwind v4.3.3 into gitignored `bin/`), then `bin/tailwindcss -i web/static/src/input.css -o web/static/dist/app.css --minify` (`--watch` while editing); `dist/` is gitignored and tests never need it
+- Build: Dockerfile comes later; CI is `.github/workflows/ci.yml`
 
 ## Key Paths
 - Design spec (source of truth): `docs/superpowers/specs/2026-11-21-profit-core-design.md`
 - Overview PDF for the user: `docs/Hamish-Project-Overview.pdf` (also on the Desktop)
+- Design system: tokens + components in `web/static/src/input.css`; partials in `web/templates/partials/` (badge, waterfall_row, field, estimate_note, icon); live gallery at `/en/_styleguide/` (DEBUG only); screenshots in `docs/screenshots/`
 - Planned: `pricing/engine.py` (pure-Python profit engine, no Django imports), `ai/` (swappable AI provider)
 
 ## Conventions
 - All account-scoped queries go through a scoped manager (`for_account(...)`); never raw `.objects` in views.
 - Money uses `Decimal`, rounded to halalas; the engine always works in SAR.
 - Fee values must have a source URL and a verified date. Never invent fee numbers.
+- UI: logical CSS only (ms-/me-/ps-/pe-, start/end, *-inline-*); wrap amounts in an INLINE `<span class="money">` (never on a td/flex item: its `direction: ltr` flips alignment); use `{{ x|money }}` (`{% load money %}`); status always colour + icon + word; every string in `{% translate %}`
 - Plain, conventional, well-commented code: the user must be able to explain it in interviews (knows Java, learning Python).
 - Free tiers only for now; switching to paid must be config-only.
 

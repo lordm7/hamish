@@ -1,0 +1,19 @@
+{% comment %}
+One form field: label, input, help text, errors. Works for any Django form field.
+Usage: {% include "partials/field.html" with field=form.email %}
+(add hide_help=True to skip the field's help text)
+Inputs, selects and textareas inside .field get the design-system input style from CSS,
+and Django adds aria-invalid / aria-describedby to the widget itself.
+{% endcomment %}{% if field.widget_type == "checkbox" %}
+<div class="field-check">
+  {{ field }}
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+</div>
+{% else %}
+<div class="field">
+  <label class="label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {{ field }}
+  {% if field.help_text and not hide_help %}<div class="help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+  {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% load i18n money %}
+
+{% block content %}
+{# ---- Hero: the promise on the start side, one sale broken down line by line on the end side. #}
+<section class="container-page pt-12 pb-16 md:pt-20 md:pb-24">
+  <div class="grid gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 items-center">
+    <div class="max-w-xl">
+      <h1 class="text-3xl sm:text-4xl font-semibold">{% translate "Know what every sale really leaves you" %}</h1>
+      <p class="mt-6 text-lg text-ink-soft">
+        {% blocktranslate trimmed %}
+          Hamish works out the true profit on each product you sell on Amazon.sa, Noon, Salla and Zid,
+          after marketplace fees, 15% VAT, ads and returns. Per product, per channel, with every number explained.
+        {% endblocktranslate %}
+      </p>
+      <div class="mt-8 flex flex-wrap items-center gap-3">
+        <a class="btn btn-primary" href="{% url 'account_signup' %}">{% translate "Create a free account" %}</a>
+        <a class="btn btn-secondary" href="{% url 'calculator' %}">{% translate "Try the free calculator" %}</a>
+      </div>
+      <p class="mt-5 text-sm text-ink-faint">{% translate "No card needed. Estimates, not financial advice." %}</p>
+    </div>
+
+    {# The signature "ledger" panel. Numbers are an illustrative example and are labelled as such. #}
+    <figure class="ledger shadow-[0_1px_0_var(--color-line),0_24px_48px_-28px_rgb(19_37_43/0.35)]">
+      <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
+        <span class="font-semibold text-lg">{% translate "One sale, line by line" %}</span>
+        <span class="text-xs text-ink-faint">{% translate "Illustrative example, not real seller data" %}</span>
+      </figcaption>
+      <div class="waterfall">
+        {% include "partials/waterfall_row.html" with label=_("Sale price, VAT included") amount=example.price kind="start" %}
+        {% for row in example.rows %}
+          {% include "partials/waterfall_row.html" with label=row.label amount=row.amount swatch=row.swatch kind="" status="" %}
+        {% endfor %}
+        {% include "partials/waterfall_row.html" with label=_("Profit you keep") amount=example.profit kind="total" status="ok" swatch="var(--color-ok)" %}
+      </div>
+      <div class="mt-5">
+        <div class="split-bar" role="img" aria-label="{% blocktranslate with pct=example.margin_pct|stringformat:'.1f' %}Of the price, {{ pct }}% is profit{% endblocktranslate %}">
+          {% for row in example.rows %}<span style="width: {{ row.share|stringformat:'.2f' }}%; background: {{ row.swatch }}"></span>{% endfor %}<span style="width: {{ example.profit_share|stringformat:'.2f' }}%; background: var(--color-ok)"></span>
+        </div>
+        <p class="mt-2 flex items-center justify-between text-sm text-ink-soft">
+          <span>{% translate "Where the price goes" %}</span>
+          <span>{% translate "Margin" %} <span class="money font-semibold text-ok">{{ example.margin_pct|stringformat:".1f" }}%</span></span>
+        </p>
+      </div>
+    </figure>
+  </div>
+</section>
+
+{# ---- What eats the margin: four things, not a sequence, so no numbers. #}
+<section class="border-y border-line bg-surface">
+  <div class="container-page py-16">
+    <h2 class="text-2xl max-w-2xl">{% translate "The four things that quietly shrink your margin" %}</h2>
+    <dl class="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="border-s-2 border-petrol ps-4">
+        <dt class="font-semibold">{% translate "Marketplace fees" %}</dt>
+        <dd class="mt-2 text-ink-soft">{% translate "Referral, fulfilment and payment fees differ by channel and category. Hamish uses dated fee tables with their sources, or the exact fees from your store." %}</dd>
+      </div>
+      <div class="border-s-2 border-petrol ps-4">
+        <dt class="font-semibold">{% translate "VAT at 15%" %}</dt>
+        <dd class="mt-2 text-ink-soft">{% translate "Part of every price you charge belongs to ZATCA. Hamish takes it out before it counts a single riyal as profit." %}</dd>
+      </div>
+      <div class="border-s-2 border-petrol ps-4">
+        <dt class="font-semibold">{% translate "Ads" %}</dt>
+        <dd class="mt-2 text-ink-soft">{% translate "Sponsored listings and social ads, spread over the units they actually sold." %}</dd>
+      </div>
+      <div class="border-s-2 border-petrol ps-4">
+        <dt class="font-semibold">{% translate "Returns" %}</dt>
+        <dd class="mt-2 text-ink-soft">{% translate "Refunds, return shipping and items you cannot resell, counted per unit so they do not hide in a monthly total." %}</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+{# ---- How it works: a real sequence, so the steps are numbered. #}
+<section class="container-page py-16">
+  <h2 class="text-2xl">{% translate "How it works" %}</h2>
+  <ol class="mt-10 grid gap-8 md:grid-cols-3">
+    <li class="flex gap-4">
+      <span class="tabular-nums flex-none grid place-items-center size-9 rounded-full bg-petrol-wash text-petrol font-semibold">1</span>
+      <div>
+        <h3 class="font-semibold">{% translate "Add your products and costs" %}</h3>
+        <p class="mt-1 text-ink-soft">{% translate "Enter each product once with its cost. Costs keep their dates, so a price change does not rewrite past results." %}</p>
+      </div>
+    </li>
+    <li class="flex gap-4">
+      <span class="tabular-nums flex-none grid place-items-center size-9 rounded-full bg-petrol-wash text-petrol font-semibold">2</span>
+      <div>
+        <h3 class="font-semibold">{% translate "Choose where you sell" %}</h3>
+        <p class="mt-1 text-ink-soft">{% translate "Amazon.sa, Noon, Salla, Zid or your own shop. Each channel gets its own fees." %}</p>
+      </div>
+    </li>
+    <li class="flex gap-4">
+      <span class="tabular-nums flex-none grid place-items-center size-9 rounded-full bg-petrol-wash text-petrol font-semibold">3</span>
+      <div>
+        <h3 class="font-semibold">{% translate "See your profit per channel" %}</h3>
+        <p class="mt-1 text-ink-soft">{% translate "Every product shows profit, margin and a clear flag when it loses money, with the source of each fee." %}</p>
+      </div>
+    </li>
+  </ol>
+</section>
+
+{# ---- Honest note + closing CTA. #}
+<section class="container-page">
+  <div class="ledger flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+    <div class="max-w-2xl">
+      <h2 class="text-xl">{% translate "Estimates, not financial advice" %}</h2>
+      <p class="mt-2 text-ink-soft">{% translate "Fee rates come from the channels' published schedules, each with its source and the date we checked it. Channels change fees, so Hamish shows when a number was verified and marks anything it cannot confirm." %}</p>
+    </div>
+    <a class="btn btn-primary flex-none" href="{% url 'account_signup' %}">{% translate "Create a free account" %}</a>
+  </div>
+</section>
+{% endblock content %}

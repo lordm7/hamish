@@ -10,13 +10,22 @@ from django.urls import include, path
 
 from web.views.dashboard import DashboardView
 from web.views.health import healthz
+from web.views.pages import CalculatorStubView, LandingView, StyleguideView
 
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
+    # Language switch: the form POSTs to set_language, which redirects to the same
+    # page under the new language prefix (/en/... <-> /ar/...).
+    path("i18n/", include("django.conf.urls.i18n")),
 ]
 
 # Pages (later tasks add more here).
 urlpatterns += i18n_patterns(
+    path("", LandingView.as_view(), name="landing"),
+    # Placeholder until Task 11 builds the real public calculator.
+    path("calculator/", CalculatorStubView.as_view(), name="calculator"),
+    # Component gallery; answers 404 unless DEBUG is on.
+    path("_styleguide/", StyleguideView.as_view(), name="styleguide"),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
     # Placeholder until Task 10 builds the real dashboard.
