@@ -10,7 +10,8 @@ from django.views.generic import TemplateView
 
 from pricing.engine import CostInputs, FeeRule, FulfilmentBand, ListingInputs, breakdown
 
-# The landing example's "fee table" date. Illustrative, like the rest of the example.
+# A sample date for the styleguide's "fee table (verified on ...)" tag. The landing
+# example itself has NO verified date: its fees are made up (see example_breakdown).
 EXAMPLE_VERIFIED_ON = date(2026, 11, 1)
 
 
@@ -20,6 +21,8 @@ def example_breakdown():
     The inputs are made up (not a real seller, not a real channel's fee rates), and the
     page says so. The numbers themselves come from the real profit engine, so the
     example can never disagree with how Hamish actually calculates profit and margin.
+    Because the fees are invented, they are tagged "illustrative fee" (never "fee
+    table") and there is no verified date, so the note under it says just "Estimate".
 
     Inputs chosen so the result reads cleanly:
       price 115.00 incl. VAT -> VAT 15.00, net revenue 100.00
@@ -51,20 +54,19 @@ def example_breakdown():
         payment_pct=Decimal("0"),
         bands=(FulfilmentBand(max_weight_g=500, max_longest_cm=Decimal("30"),
                               fee=Decimal("12.00")),),
-        verified_on=EXAMPLE_VERIFIED_ON,
+        verified_on=None,  # invented fees: nothing was verified
         complete=True,
     )
     result = breakdown(listing, costs, fees, vat_registered=True)
 
-    # One row per deduction. "source" is where the number comes from (see the engine's
-    # fee sources); None = no source tag (VAT is set by law, not looked up).
+    # One row per deduction. "source" is where the number comes from; None = no source
+    # tag (VAT is set by law, not looked up). The two fees are made up for the example,
+    # so their source is "illustrative", not the engine's "table".
     # Swatch colours are CSS variables defined in input.css (--color-split-*).
     deductions = [
         ("vat", _("VAT 15%"), result.output_vat, None),
-        ("referral", _("Marketplace referral fee"), result.referral_fee,
-         result.fee_sources["referral"]),
-        ("fulfilment", _("Fulfilment fee"), result.fulfilment_fee,
-         result.fee_sources["fulfilment"]),
+        ("referral", _("Marketplace referral fee"), result.referral_fee, "illustrative"),
+        ("fulfilment", _("Fulfilment fee"), result.fulfilment_fee, "illustrative"),
         ("cost", _("Product cost"), result.landed_cost, "seller"),
         ("ads", _("Ads per unit sold"), result.ad_cost, "seller"),
         ("returns", _("Returns allowance"), result.returns_cost, "seller"),
@@ -80,7 +82,7 @@ def example_breakdown():
         "rows": rows,
         "profit": result.profit,
         "status": "ok",  # the profit badge on the total row
-        "verified_on": result.verified_on,
+        "verified_on": None,  # the estimate note then reads just "Estimate"
         # Margin as the engine defines it: profit / net revenue (17.00 / 100.00).
         "margin_pct": result.margin_pct,
         # Profit as a share of the VAT-inclusive price: only for the split bar's width.

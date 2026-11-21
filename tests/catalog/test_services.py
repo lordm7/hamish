@@ -438,3 +438,49 @@ def test_no_category_requested_is_not_flagged():
     make_schedule(referral_pct=D("0.10"))
     rule, _ = resolve_fees(None, channel(), "", "", ON)
     assert rule.category_default_used is False
+
+
+# --- Final review: the "other" channel and the physical shop ----------------------------
+
+
+def test_other_channel_is_unknown_until_the_seller_enters_fees(two_accounts):
+    """Hamish has no fee table for "other" marketplaces: never a silent verified 0."""
+    from django.core.management import call_command
+
+    call_command("load_fees", verbosity=0)
+    a, _ = two_accounts
+    listing = make_listing(make_product(a), channel_code="other", price="99")
+    b = listing_breakdown(listing, on=ON)
+    assert "fees_incomplete" in b.warnings
+    assert {b.fee_sources[c] for c in ("referral", "payment", "fixed")} == {"unknown"}
+
+    # The seller's "All categories" rates cover every declared gap: complete.
+    AccountFeeOverride.objects.create(
+        account=a, channel=channel("other"), referral_pct=D("0.10"),
+        payment_pct=D("0.02"), fixed_fee=D("1.00"),
+    )
+    b = listing_breakdown(listing, on=ON)
+    assert "fees_incomplete" not in b.warnings
+    assert {b.fee_sources[c] for c in ("referral", "payment", "fixed")} == {"seller"}
+    assert (b.referral_fee, b.payment_fee, b.fixed_fee) == (D("9.90"), D("1.98"), D("1.00"))
+
+
+def test_physical_shop_fees_are_not_charged_not_table(two_accounts):
+    """A physical shop has no platform: its zero fees are "none", not a fee-table value."""
+    a, _ = two_accounts
+    make_schedule(channel_code="physical", referral_pct=D("0"), source_url="")
+    rule, _schedule = resolve_fees(a, channel("physical"), "", "", ON)
+    assert rule.sources == dict.fromkeys(("referral", "fixed", "payment", "fulfilment"), "none")
+    b = listing_breakdown(make_listing(make_product(a), channel_code="physical"), on=ON)
+    assert "fees_incomplete" not in b.warnings
+
+
+def test_physical_shop_card_terminal_fee_override_wins(two_accounts):
+    a, _ = two_accounts
+    make_schedule(channel_code="physical", referral_pct=D("0"), source_url="")
+    AccountFeeOverride.objects.create(account=a, channel=channel("physical"),
+                                      payment_pct=D("0.015"))
+    rule, _schedule = resolve_fees(a, channel("physical"), "", "", ON)
+    assert rule.sources["payment"] == "seller"
+    assert rule.payment_pct == D("0.015")
+    assert rule.sources["referral"] == "none"

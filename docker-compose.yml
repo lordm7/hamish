@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: hamish
       POSTGRES_DB: hamish
     ports:
-      - "5432:5432"
+      # Only this machine can reach the dev database (not the local network).
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 

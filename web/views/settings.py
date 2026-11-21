@@ -33,13 +33,8 @@ from accounts.mixins import AccountRequiredMixin, get_owned_or_404, is_account_o
 from catalog.models import AccountFeeOverride
 from web.forms import DUPLICATE_OVERRIDE, AccountSettingsForm, FeeOverrideForm, plain_decimal
 from web.links import OVERRIDES_SECTION, fee_overrides_url
-from web.views.products import (
-    category_labels,
-    is_htmx,
-    save_or_duplicate_error,
-    section_response,
-    vary_on_htmx,
-)
+from web.views.common import category_labels, save_or_duplicate_error
+from web.views.htmx import is_htmx, section_response, vary_on_htmx
 
 
 def owner_only(request):

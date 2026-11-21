@@ -51,3 +51,33 @@ def test_target_with_ads_and_returns():
 def test_unknown_kind_raises():
     with pytest.raises(ValueError):
         solve(Target("roi_pct", D("20")))  # type: ignore[arg-type]
+
+
+# --- Final review: profit can dip by a halala, so the answer is scanned downward -----
+
+
+def test_target_price_is_the_true_minimum_despite_rounding_dips():
+    """Registered, referral 15%, payment 2.5%, fulfilment 12, cost 50, profit >= 12.90.
+
+    Per-line rounding makes profit wobble: 107.83 -> 12.90, 107.84 -> 12.89 (a dip),
+    107.85 -> 12.90. Plain bisection lands on 107.85; the true minimum is 107.83.
+    """
+    fees = F(referral_pct=D("0.15"), payment="0.025")
+    listing = L(override="12")
+    target = Target("profit_sar", D("12.90"))
+    assert breakdown(replace(listing, price=D("107.84")), COSTS, fees, True).profit == D("12.89")
+    assert solve(target, fees=fees) == D("107.83")
+    # And nothing below it reaches the target.
+    for halalas in range(10773, 10783):
+        price = D(halalas) / 100
+        assert breakdown(replace(listing, price=price), COSTS, fees, True).profit < D("12.90")
+
+
+def test_target_already_met_at_price_zero_returns_zero():
+    """A (negative) profit target that even a free sale meets: the answer is 0.00."""
+    # At price 0: profit = -12 fulfilment - 50 cost = -62, which is >= -100.
+    assert solve(Target("profit_sar", D("-100"))) == D("0.00")
+
+
+def test_unreachable_profit_target_returns_none():
+    assert solve(Target("profit_sar", D("10")), fees=F(referral_pct=D("0.95"))) is None

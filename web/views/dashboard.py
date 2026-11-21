@@ -36,7 +36,7 @@ from catalog.services import (
     filter_and_sort,
 )
 from web.breakdown import tone_class
-from web.views.products import vary_on_htmx
+from web.views.htmx import vary_on_htmx
 
 # The words of the status filter: the same words as partials/badge.html.
 STATUS_LABELS = {

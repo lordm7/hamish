@@ -388,6 +388,7 @@
   .source-actual { color: var(--color-ok); }
   .source-unknown { color: var(--color-unknown); font-weight: 600; }
   .source-none { color: var(--color-ink-faint); }
+  .source-illustrative { color: var(--color-ink-faint); font-style: italic; }
   /* A source text that links to where the value can be entered (unknown fees). */
   .source-tag a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   .source-tag a:hover { color: var(--color-ink); }

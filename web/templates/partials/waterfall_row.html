@@ -6,7 +6,8 @@ Usage:
 Params:
   label         row text
   amount        Decimal; negatives are styled as deductions
-  source        table | seller | actual | unknown | (empty = no source tag)
+  source        table | seller | actual | unknown | none | illustrative | (empty = no source tag);
+                see partials/source_tag.html
   verified_on   date of the fee table (shown for source="table")
   source_label  optional custom source text (e.g. "set by VAT law"); shows a tag even without source
   kind          start | total | (empty)

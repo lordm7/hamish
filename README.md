@@ -15,7 +15,7 @@ You need Python, Docker (for PostgreSQL) and Git. On Windows, run these in Git B
 python -m pip install --user uv       # once; then use `uv` (or `python -m uv` if uv is not on PATH)
 cp .env.example .env                  # local settings: DEBUG=true, the dev database URL
 docker compose up -d db               # PostgreSQL 17 on localhost:5432
-uv sync                               # installs Python 3.13 and the dependencies into .venv
+uv sync                               # installs Python 3.13 (.python-version) and the dependencies into .venv
 uv run python manage.py migrate
 uv run python manage.py load_fees     # the researched fee tables (idempotent)
 uv run python manage.py seed_demo     # the two demo sellers (idempotent; also runs load_fees)
@@ -28,9 +28,10 @@ Then open http://127.0.0.1:8000/ (English at `/en/`, Arabic at `/ar/`).
 - On Windows the Tailwind binary is `bin/tailwindcss.exe`. Use `--watch` instead of
   `--minify` while editing templates or `web/static/src/input.css`. The built CSS
   (`web/static/dist/`) is gitignored; tests do not need it.
-- `.env` sets `DEBUG=true`. Without it, `DEBUG` is off: `runserver` does not serve the
-  CSS, sign-up needs email verification, and `seed_demo` needs both `--force` and
-  `DEMO_PASSWORD` (below).
+- `.env` sets `DEBUG=true`. Without it, `DEBUG` is off: the app refuses to start unless
+  `SECRET_KEY` is a real secret (not the dev default or `change-me`), `runserver` does
+  not serve the CSS, sign-up needs email verification, and `seed_demo` needs both
+  `--force` and `DEMO_PASSWORD` (below).
 - `seed_demo --reset` deletes the two demo sellers' products, costs, listings and fee
   overrides and creates them again. It never touches any other account.
 - HTMX is vendored at `web/static/vendor/htmx.min.js`: htmx 2.0.11, downloaded from
@@ -110,7 +111,7 @@ More screens are in `docs/screenshots/`.
 - **Estimates, not advice**: the numbers are per sale, from the seller's own inputs and
   published fee tables. Check important numbers against your own statements.
 
-## Known limitations
+## Known limitations / before production
 - **Arabic translations are pending (Plan 2).** Arabic pages are fully RTL and product
   and channel names are Arabic, but most interface text is still English.
 - **Amazon FBA and noon FBN fulfilment fees are not loaded.** Their published tables
@@ -120,7 +121,23 @@ More screens are in `docs/screenshots/`.
 - **noon FBP direct-ship fees are not loaded** (charged per shipment, not per unit).
 - **Some categories have no confirmed referral rate** (price-tiered or contradictory
   pages): those stay unknown until the seller enters their own rate.
-- **No rate limiting yet** on the public calculator (allauth's own login limits apply).
+- **The "Other" channel has no fee table**: its fees show as unknown until the seller
+  enters their own rates in Settings.
 - Profit is per sale only: no monthly overheads (rent, salaries, subscriptions).
 - No marketplace connections yet: fees and costs are entered by hand (a read-only Salla
   connection is planned).
+
+**Before the first production deploy (Plan 2 checklist):**
+- `SECURE_PROXY_SSL_HEADER` (behind the host's proxy)
+- `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`
+- HSTS (`SECURE_HSTS_SECONDS`) and `SECURE_SSL_REDIRECT` when not DEBUG
+- `CSRF_TRUSTED_ORIGINS` for the real domain
+- a real email backend (email verification is mandatory when DEBUG is off)
+- 404 and 500 templates
+- static file serving (WhiteNoise)
+- rate limiting on the public calculator
+- a non-default admin path (not `/admin/`)
+- `manage.py check --deploy` in CI
+- squash the migrations before the first deploy
+- load the fee tables once per test session (faster tests)
+- editing and deleting a saved cost

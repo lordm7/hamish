@@ -513,3 +513,18 @@ def test_no_category_default_note_when_the_category_has_a_row(seller):
     listing = worked_example(account, category_code="")
     html = card(detail_html(client, listing.product), listing)
     assert "default rate is used" not in html
+
+
+def test_physical_shop_fees_say_not_charged(seller):
+    """A physical shop's zero fees are not a fee-table value: "Not charged", no date."""
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    make_schedule(channel_code="physical", referral_pct=Decimal("0"), source_url="")
+    listing = make_listing(product, channel_code="physical", price="99")
+    html = card(detail_html(client, product), listing)
+    row = html.split("Referral fee")[1].split('<div class="waterfall-row')[0]
+    assert "Not charged" in row
+    assert "fee table" not in html  # no fee row claims a verified table value
+    assert "Fixed fee" not in html  # a zero fee that is not charged is not listed
+    assert "Fees unknown" not in html

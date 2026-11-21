@@ -63,7 +63,8 @@ class Command(BaseCommand):
                 "referral_pct": _decimal(entry.get("referral_pct")),
                 "min_referral_fee": _decimal(entry.get("min_referral_fee", "0")),
                 "fixed_fee": _decimal(entry.get("fixed_fee", "0")),
-                "payment_pct": _decimal(entry.get("payment_pct", "0")),
+                # A missing payment_pct is unknown (None), never a silent known 0.
+                "payment_pct": _decimal(entry.get("payment_pct")),
                 "source_url": entry.get("source_url", ""),
                 "verified_on": entry["verified_on"],
                 "notes": entry.get("notes", ""),

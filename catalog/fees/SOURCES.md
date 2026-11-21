@@ -14,6 +14,7 @@ Hamish never guesses this from null values. A gap counts as unknown on every pro
 (even when the stored number is 0, as for zid's fixed fee, whose column cannot be null).
 An incomplete row becomes complete for a seller only when their override (or their real
 fees) covers every gap. Rows:
+- other `["referral", "payment", "fixed"]` (no fee table at all; see the table below).
 - salla `["payment"]`; shopify `["referral", "payment"]`; zid `["referral", "payment", "fixed"]`
   (the "+ 1 SAR" per transaction).
 - amazon_sa and noon rows with a price- or brand-tiered referral: `["referral"]`.
@@ -32,8 +33,8 @@ fees) covers every gap. Rows:
 | salla | Basic plan: "no commissions" (referral 0). Plans page: Plus SAR 990/yr, Pro SAR 2,990/yr. | https://help.salla.sa/en/article/store-plans-choose-the-right-plan-for-your-business-1/glmfvz0wf6rvd9wiczinecb1 ; https://salla.com/en/plans | 2026-11-21 | Payment gateway rates (mada, Visa...) not published on any page we could read. `payment_pct` null (unknown); schedule incomplete. |
 | zid | Growth plan transaction fees 1% + 1 SAR, 2.3% + 1 SAR, "based on the card used", 3.3% + 1 SAR (ex-VAT, no setup/monthly charge); Zid Pay terms: mada fee capped at SAR 200. | https://zid.sa/en/solutions/payments ; https://zid.sa/en/legal/zidpay-terms-conditions-sa | 2026-11-21 | Page does not label which rate is mada or credit card, so nothing is mapped; other plans not shown. `referral_pct` and `payment_pct` null (unknown), incomplete. |
 | shopify | Third-party provider fees per plan: Basic 2%, Grow 1%, Advanced 0.6%, Plus 0.2%; Shopify Payments 3.9% (international context) + 1.5% currency conversion. | https://www.shopify.com/sa/pricing ; https://www.shopify.com/sa/international/pricing | 2026-11-21 | Plans in USD only; rate depends on plan and provider, so nothing is mapped. `referral_pct` and `payment_pct` null (unknown), incomplete. |
-| physical | No platform fees; seller enters own costs. | none (by design) | 2026-11-21 | none |
-| other | No platform fees; seller enters own costs. | none (by design) | 2026-11-21 | none |
+| physical | No platform fees; seller enters own costs. Its zero fees resolve as "none" ("Not charged"), not as a fee-table value; a card-terminal rate can be entered as the seller's own payment rate. | none (by design) | 2026-11-21 | none |
+| other | No fee table: Hamish does not know which marketplace this is. The zeros are placeholders; `complete=false`, gaps `["referral", "payment", "fixed"]`, so the fees show as unknown until the seller enters an "All categories" rate in Settings. | none (by design) | 2026-11-21 | `["referral", "payment", "fixed"]` |
 
 Pages we tried that timed out or needed JavaScript/login: support.noon.partners and
 help.noon.partners (mirror at supportagent.noon.partners worked), zid.sa/en/pricing2,

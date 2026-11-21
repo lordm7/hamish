@@ -23,11 +23,14 @@ jobs:
           --health-retries 10
     env:
       DATABASE_URL: postgres://hamish:hamish@localhost:5432/hamish
+      # DEBUG is off in CI, and settings refuse to start without a real SECRET_KEY.
+      # This value only signs throwaway CI data; production sets its own secret.
+      SECRET_KEY: ci-only-insecure-key-not-for-production
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv python install 3.13
-      - run: uv sync
+      - run: uv python install  # the version in .python-version (3.13)
+      - run: uv sync --locked     # fail if uv.lock is out of date with pyproject.toml
       - run: uv run ruff check .
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest

@@ -4,6 +4,7 @@ These tests only check the HTML Django renders. They never need the built CSS fi
 (web/static/dist/app.css is a build output and is gitignored).
 """
 
+import re
 from decimal import Decimal
 
 import pytest
@@ -106,11 +107,15 @@ def test_landing_example_comes_from_engine():
 
 
 def test_landing_example_shows_sources_and_estimate_note(client):
+    """The example's fees are made up, so they never claim a verified fee table."""
     html = client.get("/en/").content.decode()
-    assert "fee table (verified on <bdi>1 Nov 2026</bdi>)" in html
+    assert html.count("illustrative fee") == 2  # referral, fulfilment
+    assert "fee table (verified" not in html
+    assert "verified on" not in html
     assert html.count("entered by seller") == 3  # cost, ads, returns
-    assert "Estimate · fees verified on <bdi>1 Nov 2026</bdi>" in html
     assert "Illustrative example, not real seller data" in html
+    note = re.search(r'<span class="estimate-note">.*?</span></span>', html, re.S).group(0)
+    assert re.sub(r"<[^>]+>", "", note).strip() == "Estimate"
 
 
 def test_login_password_has_no_dangling_describedby(client):

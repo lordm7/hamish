@@ -10,8 +10,8 @@
     "payment_pct": "0.0000",
     "source_url": "",
     "verified_on": "2026-11-21",
-    "notes": "No platform fees: seller-entered costs only",
-    "complete": true,
-    "gaps": []
+    "notes": "Hamish has no fee table for other marketplaces; enter your fees in Settings. The zeros are placeholders, declared as gaps (unknown until you enter your rates).",
+    "complete": false,
+    "gaps": ["referral", "payment", "fixed"]
   }
 ]

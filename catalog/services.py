@@ -4,6 +4,7 @@ The engine knows nothing about Django. This module is the adapter in between:
 
     resolve_fees()        which fees apply? -> engine FeeRule (+ the FeeSchedule used)
     to_cost_inputs()      ProductCost (any currency) -> engine CostInputs in SAR
+                          (via cost_inputs_in_sar(), shared with the public calculator)
     listing_breakdown()   a Listing -> the engine's full Breakdown
     listing_target_price() a Listing + a target -> the price that reaches it
     dashboard_rows()      every listing of a seller with its breakdown and status
@@ -19,6 +20,8 @@ For each component we take the first of these that has a value:
                  engine labels itself)
     3. "table"   our verified FeeSchedule
     4. "unknown" nobody knows it; the engine then warns "fees_incomplete"
+A component the channel does not charge at all gets "none" instead of "table": the
+fulfilment fee when the seller ships it themselves, and every fee of a physical shop.
 
 How actual fees reach the engine: an ActualFeeSummary stores SAR per unit, not a
 percentage. So for referral, payment and fulfilment we hand the engine the amount
@@ -224,6 +227,16 @@ def resolve_fees(
     for component in gaps:
         sources[component] = "unknown"
 
+    # --- Step 1d: a physical shop has no platform, so nothing is charged ---------------
+    # Its fee row holds zeros because there is no marketplace taking a cut, not because
+    # a fee table says "0". Like self-ship fulfilment, those zeros get the source "none"
+    # ("Not charged"), never "table" (a verified-looking number). A seller who pays a
+    # card-terminal fee can still enter it as their own rate (Step 2 marks it "seller").
+    if channel.kind == "physical" and schedule is not None:
+        for component in ("referral", "fixed", "payment", "fulfilment"):
+            if sources[component] == "table":
+                sources[component] = "none"
+
     # --- Step 2: the seller's own rates replace the table, field by field -------------
     actuals = {}
     if account is not None:
@@ -276,18 +289,30 @@ def resolve_fees(
     return rule, schedule
 
 
+def cost_inputs_in_sar(purchase, inbound_shipping, customs, packaging, other,
+                      fx_rate, vat_inclusive) -> CostInputs:
+    """Engine CostInputs from cost parts in any currency: each part x fx_rate, rounded.
+
+    fx_rate is riyals per unit of the currency (3.75 for USD, 1 for SAR). Shared by
+    saved costs (to_cost_inputs) and the public calculator, so both convert the same way.
+    """
+    return CostInputs(
+        purchase=q(purchase * fx_rate),
+        inbound_shipping=q(inbound_shipping * fx_rate),
+        customs=q(customs * fx_rate),
+        packaging=q(packaging * fx_rate),
+        other=q(other * fx_rate),
+        vat_inclusive=vat_inclusive,
+    )
+
+
 def to_cost_inputs(cost: ProductCost | None) -> CostInputs:
     """Convert a ProductCost to SAR for the engine. No cost recorded -> all zeros."""
     if cost is None:
         return CostInputs(ZERO, ZERO, ZERO, ZERO, ZERO, vat_inclusive=False)
-    rate = cost.fx_rate_to_sar  # e.g. 3.75 for USD; 1 for SAR
-    return CostInputs(
-        purchase=q(cost.purchase * rate),
-        inbound_shipping=q(cost.inbound_shipping * rate),
-        customs=q(cost.customs * rate),
-        packaging=q(cost.packaging * rate),
-        other=q(cost.other * rate),
-        vat_inclusive=cost.vat_inclusive,
+    return cost_inputs_in_sar(
+        cost.purchase, cost.inbound_shipping, cost.customs, cost.packaging, cost.other,
+        fx_rate=cost.fx_rate_to_sar, vat_inclusive=cost.vat_inclusive,
     )
 
 

@@ -27,21 +27,16 @@ The section ids stay the same in every response, so the page can be swapped repe
 """
 
 from django.contrib import messages
-from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch
-from django.http import HttpResponse
 from django.shortcuts import redirect, render
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import ListView
-from django_htmx.http import reswap, retarget
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
-from catalog.models import FeeSchedule, Listing, Product, ProductCost
+from catalog.models import Listing, Product, ProductCost
 from catalog.services import landed_cost_sar, listing_breakdown
 from web.breakdown import card_context
 from web.forms import (
@@ -52,72 +47,17 @@ from web.forms import (
     ProductCostForm,
     ProductForm,
     TargetForm,
-    category_label,
     plain_decimal,
 )
+from web.views.common import category_labels, save_or_duplicate_error
+from web.views.htmx import is_htmx, section_response, vary_on_htmx
 
 # The ids of the two swappable sections on the product page (see the module docstring).
 COSTS_SECTION = "costs-section"
 LISTINGS_SECTION = "listings-section"
 
 
-# --- Helpers ----------------------------------------------------------------------------
-
-
-def is_htmx(request):
-    """True for requests sent by htmx (django-htmx reads the HX-Request header)."""
-    return bool(getattr(request, "htmx", False))
-
-
-def vary_on_htmx(response):
-    """Mark a GET response that differs for htmx (a partial) and for a normal request.
-
-    "Vary: HX-Request" tells the browser cache (and back/forward) that the same URL
-    has two answers, so it never shows a bare partial as if it were the full page.
-    """
-    patch_vary_headers(response, ("HX-Request",))
-    return response
-
-
-def section_response(request, template, context, section_id):
-    """An HTMX success response: the updated section, plus the flash messages.
-
-    HX-Retarget/HX-Reswap tell htmx to replace the whole section instead of the form
-    that was posted. The messages partial is added as an out-of-band swap, so the
-    "Saved" message appears in the page's normal message area.
-    """
-    html = render_to_string(template, context, request=request)
-    html += render_to_string("partials/messages_oob.html", {}, request=request)
-    response = retarget(HttpResponse(html), f"#{section_id}")
-    return reswap(response, "outerHTML")
-
-
-def save_or_duplicate_error(form, field, message):
-    """Save a valid form; if the database refuses a duplicate, report it on `field`.
-
-    The form already checks for duplicates, but a double-click can send two POSTs at
-    once: both pass the check, and the second INSERT hits the unique constraint
-    (uniq_product_sku_per_account, uniq_listing_per_channel, or, for the settings
-    page's fee overrides, uniq_fee_override_per_account_channel_category). The
-    savepoint from atomic() undoes the failed INSERT, and the seller sees the same
-    message as the form check instead of a server error. Returns the saved object, or
-    None. Each of these forms has only that one unique constraint, so an
-    IntegrityError here always means that duplicate.
-    """
-    try:
-        with transaction.atomic():
-            return form.save()
-    except IntegrityError:
-        form.add_error(field, message)
-        return None
-
-
-def category_labels(channel_ids=None):
-    """{(channel id, category code): name in the page's language} from the fee tables."""
-    schedules = FeeSchedule.objects.exclude(category_code="")
-    if channel_ids is not None:
-        schedules = schedules.filter(channel_id__in=channel_ids)
-    return {(s.channel_id, s.category_code): category_label(s) for s in schedules}
+# --- Helpers (shared ones live in web/views/htmx.py and web/views/common.py) ----------
 
 
 def new_cost_form(request, product, data=None):

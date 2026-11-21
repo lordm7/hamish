@@ -31,18 +31,17 @@ from django.views import View
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
 from accounts.models import Account
 from catalog.models import Listing
-from catalog.services import listing_breakdown, listing_target_price, resolve_fees
-from pricing.engine import CostInputs, ListingInputs, Target, breakdown, target_price
-from pricing.money import q
+from catalog.services import (
+    cost_inputs_in_sar,
+    listing_breakdown,
+    listing_target_price,
+    resolve_fees,
+)
+from pricing.engine import ListingInputs, Target, breakdown, target_price
 from web.breakdown import breakdown_context
 from web.forms import PublicCalculatorForm
-from web.views.products import (
-    costs_context,
-    is_htmx,
-    listings_context,
-    target_form,
-    vary_on_htmx,
-)
+from web.views.htmx import is_htmx, vary_on_htmx
+from web.views.products import costs_context, listings_context, target_form
 
 ZERO = Decimal("0")
 
@@ -140,13 +139,10 @@ def calculate(data):
     method = data["fulfilment_method"]  # "fba", "fbn" or "" (ships it themselves)
     fees, _schedule = resolve_fees(None, channel, data["category"], method,
                                    timezone.localdate())
-    rate = data["fx_rate"]  # 1 for SAR
-    costs = CostInputs(
-        purchase=q(data["purchase"] * rate),
-        inbound_shipping=q(data["inbound_shipping"] * rate),
-        customs=q(data["customs"] * rate),
-        packaging=q(data["packaging"] * rate),
-        other=ZERO,
+    costs = cost_inputs_in_sar(
+        data["purchase"], data["inbound_shipping"], data["customs"], data["packaging"],
+        other=ZERO,  # the calculator has no "other costs" box
+        fx_rate=data["fx_rate"],  # 1 for SAR
         # Ticked: the amounts include 15% VAT, which a registered seller reclaims (the
         # engine divides by 1.15). Not registered: costs count as typed either way.
         vat_inclusive=data["costs_include_vat"],

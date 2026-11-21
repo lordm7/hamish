@@ -15,7 +15,7 @@ from django.core.management import call_command
 from catalog.models import Channel, FeeSchedule, FulfilmentBand
 
 FEES_DIR = Path(__file__).resolve().parents[2] / "catalog" / "fees"
-# Channels with no platform fees: the seller types their own costs, so there is no source.
+# Channels without a source URL: physical has no platform fees, and "other" has no fee table.
 NO_SOURCE_CHANNELS = {"physical", "other"}
 CHANNEL_FILES = ["amazon_sa", "noon", "salla", "zid", "shopify", "physical", "other"]
 
@@ -41,7 +41,9 @@ def test_every_fee_entry_has_source_and_date():
         date.fromisoformat(entry["effective_from"])
         if code in NO_SOURCE_CHANNELS:
             assert entry.get("source_url", "") == "", label
-            assert "No platform fees" in entry["notes"], label
+            # physical: no platform at all; other: no fee table, the seller enters fees.
+            expected = "No platform fees" if code == "physical" else "no fee table"
+            assert expected in entry["notes"], label
         else:
             assert entry["source_url"].startswith("https://"), label
             assert entry["notes"].strip(), label  # the line the value came from
@@ -190,3 +192,22 @@ def test_loaded_salla_data_resolves_payment_as_unknown_and_seller_override_wins(
     rule, _ = resolve_fees(account, salla, "", "", on)
     assert rule.payment_pct == Decimal("0.02")
     assert rule.sources["payment"] == "seller"
+
+
+@pytest.mark.django_db
+def test_load_fees_missing_payment_pct_means_unknown(tmp_path):
+    """A JSON row without payment_pct is unknown (None), never a silent known 0."""
+    entry = {"effective_from": "2026-01-01", "referral_pct": "0.10",
+             "source_url": "https://example.com/fees", "verified_on": "2026-11-21",
+             "notes": "test", "complete": False, "gaps": ["payment"]}
+    (tmp_path / "amazon_sa.json").write_text(json.dumps([entry]), encoding="utf-8")
+    call_command("load_fees", dir=str(tmp_path), verbosity=0)
+    assert FeeSchedule.objects.get(channel__code="amazon_sa").payment_pct is None
+
+
+def test_other_channel_declares_its_fees_as_gaps():
+    """No fee table for "other" marketplaces: every fee is a gap the seller fills in."""
+    [entry] = [e for code, e in all_entries() if code == "other"]
+    assert entry["complete"] is False
+    assert sorted(entry["gaps"]) == ["fixed", "payment", "referral"]
+    assert "Settings" in entry["notes"]

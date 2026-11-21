@@ -172,7 +172,7 @@ def _pick_fulfilment(listing: ListingInputs, fees: FeeRule) -> tuple[Decimal, Fu
         # Cheapest band first; the first one that fits both weight and longest side wins.
         for band in sorted(fees.bands, key=lambda b: b.fee):
             if listing.weight_g <= band.max_weight_g and listing.longest_cm <= band.max_longest_cm:
-                return band.fee, "band"
+                return q(band.fee), "band"
     return ZERO, "missing"
 
 
@@ -234,7 +234,7 @@ def breakdown(
     elif fees.referral_pct is None:
         referral_fee = ZERO  # unknown; flagged with a warning below
     else:
-        referral_fee = max(q(price * fees.referral_pct), fees.min_referral_fee)
+        referral_fee = max(q(price * fees.referral_pct), q(fees.min_referral_fee))
     fixed_fee = q(fees.fixed_fee)
     if fees.actual_payment_fee is not None:
         payment_fee = q(fees.actual_payment_fee)
@@ -321,6 +321,18 @@ class Target:
 # Search range for the price, in integer halalas: 0 to 100,000 SAR.
 _MAX_HALALAS = 10_000_000
 
+# How far below the bisection answer we look for a lower price that also works.
+# Why 20 halalas: every price-dependent line (net revenue, referral, payment, VAT on
+# fees) is rounded to the halala, so the rounded profit is at most 4 x 0.005 = 0.02 SAR
+# away from the exact profit, and a "dip" can hide prices up to ~0.04 SAR of profit
+# below the answer. Exact profit rises by at least 0.20 SAR per riyal of price unless
+# the fees take most of the price (a registered seller keeps 1/1.15 = 0.87 of each
+# riyal before fees; with typical fees of 15-30% that is 0.57 or more). At 0.20 SAR per
+# riyal, 0.04 SAR of profit is 20 halalas of price. Cheap: at most 20 extra breakdowns.
+# In the rare case of fees above ~65% of the price the answer may still be a few
+# halalas high, but it always meets the target (it is never too low).
+_SCAN_DOWN_HALALAS = 20
+
 
 def target_price(
     listing: ListingInputs,
@@ -334,11 +346,16 @@ def target_price(
     listing.price is ignored; every candidate price is tried through breakdown(), so
     this solver can never disagree with the profit shown elsewhere.
 
-    Why bisection works: raising the price never lowers profit (fees that grow with
-    price take only a fraction of each extra riyal, and the minimum referral fee is a
-    floor, not a ceiling). So "meets the target" flips from False to True at most once
-    as the price rises, which is exactly what bisection needs. Rounding makes profit
-    step up in jumps rather than smoothly, but it still never goes down.
+    Returns None when even 100,000 SAR does not reach the target, and 0.00 when a free
+    sale already meets it (e.g. a negative profit target).
+
+    Why bisection (almost) works: the exact profit rises with the price (fees that grow
+    with price take only a fraction of each extra riyal, and the minimum referral fee is
+    a floor, not a ceiling). But profit is only ALMOST monotonic: per-line rounding can
+    make it dip by a halala as the price rises (e.g. 107.83 -> 12.90 profit, 107.84 ->
+    12.89, 107.85 -> 12.90). Bisection can then stop a little above the true minimum,
+    so after bisection we scan a few halalas down and keep the lowest price that still
+    meets the target (see _SCAN_DOWN_HALALAS).
     """
     if target.kind not in ("margin_pct", "profit_sar"):
         raise ValueError(f"unknown target kind: {target.kind!r}")
@@ -364,4 +381,12 @@ def target_price(
             high = mid  # mid works; the answer is mid or lower
         else:
             low = mid + 1  # mid fails; the answer is higher
-    return q(Decimal(high) / 100)
+
+    # Rounding dips: a few halalas below `high` may meet the target too. Check each one
+    # (never below 0) and keep the lowest that does. A failing price in between does
+    # not stop the scan: after a dip, a lower price can work again.
+    best = high
+    for halalas in range(high - 1, max(high - _SCAN_DOWN_HALALAS, 0) - 1, -1):
+        if meets(halalas):
+            best = halalas
+    return q(Decimal(best) / 100)

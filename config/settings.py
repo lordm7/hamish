@@ -7,20 +7,45 @@ file is optional: if it exists it is loaded, otherwise the defaults below apply.
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Hosts allowed when ALLOWED_HOSTS is not set. ("testserver", used by Django's test
+# client, is added by pytest-django itself, so production never needs to allow it.)
+ALLOWED_HOSTS_DEFAULT = ["localhost", "127.0.0.1"]
 
 # Declare each variable's type and default here.
 env = environ.Env(
     DEBUG=(bool, False),
-    ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1", "testserver"]),
+    ALLOWED_HOSTS=(list, ALLOWED_HOSTS_DEFAULT),
 )
 # Load .env if present (never committed; see .env.example).
 environ.Env.read_env(BASE_DIR / ".env")
 
-# Dev-only fallback key. Production MUST set SECRET_KEY in the environment.
-SECRET_KEY = env("SECRET_KEY", default="insecure-dev-key-change-me")
+# Dev-only fallback key, accepted only while DEBUG is on (see require_secret_key).
+DEV_SECRET_KEY = "insecure-dev-key-change-me"
+# Placeholder values that are never a real secret: the dev default and .env.example's.
+PLACEHOLDER_SECRET_KEYS = {"", DEV_SECRET_KEY, "change-me"}
+
+
+def require_secret_key(debug, key):
+    """Return `key`, or refuse to start if DEBUG is off and the key is not a real secret.
+
+    Django signs sessions, password-reset links and CSRF tokens with SECRET_KEY. A key
+    that is public (it is in this file and in .env.example) would let anyone forge
+    them, so with DEBUG off a missing or placeholder key stops the app at startup.
+    """
+    if not debug and key in PLACEHOLDER_SECRET_KEYS:
+        raise ImproperlyConfigured(
+            "SECRET_KEY is missing or a placeholder while DEBUG is off. Set a long random "
+            "SECRET_KEY in the environment (or set DEBUG=true for local development)."
+        )
+    return key
+
+
 DEBUG = env("DEBUG")
+SECRET_KEY = require_secret_key(DEBUG, env("SECRET_KEY", default=DEV_SECRET_KEY))
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
 INSTALLED_APPS = [

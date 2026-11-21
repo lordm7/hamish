@@ -73,7 +73,10 @@ UNKNOWN_HINTS = {
     "fulfilment": UNKNOWN_FULFILMENT_HINT,
 }
 NO_COST_HINT = _("No cost entered yet: add it under Costs")
-NOT_CHARGED_HINT = _("Not charged: you ship it yourself")
+# Source text for a fee the channel does not charge (fee source "none"): self-ship
+# fulfilment says why; a physical shop's referral/fixed/payment fees just say "Not charged".
+NOT_CHARGED_HINT = _("Not charged")
+NOT_CHARGED_FULFILMENT_HINT = _("Not charged: you ship it yourself")
 
 
 # Text colour of the margin/ROI tiles per status. Literal class names, so Tailwind
@@ -121,8 +124,9 @@ def _fee_row(key, label, amount, source, unknown_hints=None, hint_links=None):
         hint = (unknown_hints or {}).get(key, UNKNOWN_HINTS[key])
         return _row(key, label, amount, source="unknown", source_label=hint, unknown=True,
                     link=(hint_links or {}).get(key, ""))
-    if source == "none":  # the channel does not charge it (self-ship fulfilment)
-        return _row(key, label, amount, source="none", source_label=NOT_CHARGED_HINT)
+    if source == "none":  # the channel does not charge it (self-ship, physical shop)
+        hint = NOT_CHARGED_FULFILMENT_HINT if key == "fulfilment" else NOT_CHARGED_HINT
+        return _row(key, label, amount, source="none", source_label=hint)
     return _row(key, label, amount, source=source)
 
 
@@ -144,7 +148,8 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
 
     rows.append(_fee_row("referral", _("Referral fee"), result.referral_fee,
                          sources["referral"], unknown_hints, hint_links))
-    if not (result.fixed_fee == ZERO and sources["fixed"] == "table"):
+    # A fixed fee of 0 that is known (table) or not charged (none) is left out.
+    if not (result.fixed_fee == ZERO and sources["fixed"] in ("table", "none")):
         rows.append(_fee_row("fixed", _("Fixed fee"), result.fixed_fee, sources["fixed"],
                              unknown_hints, hint_links))
     rows.append(_fee_row("payment", _("Payment fee"), result.payment_fee, sources["payment"],

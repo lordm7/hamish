@@ -3,7 +3,8 @@ The public calculator's compact profit bar, fixed to the bottom of the screen be
 lg breakpoint (on phones the full result sits under the long form, out of sight).
 Context: result (None or {"card": ...}), oob=True in the live htmx response, which
 replaces this bar out of band together with the result.
-Same honesty rules as the card: "at most" and a muted colour when fees are unknown.
+Same honesty rules as the card: "at most" (on profit AND margin) and a muted colour when
+fees are unknown.
 {% endcomment %}<div id="calc-summary" class="calc-summary lg:hidden"{% if oob %} hx-swap-oob="true"{% endif %}>
   <div class="container-page flex items-center justify-between gap-3 py-2.5">
     {% if result %}{% with card=result.card %}
@@ -11,7 +12,7 @@ Same honesty rules as the card: "at most" and a muted colour when fees are unkno
         <p class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-soft">{% translate "Profit per sale" %} {% include "partials/badge.html" with status=card.status %}</p>
         <p class="mt-0.5 flex flex-wrap items-baseline gap-x-2">
           <span class="text-lg font-semibold {{ card.tone_class }}">{% if card.upper_bound %}<span class="text-sm font-medium">{% translate "at most" %}</span> {% endif %}{% include "partials/amount.html" with value=card.profit %}</span>
-          {% if card.margin_pct is not None %}<span class="text-sm text-ink-soft">{% blocktranslate with pct=card.margin_pct|stringformat:".2f" %}<span class="money">{{ pct }}%</span> margin{% endblocktranslate %}</span>{% endif %}
+          {% if card.margin_pct is not None %}<span class="text-sm text-ink-soft">{% if card.upper_bound %}{% translate "at most" %} {% endif %}{% blocktranslate with pct=card.margin_pct|stringformat:".2f" %}<span class="money">{{ pct }}%</span> margin{% endblocktranslate %}</span>{% endif %}
         </p>
       </div>
     {% endwith %}{% else %}

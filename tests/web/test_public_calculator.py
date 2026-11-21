@@ -504,3 +504,19 @@ def test_unreadable_hint_only_in_the_live_result(client, fees):
     hint = "to see which"
     assert hint not in client.post(url(), worked_example(price="abc")).content.decode()
     assert hint in client.post(url(), worked_example(price="abc"), **HX).content.decode()
+
+
+def test_unknown_fee_summary_margin_says_at_most(client, fees):
+    """The phone bar's margin is a ceiling too when fees are unknown (21.24 / 86.09)."""
+    html = client.post(url(), worked_example(fulfilment_fee=""), **HX).content.decode()
+    bar = html[html.index('id="calc-summary"'):]
+    bar = bar[:bar.index("See the breakdown")]
+    assert "at most 24.67% margin" in text(bar)
+
+
+def test_known_fee_summary_margin_has_no_at_most(client, fees):
+    html = client.post(url(), worked_example(), **HX).content.decode()
+    bar = html[html.index('id="calc-summary"'):]
+    bar = bar[:bar.index("See the breakdown")]
+    assert "at most" not in bar
+    assert "10.73% margin" in text(bar)

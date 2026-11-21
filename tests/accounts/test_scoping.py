@@ -436,10 +436,16 @@ def test_account_and_membership_are_not_guarded(two_accounts):
 
 
 def test_views_never_call_unscoped():
-    """unscoped() is for the admin and management commands only, never for views."""
+    """unscoped() is for the admin and management commands only, never for views or
+    for the code views call into (the services adapter and the account mixins)."""
+    files = [
+        *(PROJECT_ROOT / "web").rglob("*.py"),
+        PROJECT_ROOT / "catalog" / "services.py",
+        PROJECT_ROOT / "accounts" / "mixins.py",
+    ]
     offenders = [
         str(path.relative_to(PROJECT_ROOT))
-        for path in (PROJECT_ROOT / "web").rglob("*.py")
+        for path in files
         if ".unscoped(" in path.read_text(encoding="utf-8")
     ]
     assert offenders == []

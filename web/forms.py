@@ -35,6 +35,28 @@ from pricing.money import parse_money
 
 ZERO = Decimal("0")
 
+def clean_fx_rate(form, cleaned, field):
+    """The exchange rate rule shared by the cost form and the public calculator.
+
+    Call it from a form's clean(). `field` is the rate field's name ("fx_rate_to_sar"
+    or "fx_rate"); the currency is always in the "currency" field.
+      * SAR: riyals are riyals, so the rate is always 1. Whatever was typed in the rate
+        box (even text that is not a number) is ignored, including its error.
+      * Any other currency: a rate above 0 is required.
+    """
+    currency = cleaned.get("currency")
+    rate = cleaned.get(field)
+    if currency == "SAR":
+        form._errors.pop(field, None)
+        cleaned[field] = Decimal("1")
+    elif currency and field not in form.errors and (rate is None or rate <= 0):
+        form.add_error(
+            field,
+            _("Enter the exchange rate to SAR: how many riyals one %(currency)s costs.")
+            % {"currency": currency},
+        )
+
+
 # Duplicate messages, shared by the form checks and by the views, which show the same
 # text when a double-submit slips past the form check and the database refuses the row.
 DUPLICATE_SKU = _("You already have a product with this SKU.")
@@ -311,19 +333,7 @@ class ProductCostForm(forms.ModelForm):
             if cleaned.get(name) is None and name not in self.errors:
                 cleaned[name] = ZERO
 
-        currency = cleaned.get("currency")
-        rate = cleaned.get("fx_rate_to_sar")
-        if currency == "SAR":
-            # Riyals are riyals: the rate is always 1, so whatever was typed in the rate
-            # box (even text that is not a number) is ignored, including its error.
-            self._errors.pop("fx_rate_to_sar", None)
-            cleaned["fx_rate_to_sar"] = Decimal("1")
-        elif currency and "fx_rate_to_sar" not in self.errors and (rate is None or rate <= 0):
-            self.add_error(
-                "fx_rate_to_sar",
-                _("Enter the exchange rate to SAR: how many riyals one %(currency)s costs.")
-                % {"currency": currency},
-            )
+        clean_fx_rate(self, cleaned, "fx_rate_to_sar")
         return cleaned
 
 
@@ -636,17 +646,7 @@ class PublicCalculatorForm(forms.Form):
             self.add_error("return_rate_pct", _("The return rate cannot be more than 100%."))
 
         # The same exchange rate rule (and messages) as ProductCostForm.
-        currency = cleaned.get("currency")
-        rate = cleaned.get("fx_rate")
-        if currency == "SAR":
-            self._errors.pop("fx_rate", None)  # riyals are riyals: the box is ignored
-            cleaned["fx_rate"] = Decimal("1")
-        elif currency and "fx_rate" not in self.errors and (rate is None or rate <= 0):
-            self.add_error(
-                "fx_rate",
-                _("Enter the exchange rate to SAR: how many riyals one %(currency)s costs.")
-                % {"currency": currency},
-            )
+        clean_fx_rate(self, cleaned, "fx_rate")
 
         # Marketplace fulfilment only exists on marketplaces; anywhere else the seller
         # ships it (or hands it over in the shop), so the fee box is ignored there.
