@@ -188,6 +188,21 @@ def _fee_sources(fees: FeeRule, method: FulfilmentMethod) -> dict[str, FeeSource
     return sources
 
 
+def landed_cost(costs: CostInputs, vat_registered: bool) -> Decimal:
+    """What one unit really cost the seller, in SAR (see VAT RULES above).
+
+    A VAT-registered seller reclaims the input VAT, so VAT-inclusive costs are divided
+    by 1.15; everyone else pays costs as entered. breakdown() uses this function, and so
+    does every page that shows a landed cost, so the two can never disagree.
+    """
+    cost_sum = (
+        costs.purchase + costs.inbound_shipping + costs.customs + costs.packaging + costs.other
+    )
+    if vat_registered and costs.vat_inclusive:
+        return q(cost_sum / ONE_PLUS_VAT)  # take out the recoverable input VAT
+    return q(cost_sum)
+
+
 def breakdown(
     listing: ListingInputs, costs: CostInputs, fees: FeeRule, vat_registered: bool
 ) -> Breakdown:
@@ -225,13 +240,7 @@ def breakdown(
     fee_vat_cost = ZERO if vat_registered else q(VAT_RATE * fee_total)
 
     # --- Product cost ------------------------------------------------------
-    cost_sum = (
-        costs.purchase + costs.inbound_shipping + costs.customs + costs.packaging + costs.other
-    )
-    if vat_registered and costs.vat_inclusive:
-        landed_cost = q(cost_sum / ONE_PLUS_VAT)  # take out the recoverable input VAT
-    else:
-        landed_cost = q(cost_sum)
+    landed = landed_cost(costs, vat_registered)
 
     # --- Ads and returns ---------------------------------------------------
     ad_cost = q(listing.ad_cost_per_unit)
@@ -245,14 +254,14 @@ def breakdown(
         - payment_fee
         - fulfilment_fee
         - fee_vat_cost
-        - landed_cost
+        - landed
         - own_shipping
         - ad_cost
         - returns_cost
     )
 
     margin_pct = q(profit / net_revenue * 100) if net_revenue != 0 else None
-    roi_pct = q(profit / landed_cost * 100) if landed_cost != 0 else None
+    roi_pct = q(profit / landed * 100) if landed != 0 else None
 
     # --- Warnings ----------------------------------------------------------
     sources = _fee_sources(fees, method)
@@ -276,7 +285,7 @@ def breakdown(
         payment_fee=payment_fee,
         fulfilment_fee=fulfilment_fee,
         fee_vat_cost=fee_vat_cost,
-        landed_cost=landed_cost,
+        landed_cost=landed,
         own_shipping=own_shipping,
         ad_cost=ad_cost,
         returns_cost=returns_cost,

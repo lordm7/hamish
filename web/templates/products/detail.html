@@ -9,7 +9,7 @@ Context: product, plus costs_context() and listings_context() from web/views/pro
 
 {% block content %}
 <section class="container-page py-10">
-  <p class="text-sm"><a href="{% url 'product_list' %}">&larr; {% translate "Products" %}</a></p>
+  <p class="text-sm"><a class="back-link" href="{% url 'product_list' %}">{% include "partials/icon.html" with name="back" %}{% translate "Products" %}</a></p>
 
   <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
     <div>
@@ -45,7 +45,7 @@ Context: product, plus costs_context() and listings_context() from web/views/pro
           <dt class="text-ink-soft">{% translate "Barcode" %}</dt><dd class="text-end"><bdi>{{ product.barcode|default:"—" }}</bdi></dd>
           <dt class="text-ink-soft">{% translate "Amazon ASIN" %}</dt><dd class="text-end"><bdi>{{ product.asin|default:"—" }}</bdi></dd>
           <dt class="text-ink-soft">{% translate "noon SKU" %}</dt><dd class="text-end"><bdi>{{ product.noon_sku|default:"—" }}</bdi></dd>
-          <dt class="text-ink-soft">{% translate "Category" %}</dt><dd class="text-end"><bdi>{{ product.category_code|default:"—" }}</bdi></dd>
+          <dt class="text-ink-soft">{% translate "Category" %}</dt><dd class="text-end"><bdi>{{ product_category_label|default:"—" }}</bdi></dd>
           <dt class="text-ink-soft">{% translate "Weight" %}</dt><dd class="text-end">{% if product.weight_g is not None %}<span class="money">{{ product.weight_g }}</span> {% translate "g" %}{% else %}—{% endif %}</dd>
           <dt class="text-ink-soft">{% translate "Longest side" %}</dt><dd class="text-end">{% if product.longest_cm is not None %}<span class="money">{{ product.longest_cm|plain_number }}</span> {% translate "cm" %}{% else %}—{% endif %}</dd>
           <dt class="text-ink-soft">{% translate "Ads per unit sold" %}</dt><dd class="text-end">{% include "partials/amount.html" with value=product.ad_cost_per_unit %}</dd>

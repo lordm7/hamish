@@ -27,6 +27,7 @@ The section ids stay the same in every response, so the page can be swapped repe
 """
 
 from django.contrib import messages
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Prefetch
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -40,7 +41,16 @@ from django_htmx.http import reswap, retarget
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
 from catalog.models import FeeSchedule, Listing, Product, ProductCost
-from web.forms import FULFILMENT_CHOICES, ListingForm, ProductCostForm, ProductForm
+from catalog.services import landed_cost_sar
+from web.forms import (
+    DUPLICATE_CHANNEL,
+    DUPLICATE_SKU,
+    FULFILMENT_CHOICES,
+    ListingForm,
+    ProductCostForm,
+    ProductForm,
+    category_label,
+)
 
 # The ids of the two swappable sections on the product page (see the module docstring).
 COSTS_SECTION = "costs-section"
@@ -66,6 +76,33 @@ def section_response(request, template, context, section_id):
     html += render_to_string("partials/messages_oob.html", {}, request=request)
     response = retarget(HttpResponse(html), f"#{section_id}")
     return reswap(response, "outerHTML")
+
+
+def save_or_duplicate_error(form, field, message):
+    """Save a valid form; if the database refuses a duplicate, report it on `field`.
+
+    The form already checks for duplicates, but a double-click can send two POSTs at
+    once: both pass the check, and the second INSERT hits the unique constraint
+    (uniq_product_sku_per_account or uniq_listing_per_channel). The savepoint from
+    atomic() undoes the failed INSERT, and the seller sees the same message as the
+    form check instead of a server error. Returns the saved object, or None.
+    These forms' only unique constraints are those two, so an IntegrityError here
+    always means that duplicate.
+    """
+    try:
+        with transaction.atomic():
+            return form.save()
+    except IntegrityError:
+        form.add_error(field, message)
+        return None
+
+
+def category_labels(channel_ids=None):
+    """{(channel id, category code): name in the page's language} from the fee tables."""
+    schedules = FeeSchedule.objects.exclude(category_code="")
+    if channel_ids is not None:
+        schedules = schedules.filter(channel_id__in=channel_ids)
+    return {(s.channel_id, s.category_code): category_label(s) for s in schedules}
 
 
 def new_cost_form(request, product, data=None):
@@ -98,10 +135,18 @@ def costs_context(request, product, form=None):
     for cost in history:
         cost.is_upcoming = cost.effective_from > today
         cost.is_in_effect = in_effect is not None and cost.pk == in_effect.pk
+    landed = landed_cost_sar(in_effect, request.account.vat_registered)
+    paid = in_effect.total_sar if in_effect else None
+    # The product's own category (not channel-specific): the name from any fee table.
+    labels = {code: label for (_channel, code), label in category_labels().items()}
     return {
         "product": product,
+        "product_category_label": labels.get(product.category_code, product.category_code),
         "cost_in_effect": in_effect,
-        "landed_cost_sar": in_effect.total_sar if in_effect else None,
+        # Landed cost exactly as the profit engine counts it (VAT reclaimed if registered).
+        "landed_cost_sar": landed,
+        # What was paid in SAR; shown as a second line only when it differs.
+        "paid_sar": paid if paid != landed else None,
         "cost_history": history,
         "cost_form": form or new_cost_form(request, product),
         "inline": True,
@@ -113,12 +158,7 @@ def listings_context(request, product, form=None):
     listings = list(product.listings.select_related("channel").order_by("channel_id"))
     # Readable names for each listing's fulfilment method and category.
     fulfilment_names = dict(FULFILMENT_CHOICES)
-    category_names = {
-        (row["channel_id"], row["category_code"]): row["category_name_en"]
-        for row in FeeSchedule.objects.filter(
-            channel_id__in={listing.channel_id for listing in listings}
-        ).exclude(category_code="").values("channel_id", "category_code", "category_name_en")
-    }
+    category_names = category_labels({listing.channel_id for listing in listings})
     for listing in listings:
         listing.fulfilment_label = fulfilment_names.get(
             listing.fulfilment_method, listing.fulfilment_method
@@ -163,7 +203,8 @@ class ProductListView(AccountRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         products = list(context["products"])  # this page only (at most 25 rows)
         for product in products:
-            product.landed_cost_sar = product.costs_now[0].total_sar if product.costs_now else None
+            cost = product.costs_now[0] if product.costs_now else None
+            product.landed_cost_sar = landed_cost_sar(cost, self.request.account.vat_registered)
         context["products"] = products
         return context
 
@@ -178,9 +219,11 @@ class ProductCreateView(AccountRequiredMixin, View):
     def post(self, request):
         form = ProductForm(request.POST, instance=Product(account=request.account),
                            account=request.account)
-        if not form.is_valid():
+        product = None
+        if form.is_valid():
+            product = save_or_duplicate_error(form, "sku", DUPLICATE_SKU)
+        if product is None:
             return render(request, self.template_name, {"form": form})
-        product = form.save()
         messages.success(request, _("Product added. Now add its cost and the channels "
                                     "you sell it on."))
         return redirect("product_detail", pk=product.pk)
@@ -209,9 +252,8 @@ class ProductEditView(AccountRequiredMixin, View):
     def post(self, request, pk):
         product = get_owned_or_404(Product, account=request.account, pk=pk)
         form = ProductForm(request.POST, instance=product, account=request.account)
-        if not form.is_valid():
+        if not form.is_valid() or not save_or_duplicate_error(form, "sku", DUPLICATE_SKU):
             return render(request, self.template_name, {"form": form, "product": product})
-        form.save()
         messages.success(request, _("Product saved."))
         return redirect("product_detail", pk=product.pk)
 
@@ -300,9 +342,11 @@ class ListingCreateView(AccountRequiredMixin, ListingFormMixin, View):
     def post(self, request, pk):
         product = get_owned_or_404(Product, account=request.account, pk=pk)
         form = listing_form(request, product, data=request.POST)
-        if not form.is_valid():
+        listing = None
+        if form.is_valid():
+            listing = save_or_duplicate_error(form, "channel", DUPLICATE_CHANNEL)
+        if listing is None:
             return self.form_response(request, product, form)
-        listing = form.save()
         messages.success(request, _("Listed on %(channel)s.")
                          % {"channel": listing.channel.display_name})
         return self.saved(request, product)
@@ -317,9 +361,8 @@ class ListingEditView(AccountRequiredMixin, ListingFormMixin, View):
     def post(self, request, pk):
         listing = get_owned_or_404(Listing, account=request.account, pk=pk)
         form = listing_form(request, listing.product, data=request.POST, instance=listing)
-        if not form.is_valid():
+        if not form.is_valid() or not save_or_duplicate_error(form, "channel", DUPLICATE_CHANNEL):
             return self.form_response(request, listing.product, form, listing)
-        form.save()
         messages.success(request, _("Listing saved."))
         return self.saved(request, listing.product)
 

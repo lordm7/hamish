@@ -9,7 +9,7 @@ context. `inline` is False here, so the partial renders a plain form without hx-
 
 {% block content %}
 <section class="container-page py-10">
-  <p class="text-sm"><a href="{% url 'product_detail' product.pk %}">&larr; {{ product.display_name }}</a></p>
+  <p class="text-sm"><a class="back-link" href="{% url 'product_detail' product.pk %}">{% include "partials/icon.html" with name="back" %}{{ product.display_name }}</a></p>
   <h1 class="text-2xl mt-2">{{ title }}</h1>
   <div class="card mt-6 max-w-3xl">
     {% include partial %}

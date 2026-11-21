@@ -494,3 +494,154 @@ def test_listing_choices_ignore_other_accounts_listings(two_accounts):
     make_listing(theirs, "noon")
     form = ListingForm(account=account_a, product=mine)
     assert "noon" in {c.code for c in form.fields["channel"].queryset}
+
+
+# --- Fix round 1 ------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("vat_registered", "landed"), [(True, "100.00"), (False, "115.00")])
+def test_landed_cost_follows_engine_vat_rule(seller, vat_registered, landed):
+    """A VAT-inclusive 115.00 cost: a registered seller reclaims the 15.00 VAT."""
+    client, account, _ = seller
+    account.vat_registered = vat_registered
+    account.save()
+    product = make_product(account)
+    make_cost(product, purchase="115", vat_inclusive=True)
+
+    row = client.get(reverse("product_list")).context["products"][0]
+    assert row.landed_cost_sar == Decimal(landed)
+
+    response = client.get(reverse("product_detail", args=[product.pk]))
+    assert response.context["landed_cost_sar"] == Decimal(landed)
+    html = response.content.decode()
+    if vat_registered:
+        assert "Paid incl. VAT:" in html and "115.00" in html
+    else:
+        assert "Paid incl. VAT:" not in html
+
+
+def test_landed_cost_matches_the_engine_breakdown(two_accounts):
+    from catalog.services import landed_cost_sar, listing_breakdown
+
+    account = two_accounts[0]
+    account.vat_registered = True
+    account.save()
+    make_schedule()
+    product = make_product(account)
+    cost = make_cost(product, purchase="9.99", inbound="1.01", currency="USD",
+                     fx_rate_to_sar=Decimal("3.7512"), vat_inclusive=True)
+    result = listing_breakdown(make_listing(product), on=date(2026, 6, 1))
+    assert landed_cost_sar(cost, True) == result.landed_cost
+
+
+def test_foreign_cost_line_is_marked_approximate(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="5.20", inbound="0.80", currency="USD",
+              fx_rate_to_sar=Decimal("3.75"))
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert "&asymp;" in html or "≈" in html
+
+
+def _bypass_sku_check(monkeypatch):
+    """Simulate a double-submit: both requests pass the form's SKU check."""
+    monkeypatch.setattr(ProductForm, "clean_sku", lambda form: form.cleaned_data["sku"])
+
+
+def test_double_submit_product_shows_form_error_not_500(seller, monkeypatch):
+    client, account, _ = seller
+    make_product(account, sku="RACE")
+    _bypass_sku_check(monkeypatch)
+    response = client.post(reverse("product_create"), {"name_en": "Second", "sku": "RACE"})
+    assert response.status_code == 200
+    assert "You already have a product with this SKU." in response.content.decode()
+    assert Product.objects.for_account(account).count() == 1
+
+
+def test_double_submit_product_edit_shows_form_error(seller, monkeypatch):
+    client, account, _ = seller
+    make_product(account, sku="TAKEN")
+    product = make_product(account, sku="MINE")
+    _bypass_sku_check(monkeypatch)
+    response = client.post(reverse("product_edit", args=[product.pk]),
+                           {"name_en": "Mine", "sku": "TAKEN"})
+    assert response.status_code == 200
+    assert "You already have a product with this SKU." in response.content.decode()
+    product.refresh_from_db()
+    assert product.sku == "MINE"
+
+
+def _bypass_channel_exclusion(monkeypatch):
+    """Simulate a double-submit: the form still offers the channel that is now taken."""
+    from catalog.models import Channel
+
+    original_init = ListingForm.__init__
+
+    def init(self, *args, **kwargs):
+        original_init(self, *args, **kwargs)
+        self.fields["channel"].queryset = Channel.objects.all()
+
+    monkeypatch.setattr(ListingForm, "__init__", init)
+
+
+@pytest.mark.parametrize("headers", [{}, HX], ids=["plain", "htmx"])
+def test_double_submit_listing_shows_form_error_not_500(seller, monkeypatch, headers):
+    client, account, _ = seller
+    product = make_product(account)
+    make_listing(product, "amazon_sa")
+    _bypass_channel_exclusion(monkeypatch)
+    response = client.post(reverse("listing_create", args=[product.pk]), listing_data(),
+                           **headers)
+    assert response.status_code == 200
+    assert "HX-Retarget" not in response
+    assert "This product is already listed on that channel." in response.content.decode()
+    assert Listing.objects.for_account(account).count() == 1
+
+
+def test_double_submit_listing_edit_shows_form_error(seller, monkeypatch):
+    client, account, _ = seller
+    product = make_product(account)
+    make_listing(product, "amazon_sa")
+    noon = make_listing(product, "noon")
+    _bypass_channel_exclusion(monkeypatch)
+    response = client.post(reverse("listing_edit", args=[noon.pk]), listing_data("amazon_sa"))
+    assert response.status_code == 200
+    assert "This product is already listed on that channel." in response.content.decode()
+    noon.refresh_from_db()
+    assert noon.channel.code == "noon"
+
+
+def test_sar_cost_ignores_a_bad_rate(two_accounts):
+    form = cost_form(make_product(two_accounts[0]), currency="SAR", fx_rate_to_sar="abc")
+    assert form.is_valid(), form.errors
+    assert form.save().fx_rate_to_sar == Decimal("1")
+
+
+def test_category_names_follow_the_page_language(seller):
+    from django.utils import translation
+
+    client, account, _ = seller
+    make_schedule("amazon_sa", category_code="toys",
+                  category_name_en="Toys and games", category_name_ar="ألعاب")
+    with translation.override("ar"):
+        choices = ProductForm(account=account).fields["category_code"].choices
+    labels = [label for _group, options in choices[1:] for _code, label in options]
+    assert "ألعاب" in labels
+
+    product = make_product(account, category_code="toys")
+    make_listing(product, "amazon_sa", category_code="toys")
+    # Explicit prefixes: translation.override() above changes what reverse() returns.
+    path = f"/products/{product.pk}/"
+    en = client.get("/en" + path).content.decode()
+    assert "Toys and games" in en
+    ar = client.get("/ar" + path).content.decode()
+    assert "ألعاب" in ar
+
+
+def test_back_link_uses_direction_aware_icon(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert 'class="back-link"' in html
+    assert "icon-directional" in html
+    assert "&larr;" not in html and "←" not in html

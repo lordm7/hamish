@@ -9,16 +9,23 @@ cost is saved. Context: see web/views/products.py costs_context().
     <div class="ledger">
       <p class="stat-label">{% translate "Landed cost today" %}</p>
       <p class="stat-value mt-1">{% include "partials/amount.html" with value=landed_cost_sar %}</p>
-      <p class="mt-2 text-sm text-ink-soft">
-        {% if cost_in_effect.currency != "SAR" %}
-          {% include "partials/amount.html" with value=cost_in_effect.total unit=cost_in_effect.currency %}
-          &times; <span class="money">{{ cost_in_effect.fx_rate_to_sar|plain_number }}</span> ·
-        {% endif %}
-        {% blocktranslate with date=cost_in_effect.effective_from|date:"j M Y" %}in use since <bdi>{{ date }}</bdi>{% endblocktranslate %}
-      </p>
-      {% if cost_in_effect.vat_inclusive %}
-        <p class="mt-1 text-sm text-ink-soft">{% translate "Entered including 15% VAT." %}</p>
+      {# Shown only when the engine's landed cost differs from what was paid: a #}
+      {# VAT-registered seller reclaims the VAT in VAT-inclusive costs. #}
+      {% if paid_sar is not None %}
+        <p class="mt-1 text-sm text-ink-soft">{% translate "Paid incl. VAT:" %} {% include "partials/amount.html" with value=paid_sar %} · {% translate "the VAT is reclaimed, so it is not a cost" %}</p>
+      {% elif cost_in_effect.vat_inclusive %}
+        <p class="mt-1 text-sm text-ink-soft">{% translate "Entered including 15% VAT (not reclaimable, so it counts as a cost)." %}</p>
       {% endif %}
+      {% if cost_in_effect.currency != "SAR" %}
+        {# "≈": each part is converted and rounded on its own, so the total x rate can #}
+        {# differ from the converted parts by a halala. #}
+        <p class="mt-1 text-sm text-ink-soft">
+          {% include "partials/amount.html" with value=cost_in_effect.total unit=cost_in_effect.currency %}
+          &times; <span class="money">{{ cost_in_effect.fx_rate_to_sar|plain_number }}</span>
+          &asymp; {% include "partials/amount.html" with value=cost_in_effect.total_sar %}
+        </p>
+      {% endif %}
+      <p class="mt-1 text-sm text-ink-soft">{% blocktranslate with date=cost_in_effect.effective_from|date:"j M Y" %}In use since <bdi>{{ date }}</bdi>{% endblocktranslate %}</p>
       <dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
         <dt class="text-ink-soft">{% translate "Purchase price" %}</dt>
         <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.purchase unit=cost_in_effect.currency %}</dd>
@@ -45,7 +52,7 @@ cost is saved. Context: see web/views/products.py costs_context().
         <thead><tr>
           <th scope="col">{% translate "From" %}</th>
           <th scope="col" class="num">{% translate "Cost" %}</th>
-          <th scope="col" class="num">{% translate "In SAR" %}</th>
+          <th scope="col" class="num">{% translate "Paid in SAR" %}</th>
         </tr></thead>
         <tbody>
           {% for cost in cost_history %}

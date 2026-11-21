@@ -10,9 +10,9 @@ Fields are grouped in fieldsets so the long form reads in short, named steps.
 <section class="container-page py-10">
   <p class="text-sm">
     {% if product %}
-      <a href="{% url 'product_detail' product.pk %}">&larr; {{ product.display_name }}</a>
+      <a class="back-link" href="{% url 'product_detail' product.pk %}">{% include "partials/icon.html" with name="back" %}{{ product.display_name }}</a>
     {% else %}
-      <a href="{% url 'product_list' %}">&larr; {% translate "Products" %}</a>
+      <a class="back-link" href="{% url 'product_list' %}">{% include "partials/icon.html" with name="back" %}{% translate "Products" %}</a>
     {% endif %}
   </p>
   <h1 class="text-2xl mt-2">{% if product %}{% translate "Edit product" %}{% else %}{% translate "Add a product" %}{% endif %}</h1>

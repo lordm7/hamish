@@ -41,6 +41,7 @@ from pricing.engine import (
     ListingInputs,
     Target,
     breakdown,
+    landed_cost,
     target_price,
 )
 from pricing.money import q
@@ -226,6 +227,19 @@ def to_cost_inputs(cost: ProductCost | None) -> CostInputs:
         other=q(cost.other * rate),
         vat_inclusive=cost.vat_inclusive,
     )
+
+
+def landed_cost_sar(cost: ProductCost | None, vat_registered: bool) -> Decimal | None:
+    """The landed cost of one unit in SAR, exactly as the profit engine counts it.
+
+    Same path as a breakdown: to_cost_inputs() converts to SAR, then the engine's own
+    landed_cost() applies the VAT rule (a VAT-registered seller reclaims the VAT in
+    VAT-inclusive costs). Pages showing a landed cost use this, so they always agree
+    with the breakdown. None when there is no cost.
+    """
+    if cost is None:
+        return None
+    return landed_cost(to_cost_inputs(cost), vat_registered)
 
 
 def _resolve_listing_fees(listing: Listing, on: date, with_actuals=True) -> FeeRule:

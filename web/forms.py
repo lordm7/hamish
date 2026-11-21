@@ -20,10 +20,22 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from catalog.models import Channel, FeeSchedule, Listing, Product, ProductCost
+from catalog.models import (
+    Channel,
+    FeeSchedule,
+    Listing,
+    Product,
+    ProductCost,
+    in_current_language,
+)
 from pricing.money import parse_money
 
 ZERO = Decimal("0")
+
+# Duplicate messages, shared by the form checks and by the views, which show the same
+# text when a double-submit slips past the form check and the database refuses the row.
+DUPLICATE_SKU = _("You already have a product with this SKU.")
+DUPLICATE_CHANNEL = _("This product is already listed on that channel.")
 
 # Currencies sellers commonly buy stock in. SAR first: it needs no exchange rate.
 CURRENCY_CHOICES = [
@@ -97,9 +109,7 @@ class ChannelChoiceField(forms.ModelChoiceField):
             return super().to_python(value)
         except ValidationError:
             if str(value) in {str(pk) for pk in self.taken_ids}:
-                raise ValidationError(
-                    _("This product is already listed on that channel."), code="taken"
-                ) from None
+                raise ValidationError(DUPLICATE_CHANNEL, code="taken") from None
             raise
 
 
@@ -113,18 +123,22 @@ def category_choices(channel_code=None, keep=""):
     schedules = FeeSchedule.objects.exclude(category_code="").select_related("channel")
     if channel_code:
         schedules = schedules.filter(channel__code=channel_code)
-    groups = {}  # channel display name -> {code: label}
+    groups = {}  # channel display name -> {code: label in the page's language}
     for schedule in schedules.order_by("channel_id", "category_name_en", "category_code"):
         options = groups.setdefault(schedule.channel.display_name, {})
-        options.setdefault(
-            schedule.category_code, schedule.category_name_en or schedule.category_code
-        )
+        options.setdefault(schedule.category_code, category_label(schedule))
     choices = [("", _("Channel default category"))]
     choices += [(name, list(options.items())) for name, options in groups.items()]
     known = {code for options in groups.values() for code in options}
     if keep and keep not in known:
         choices.append((keep, keep))
     return choices
+
+
+def category_label(schedule):
+    """A FeeSchedule's category name in the page's language (else the other, else the code)."""
+    name = in_current_language(schedule.category_name_ar, schedule.category_name_en)
+    return name or schedule.category_code
 
 
 def _style_widgets(form):
@@ -215,7 +229,7 @@ class ProductForm(forms.ModelForm):
             if self.instance.pk:
                 clash = clash.exclude(pk=self.instance.pk)
             if clash.exists():
-                raise ValidationError(_("You already have a product with this SKU."))
+                raise ValidationError(DUPLICATE_SKU)
         return sku
 
     def clean(self):
@@ -297,7 +311,10 @@ class ProductCostForm(forms.ModelForm):
         currency = cleaned.get("currency")
         rate = cleaned.get("fx_rate_to_sar")
         if currency == "SAR":
-            cleaned["fx_rate_to_sar"] = Decimal("1")  # riyals are riyals: any typed rate is ignored
+            # Riyals are riyals: the rate is always 1, so whatever was typed in the rate
+            # box (even text that is not a number) is ignored, including its error.
+            self._errors.pop("fx_rate_to_sar", None)
+            cleaned["fx_rate_to_sar"] = Decimal("1")
         elif currency and "fx_rate_to_sar" not in self.errors and (rate is None or rate <= 0):
             self.add_error(
                 "fx_rate_to_sar",

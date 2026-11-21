@@ -491,6 +491,12 @@
   }
   .estimate-note svg { width: 0.95rem; height: 0.95rem; flex: none; }
 
+  /* ---- "Back to ..." link with an arrow that points to the inline-start side. */
+  .back-link { display: inline-flex; align-items: center; gap: 0.375rem; }
+  .back-link svg { width: 1em; height: 1em; flex: none; }
+  /* Direction-aware icons (e.g. "back") are drawn for LTR and mirrored on RTL pages. */
+  [dir="rtl"] .icon-directional { transform: scaleX(-1); }
+
   /* ---- Disclosure: a native <details> panel that holds an inline form (no JS needed).
      The plus icon in the summary turns into a close mark while the panel is open. */
   .disclosure {

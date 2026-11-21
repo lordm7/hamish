@@ -66,10 +66,10 @@ class Channel(models.Model):
     @property
     def display_name(self):
         """The name in the language of the current page (Arabic on /ar/, else English)."""
-        return _in_current_language(self.name_ar, self.name_en)
+        return in_current_language(self.name_ar, self.name_en)
 
 
-def _in_current_language(arabic, english):
+def in_current_language(arabic, english):
     """Pick the Arabic or the English text for the active language, falling back to the other.
 
     Used for names a seller (or our seed data) may have entered in only one language.
@@ -229,7 +229,7 @@ class Product(AccountOwned):
     @property
     def display_name(self):
         """The product name in the current page's language, or the other name if blank."""
-        return _in_current_language(self.name_ar, self.name_en)
+        return in_current_language(self.name_ar, self.name_en)
 
     @property
     def current_cost(self):
@@ -271,11 +271,12 @@ class ProductCost(SameAccountProductMixin, AccountOwned):
 
     @property
     def total_sar(self):
-        """The landed cost of one unit in SAR, as paid (before any VAT is reclaimed).
+        """What one unit cost in SAR AS PAID (VAT included if it was entered that way).
 
-        Each part is converted and rounded to the halala on its own, exactly like
-        catalog.services.to_cost_inputs() does for the profit engine, so this number
-        always matches the cost the engine starts from.
+        This is NOT the landed cost: a VAT-registered seller reclaims the VAT in
+        VAT-inclusive costs, so the engine's landed cost can be lower. For the landed
+        cost use catalog.services.landed_cost_sar(). Each part is converted and rounded
+        to the halala on its own, like catalog.services.to_cost_inputs().
         """
         rate = self.fx_rate_to_sar
         parts = (self.purchase, self.inbound_shipping, self.customs, self.packaging, self.other)
