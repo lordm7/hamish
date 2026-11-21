@@ -447,3 +447,200 @@ class TargetForm(forms.Form):
         if cleaned.get("kind") == "margin_pct" and "value" in self.errors:
             self.errors["value"] = self.error_class([MARGIN_INVALID])
         return cleaned
+
+
+# --- Public calculator ------------------------------------------------------------------
+
+# Marketplace fulfilment per channel: what "Marketplace fulfilment (FBA / FBN)" means on
+# each marketplace (the fee tables' method codes, see FULFILMENT_CHOICES above).
+MARKETPLACE_FULFILMENT = {"amazon_sa": "fba", "noon": "fbn"}
+
+PUBLIC_FULFILMENT_CHOICES = [
+    ("self", _("I ship it myself")),
+    ("marketplace", _("Marketplace fulfilment (FBA / FBN)")),
+]
+
+# The channel the calculator opens with: the most common first marketplace for beginners.
+DEFAULT_CHANNEL = "amazon_sa"
+
+
+def public_channels():
+    """Every channel a beginner can pick: all of them except the catch-all "other"."""
+    return Channel.objects.exclude(code="other").order_by("id")
+
+
+def channel_category_choices(channel_code):
+    """The categories of ONE channel's fee tables, sorted by name in the page's language.
+
+    The first choice ("") is the channel's default row, which covers every category the
+    table does not list by name. FeeSchedule is global data: no account scoping needed.
+    """
+    schedules = (FeeSchedule.objects.filter(channel__code=channel_code)
+                 .exclude(category_code="").order_by("category_code"))
+    options = {}
+    for schedule in schedules:
+        options.setdefault(schedule.category_code, category_label(schedule))
+    named = sorted(options.items(), key=lambda option: str(option[1]).casefold())
+    return [("", _("Any other category (channel default)")), *named]
+
+
+class PublicCalculatorForm(forms.Form):
+    """The public "what's really left from one sale?" calculator. Nothing is saved.
+
+    Not a ModelForm and no account: the view hands the cleaned values straight to
+    resolve_fees(account=None, ...) and the engine.
+
+    The category list depends on the channel. The hidden field `category_channel`
+    remembers which channel the category list on the page was built for. When the
+    seller picks another channel, the two differ: the old category cannot belong to the
+    new channel, so it is reset to the channel default (not reported as an error) and
+    `channel_changed` tells the view to send the new category list.
+    """
+
+    # What the product costs (any currency; converted to SAR for the engine).
+    purchase = MoneyField(label=_("Purchase price per unit"), max_digits=12, decimal_places=2)
+    currency = forms.ChoiceField(label=_("Currency"), choices=CURRENCY_CHOICES)
+    fx_rate = MoneyField(
+        label=_("Exchange rate to SAR"), max_digits=12, decimal_places=6, required=False,
+        help_text=_("Only for other currencies: riyals for one unit, e.g. 3.75 for USD."),
+    )
+    # Short labels (they sit three in a row); the page says they are per unit.
+    inbound_shipping = MoneyField(label=_("Shipping to you"), max_digits=12,
+                                  decimal_places=2, required=False)
+    customs = MoneyField(label=_("Customs"), max_digits=12, decimal_places=2,
+                         required=False)
+    packaging = MoneyField(label=_("Packaging"), max_digits=12, decimal_places=2,
+                           required=False)
+
+    # Where it sells.
+    channel = forms.ModelChoiceField(label=_("Where do you sell it?"),
+                                     queryset=Channel.objects.none(), to_field_name="code",
+                                     empty_label=None)
+    category_channel = forms.CharField(widget=forms.HiddenInput, required=False)
+    category = forms.ChoiceField(
+        label=_("Category"), required=False,
+        help_text=_("Marketplaces charge a different referral fee per category."),
+    )
+    fulfilment = forms.ChoiceField(label=_("Who delivers the order?"),
+                                   choices=PUBLIC_FULFILMENT_CHOICES, required=False,
+                                   widget=forms.RadioSelect)
+    fulfilment_fee = MoneyField(
+        label=_("Fulfilment fee per order (SAR)"), max_digits=12, decimal_places=2,
+        required=False,
+        help_text=_("From the marketplace's fee page, without VAT. We don't have the FBA / "
+                    "FBN fee tables yet: leave it empty and the profit shows as “at most”."),
+    )
+
+    # The sale.
+    price = MoneyField(label=_("Selling price, incl. VAT (SAR)"), max_digits=12,
+                       decimal_places=2,
+                       help_text=_("What the customer pays, with 15% VAT included."))
+    vat_registered = forms.BooleanField(
+        label=_("I am VAT-registered with ZATCA"), required=False,
+        help_text=_("Registration is required above SAR 375,000 of sales a year, so many "
+                    "new sellers are not registered. Registered: 15% of your price goes to "
+                    "ZATCA, but you reclaim the VAT on fees. Not registered: you keep the "
+                    "whole price, but the VAT on fees is a cost."),
+    )
+
+    # More costs (optional, collapsed on the page).
+    own_shipping = MoneyField(label=_("Shipping you pay per order (SAR)"), max_digits=12,
+                              decimal_places=2, required=False)
+    ad_cost_per_unit = MoneyField(label=_("Ad spend per unit sold (SAR)"), max_digits=12,
+                                  decimal_places=2, required=False)
+    return_rate_pct = MoneyField(
+        label=_("Return rate (%)"), max_digits=5, decimal_places=2, required=False,
+        help_text=_("Out of every 100 units sold, how many come back."),
+    )
+    cost_per_return = MoneyField(
+        label=_("Cost of one return (SAR)"), max_digits=12, decimal_places=2, required=False,
+        help_text=_("What one return costs you: shipping, repacking, damage."),
+    )
+
+    # Target (optional).
+    target_margin = MoneyField(
+        label=_("Target margin (%)"), max_digits=5, decimal_places=2, required=False,
+        help_text=_("Optional: the lowest price that reaches this margin."),
+    )
+
+    # Optional amounts that count as 0 when left empty.
+    ZERO_IF_EMPTY = ("inbound_shipping", "customs", "packaging", "own_shipping",
+                     "ad_cost_per_unit", "return_rate_pct", "cost_per_return")
+    # The fields inside the collapsed "More costs" panel.
+    MORE_COSTS = ("own_shipping", "ad_cost_per_unit", "return_rate_pct", "cost_per_return")
+
+    def __init__(self, data=None, **kwargs):
+        initial = {"currency": "SAR", "channel": DEFAULT_CHANNEL,
+                   "category_channel": DEFAULT_CHANNEL, "fulfilment": "self"}
+        self.channel_changed = False
+        if data is not None:
+            data = data.copy()  # request.POST is read-only
+            channel_code = data.get("channel", "")
+            if data.get("category_channel", "") != channel_code:
+                # A new channel: its categories are different (see the class docstring).
+                self.channel_changed = True
+                data["category"] = ""
+                data["category_channel"] = channel_code
+        else:
+            channel_code = DEFAULT_CHANNEL
+        super().__init__(data, initial=initial, **kwargs)
+
+        self.fields["channel"].queryset = public_channels()
+        self.fields["channel"].label_from_instance = lambda channel: channel.display_name
+        self.fields["category"].choices = channel_category_choices(channel_code)
+        self.fields["return_rate_pct"].error_messages["invalid"] = _("Enter a percentage like 5")
+        self.fields["fx_rate"].error_messages["invalid"] = _("Enter a rate like 3.75")
+        self.fields["target_margin"].error_messages["invalid"] = MARGIN_INVALID
+        _style_widgets(self)
+
+    @property
+    def is_marketplace(self):
+        """True when the chosen channel offers marketplace fulfilment (Amazon.sa, noon)."""
+        return self["channel"].value() in MARKETPLACE_FULFILMENT
+
+    @property
+    def more_costs_open(self):
+        """Open the "More costs" panel when one of its fields has a value or an error."""
+        return any(self[name].value() or self[name].errors for name in self.MORE_COSTS)
+
+    @property
+    def has_unreadable_input(self):
+        """True when some entry is not just missing but wrong (e.g. "abc" as a price)."""
+        return any(error.code != "required"
+                   for errors in self.errors.as_data().values() for error in errors)
+
+    def clean(self):
+        cleaned = super().clean()
+        for name in self.ZERO_IF_EMPTY:
+            if cleaned.get(name) is None and name not in self.errors:
+                cleaned[name] = ZERO
+
+        price = cleaned.get("price")
+        if price is not None and price <= 0:
+            self.add_error("price", _("Enter a price above zero."))
+        if (cleaned.get("return_rate_pct") or ZERO) > 100:
+            self.add_error("return_rate_pct", _("The return rate cannot be more than 100%."))
+
+        # The same exchange rate rule (and messages) as ProductCostForm.
+        currency = cleaned.get("currency")
+        rate = cleaned.get("fx_rate")
+        if currency == "SAR":
+            self._errors.pop("fx_rate", None)  # riyals are riyals: the box is ignored
+            cleaned["fx_rate"] = Decimal("1")
+        elif currency and "fx_rate" not in self.errors and (rate is None or rate <= 0):
+            self.add_error(
+                "fx_rate",
+                _("Enter the exchange rate to SAR: how many riyals one %(currency)s costs.")
+                % {"currency": currency},
+            )
+
+        # Marketplace fulfilment only exists on marketplaces; anywhere else the seller
+        # ships it (or hands it over in the shop), so the fee box is ignored there.
+        channel = cleaned.get("channel")
+        method = ""
+        if channel is not None and cleaned.get("fulfilment") == "marketplace":
+            method = MARKETPLACE_FULFILMENT.get(channel.code, "")
+        cleaned["fulfilment_method"] = method  # "fba", "fbn" or "" (ships it themselves)
+        if not method:
+            cleaned["fulfilment_fee"] = None
+        return cleaned

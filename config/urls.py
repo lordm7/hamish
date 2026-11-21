@@ -8,9 +8,10 @@ from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.urls import include, path
 
+from web.views.calculators import public_calculator
 from web.views.dashboard import DashboardView
 from web.views.health import healthz
-from web.views.pages import CalculatorStubView, LandingView, StyleguideView
+from web.views.pages import LandingView, StyleguideView
 
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
@@ -22,8 +23,8 @@ urlpatterns = [
 # Pages (later tasks add more here).
 urlpatterns += i18n_patterns(
     path("", LandingView.as_view(), name="landing"),
-    # Placeholder until Task 11 builds the real public calculator.
-    path("calculator/", CalculatorStubView.as_view(), name="calculator"),
+    # The public beginner profit calculator (no login, saves nothing).
+    path("calculator/", public_calculator, name="calculator"),
     # Component gallery; answers 404 unless DEBUG is on.
     path("_styleguide/", StyleguideView.as_view(), name="styleguide"),
     path("admin/", admin.site.urls),

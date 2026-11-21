@@ -1,0 +1,25 @@
+{% load i18n %}{% comment %}
+The part of the public calculator that depends on the channel: its categories and,
+on a marketplace, who delivers the order (and the marketplace's fulfilment fee).
+Context: form (PublicCalculatorForm); oob=True when it is sent out of band after the
+seller picked another channel (see PublicCalculatorForm and calc_result.html).
+The fee box hides itself (CSS :has) while "I ship it myself" is picked; it is ignored
+then anyway.
+{% endcomment %}<div id="calc-channel-fields" class="flex flex-col gap-4"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {{ form.category_channel }}
+  {% if form.fields.category.choices|length > 1 %}
+    {% include "partials/field.html" with field=form.category %}
+  {% else %}
+    <input type="hidden" name="category" value="">
+    <p class="help">{% translate "This channel uses the same fees for every category." %}</p>
+  {% endif %}
+  {% if form.is_marketplace %}
+    <fieldset class="field">
+      <legend class="label">{{ form.fulfilment.label }}</legend>
+      <div class="mt-1.5 grid gap-2 sm:grid-cols-2">
+        {% for radio in form.fulfilment %}<label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+      </div>
+    </fieldset>
+    <div class="calc-fee">{% include "partials/field.html" with field=form.fulfilment_fee %}</div>
+  {% endif %}
+</div>

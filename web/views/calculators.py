@@ -1,4 +1,8 @@
-"""Calculators on the product page: "what price do I need to reach my target?".
+"""Calculators: the public profit calculator, and the target price on listing cards.
+
+1. The public beginner calculator (no login, saves nothing): see the table further
+   down, above PublicCalculatorView.
+2. "What price do I need to reach my target?" on each listing card:
 
     POST listings/<pk>/target/   fields: kind (margin_pct | profit_sar), value
 
@@ -17,15 +21,30 @@ Tenant safety: the listing is loaded with get_owned_or_404(..., account=request.
 so another seller's listing id answers 404, like a missing one.
 """
 
+from decimal import Decimal
+
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.views import View
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
+from accounts.models import Account
 from catalog.models import Listing
-from catalog.services import listing_breakdown, listing_target_price
-from pricing.engine import Target
-from web.views.products import costs_context, is_htmx, listings_context, target_form
+from catalog.services import listing_breakdown, listing_target_price, resolve_fees
+from pricing.engine import CostInputs, ListingInputs, Target, breakdown, target_price
+from pricing.money import q
+from web.breakdown import breakdown_context
+from web.forms import PublicCalculatorForm
+from web.views.products import (
+    costs_context,
+    is_htmx,
+    listings_context,
+    target_form,
+    vary_on_htmx,
+)
+
+ZERO = Decimal("0")
 
 
 def target_result(listing, form):
@@ -77,3 +96,119 @@ class TargetForListingView(AccountRequiredMixin, View):
 
 
 target_for_listing = TargetForListingView.as_view()
+
+
+# --- The public beginner calculator -----------------------------------------------------
+#
+#     GET/POST /calculator/   public: anonymous AND logged-in users get the same page
+#
+#     request                 valid input                     invalid or incomplete input
+#     ----------------------  ------------------------------  ------------------------------
+#     GET                     the page, empty form, neutral result ("fill in price and cost")
+#     HTMX POST (live, while  200 + partials/calc_result.html  200 + the same partial in its
+#     typing; hx-target is    with the breakdown (+ the new     neutral state: no numbers,
+#     #calc-result only)      category list out of band when    no field errors (they would
+#                             the channel changed)              appear while still typing)
+#     normal POST (submit     200 + the full page with the     200 + the full page with the
+#     button, or no JS)       result                            field errors in the form
+#
+# Nothing is saved and no account data is read: resolve_fees(account=None, ...) uses only
+# the global fee tables, so a logged-in seller's overrides or VAT status never leak in.
+# POST responses branch on HX-Request, so they carry "Vary: HX-Request" (vary_on_htmx).
+
+# The "thin margin" line for a visitor without an account: the same default as a new
+# Account, so the badge matches what a new seller would see after signing up.
+PUBLIC_THIN_MARGIN_PCT = Account._meta.get_field("thin_margin_pct").default
+
+# The calculator has no Settings page or listing to "enter it in", so an unknown fee
+# says why it is missing instead.
+PUBLIC_UNKNOWN_HINTS = {
+    "fulfilment": _("Unknown: enter your fulfilment fee to count it"),
+    "referral": _("Unknown: not in our fee table yet"),
+    "fixed": _("Unknown: not in our fee table yet"),
+    "payment": _("Unknown: not in our fee table yet"),
+}
+
+
+def calculate(data):
+    """The result of a valid PublicCalculatorForm: the breakdown card and the target.
+
+    Same path as a saved listing: the fee table via resolve_fees() (with no account),
+    then the pure engine. Costs are converted to SAR with the typed exchange rate.
+    """
+    channel = data["channel"]
+    method = data["fulfilment_method"]  # "fba", "fbn" or "" (ships it themselves)
+    fees, _schedule = resolve_fees(None, channel, data["category"], method,
+                                   timezone.localdate())
+    rate = data["fx_rate"]  # 1 for SAR
+    costs = CostInputs(
+        purchase=q(data["purchase"] * rate),
+        inbound_shipping=q(data["inbound_shipping"] * rate),
+        customs=q(data["customs"] * rate),
+        packaging=q(data["packaging"] * rate),
+        other=ZERO,
+        vat_inclusive=False,  # costs count as typed
+    )
+    inputs = ListingInputs(
+        price=data["price"],
+        weight_g=None,  # no FBA/FBN size bands are loaded yet (see the fee field's help)
+        longest_cm=None,
+        fulfilment_fee_override=data["fulfilment_fee"],  # None = unknown, or self-ship
+        own_shipping=data["own_shipping"],
+        ad_cost_per_unit=data["ad_cost_per_unit"],
+        return_rate_pct=data["return_rate_pct"],
+        cost_per_return=data["cost_per_return"],
+    )
+    vat_registered = data["vat_registered"]
+    result = breakdown(inputs, costs, fees, vat_registered)
+    card = breakdown_context(
+        result,
+        vat_registered=vat_registered,
+        fulfilment_method=method,
+        has_cost=True,  # the purchase price is a required field
+        thin_margin_pct=PUBLIC_THIN_MARGIN_PCT,
+        return_rate_pct=data["return_rate_pct"],
+        cost_per_return=data["cost_per_return"],
+        unknown_hints=PUBLIC_UNKNOWN_HINTS,
+    )
+
+    target = None
+    if data["target_margin"] is not None:
+        price = target_price(inputs, costs, fees, vat_registered,
+                             Target("margin_pct", data["target_margin"]))
+        target = {
+            "kind": "margin_pct",
+            "value": data["target_margin"],
+            "price": price,  # None = not reachable up to 100,000 SAR
+            "difference": price - data["price"] if price is not None else None,
+            # Unknown fees make the needed price higher: the result says "at least".
+            "fees_incomplete": card["upper_bound"],
+            "no_cost": False,
+        }
+    return {"card": card, "target": target}
+
+
+class PublicCalculatorView(View):
+    """The public profit calculator (see the table above)."""
+
+    def get(self, request):
+        return self.page(request, PublicCalculatorForm(), result=None)
+
+    def post(self, request):
+        form = PublicCalculatorForm(request.POST)
+        result = calculate(form.cleaned_data) if form.is_valid() else None
+        if is_htmx(request):
+            context = {"form": form, "result": result, "live": True}
+            return vary_on_htmx(render(request, "partials/calc_result.html", context))
+        if form.errors:
+            # Full page with errors: put the keyboard focus on the first invalid field.
+            first_error = next(iter(form.errors))
+            if first_error in form.fields:
+                form.fields[first_error].widget.attrs["autofocus"] = True
+        return vary_on_htmx(self.page(request, form, result))
+
+    def page(self, request, form, result):
+        return render(request, "calculator.html", {"form": form, "result": result})
+
+
+public_calculator = PublicCalculatorView.as_view()

@@ -576,6 +576,81 @@
     border-block-start: 1px solid var(--color-line);
   }
 
+  /* ---- Public calculator (templates/calculator.html, partials/calc_*.html) */
+  .calc-form { display: flex; flex-direction: column; gap: 2rem; }
+  /* Numbered step headings: 1 cost, 2 channel, 3 price, 4 target. */
+  .calc-step {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    margin-block-end: 1rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .calc-step-num {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: var(--color-petrol-wash);
+    color: var(--color-petrol);
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+  /* A radio option drawn as a selectable tile (the whole tile is the label). */
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .choice:hover { border-color: var(--color-ink-faint); }
+  .choice input { width: 1.05rem; height: 1.05rem; flex: none; accent-color: var(--color-petrol); }
+  .choice:has(input:checked) { border-color: var(--color-petrol); background: var(--color-petrol-wash); }
+  .choice:has(input:focus-visible) { outline: 2px solid var(--color-petrol); outline-offset: 2px; }
+  .choice input:focus-visible { outline: none; }
+  /* The marketplace fee box only matters with marketplace fulfilment (ignored otherwise). */
+  #calc-channel-fields:has(input[name="fulfilment"][value="self"]:checked) .calc-fee { display: none; }
+  /* Riyals need no exchange rate: hide the box while SAR is picked (and no error shows). */
+  .calc-form:has(select[name="currency"] option[value="SAR"]:checked) .calc-fx:not(:has(.error)) { display: none; }
+  .calc-result:focus { outline: none; }
+  /* Before there is anything to calculate: a calm placeholder, never a made-up number. */
+  .calc-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 3rem 1.5rem;
+    border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+  }
+  .calc-empty-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-block-end: 0.875rem;
+    border-radius: 999px;
+    background: var(--color-petrol-wash);
+    color: var(--color-petrol);
+  }
+  .calc-empty-icon svg { width: 1.35rem; height: 1.35rem; }
+  .calc-cta {
+    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    background: var(--color-petrol-wash);
+    border: 1px solid color-mix(in srgb, var(--color-petrol) 25%, transparent);
+  }
+
   /* ---- Empty state */
   .empty-state {
     text-align: center;

@@ -6,9 +6,12 @@ The answer of the target-price calculator. Context: listing, target with
   difference  price - the listing's current price (None when not reachable)
   fees_incomplete  True when some fees are unknown (the real price needed is higher)
   no_cost     True when the product has no cost yet (the price ignores it)
-{% endcomment %}<div class="target-result mt-4" role="status" tabindex="-1" autofocus>
+With unknown fees or no cost the price is only a floor, so it says "at least".
+live=True (the public calculator, which updates while the seller types): no autofocus,
+because htmx would move the keyboard focus out of the input being typed in.
+{% endcomment %}<div class="target-result mt-4" role="status" tabindex="-1"{% if not live %} autofocus{% endif %}>
   {% if target.price is not None %}
-    <p class="text-2xl font-semibold">{% include "partials/amount.html" with value=target.price %}</p>
+    <p class="text-2xl font-semibold">{% if target.fees_incomplete or target.no_cost %}<span class="text-sm font-medium text-ink-soft">{% translate "at least" %}</span> {% endif %}{% include "partials/amount.html" with value=target.price %}</p>
     <p class="mt-1 text-sm text-ink-soft">
       {% if target.kind == "margin_pct" %}{% blocktranslate with pct=target.value|plain_number %}to reach <span class="money">{{ pct }}%</span> margin{% endblocktranslate %}{% else %}{% blocktranslate with amount=target.value|money %}to make <span class="money">{{ amount }}</span> SAR profit per sale{% endblocktranslate %}{% endif %}
     </p>

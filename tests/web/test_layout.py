@@ -64,7 +64,7 @@ def test_set_language_switches_to_arabic(client):
     assert response.url == "/ar/"
 
 
-def test_calculator_stub_renders(client):
+def test_calculator_renders(client):
     response = client.get("/en/calculator/")
     assert response.status_code == 200
     assert 'data-layout="hamish-base"' in response.content.decode()

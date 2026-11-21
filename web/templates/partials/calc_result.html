@@ -1,0 +1,37 @@
+{% load i18n money %}{% comment %}
+The public calculator's result: the same pieces as a product's profit card
+(partials/waterfall.html, profit_stats.html, target_result.html), so a beginner sees
+exactly what a seller with an account sees.
+Context: result (None, or {"card": web/breakdown.py breakdown_context(), "target": ...}),
+form, live (True for the HTMX response while typing: no autofocus, see target_result).
+Without a result it shows a neutral state: never a stale or half-calculated number.
+{% endcomment %}{% if result %}{% with card=result.card %}
+<section class="ledger calc-result" aria-labelledby="calc-result-title" tabindex="-1"{% if not live %} autofocus{% endif %}>
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <h2 id="calc-result-title" class="text-lg font-semibold">{% translate "One sale, line by line" %}</h2>
+    {% include "partials/estimate_note.html" with verified_on=card.verified_on %}
+  </div>
+  {# One short sentence for screen readers, read out after each live update. #}
+  <p class="sr-only" role="status">{% if card.upper_bound %}{% translate "Profit per sale, at most:" %}{% else %}{% translate "Profit per sale:" %}{% endif %} {{ card.profit|money }} {% translate "SAR" %}</p>
+  {% include "partials/waterfall.html" with bd=card start_label=_("Sale price, VAT included") total_label=_("Profit per sale") %}
+  <div class="mt-6 flex flex-col gap-5">
+    {% include "partials/profit_stats.html" %}
+    {% if result.target %}
+      <div class="target-calc">
+        <h3 class="font-semibold">{% translate "The price for your target" %}</h3>
+        {% include "partials/target_result.html" with target=result.target live=live %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}{% else %}
+<div class="calc-empty">
+  <span class="calc-empty-icon">{% include "partials/icon.html" with name="info" %}</span>
+  <p class="font-semibold">{% translate "Fill in price and cost to see your profit" %}</p>
+  {% if form.is_bound and form.has_unreadable_input %}
+    <p class="mt-1 text-sm text-ink-soft">{% translate "Some entries can't be read yet. Press “Calculate profit” to see which." %}</p>
+  {% else %}
+    <p class="mt-1 text-sm text-ink-soft">{% translate "Every fee, the VAT and your costs appear here, line by line, as you type." %}</p>
+  {% endif %}
+</div>
+{% endif %}{% if live and form.channel_changed %}{% include "partials/calc_channel_fields.html" with oob=True %}{% endif %}

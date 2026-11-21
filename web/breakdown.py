@@ -87,18 +87,22 @@ def _row(key, label, amount, source="", source_label="", unknown=False, detail="
     }
 
 
-def _fee_row(key, label, amount, source):
-    """A marketplace fee row; an unknown fee says so instead of showing 0.00."""
+def _fee_row(key, label, amount, source, unknown_hints=None):
+    """A marketplace fee row; an unknown fee says so instead of showing 0.00.
+
+    `unknown_hints` ({row key: text}) replaces the standard "where to enter it" hint,
+    e.g. on the public calculator, which has no Settings page or listing.
+    """
     if source == "unknown" and amount == ZERO:
-        return _row(key, label, amount, source="unknown", source_label=UNKNOWN_FEE_HINT,
-                    unknown=True)
+        hint = (unknown_hints or {}).get(key, UNKNOWN_FEE_HINT)
+        return _row(key, label, amount, source="unknown", source_label=hint, unknown=True)
     if source == "none":  # the channel does not charge it (self-ship fulfilment)
         return _row(key, label, amount, source="none", source_label=NOT_CHARGED_HINT)
     return _row(key, label, amount, source=source)
 
 
 def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_cost,
-                   return_detail=""):
+                   return_detail="", unknown_hints=None):
     """The deduction rows between the sale price and the profit (see module docstring)."""
     sources = result.fee_sources
     rows = []
@@ -109,13 +113,15 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
         rows.append(_row("vat", _("No VAT registration: no output VAT"), ZERO))
 
     rows.append(_fee_row("referral", _("Referral fee"), result.referral_fee,
-                         sources["referral"]))
+                         sources["referral"], unknown_hints))
     if not (result.fixed_fee == ZERO and sources["fixed"] == "table"):
-        rows.append(_fee_row("fixed", _("Fixed fee"), result.fixed_fee, sources["fixed"]))
-    rows.append(_fee_row("payment", _("Payment fee"), result.payment_fee, sources["payment"]))
+        rows.append(_fee_row("fixed", _("Fixed fee"), result.fixed_fee, sources["fixed"],
+                             unknown_hints))
+    rows.append(_fee_row("payment", _("Payment fee"), result.payment_fee, sources["payment"],
+                         unknown_hints))
     method = FULFILMENT_SHORT.get(fulfilment_method, fulfilment_method)
     rows.append(_fee_row("fulfilment", _("Fulfilment fee · %(method)s") % {"method": method},
-                         result.fulfilment_fee, sources["fulfilment"]))
+                         result.fulfilment_fee, sources["fulfilment"], unknown_hints))
     if not vat_registered:
         rows.append(_row("feevat", _("VAT on fees (not reclaimable)"), result.fee_vat_cost))
 
@@ -136,24 +142,43 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
 def card_context(listing, result: Breakdown, account, has_cost) -> dict:
     """Everything partials/breakdown_card.html needs for one listing."""
     product = listing.product
-    return_detail = ""
-    if product.return_rate_pct and product.cost_per_return:
-        # e.g. "8% of sales × 25.00 SAR per return". The numbers sit in <bdi> so they
-        # keep their order inside Arabic text.
-        return_detail = format_html(
-            _("{rate} of sales × {cost} SAR per return"),
-            rate=format_html('<bdi class="money">{}%</bdi>',
-                             plain_number(product.return_rate_pct)),
-            cost=format_html('<bdi class="money">{}</bdi>', money(product.cost_per_return)),
-        )
-    rows = waterfall_rows(
+    return breakdown_context(
         result,
         vat_registered=account.vat_registered,
         fulfilment_method=listing.fulfilment_method,
         has_cost=has_cost,
-        return_detail=return_detail,
+        thin_margin_pct=account.thin_margin_pct,
+        return_rate_pct=product.return_rate_pct,
+        cost_per_return=product.cost_per_return,
     )
 
+
+def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, has_cost,
+                      thin_margin_pct, return_rate_pct=ZERO, cost_per_return=ZERO,
+                      unknown_hints=None) -> dict:
+    """Everything a profit breakdown shows: rows, status, "at most" rules, split bar.
+
+    Needs no Listing or Account, only plain values, so the product page's cards
+    (card_context above) and the public calculator (web/views/calculators.py) present
+    a Breakdown the same way and can never disagree.
+    """
+    return_detail = ""
+    if return_rate_pct and cost_per_return:
+        # e.g. "8% of sales × 25.00 SAR per return". The numbers sit in <bdi> so they
+        # keep their order inside Arabic text.
+        return_detail = format_html(
+            _("{rate} of sales × {cost} SAR per return"),
+            rate=format_html('<bdi class="money">{}%</bdi>', plain_number(return_rate_pct)),
+            cost=format_html('<bdi class="money">{}</bdi>', money(cost_per_return)),
+        )
+    rows = waterfall_rows(
+        result,
+        vat_registered=vat_registered,
+        fulfilment_method=fulfilment_method,
+        has_cost=has_cost,
+        return_detail=return_detail,
+        unknown_hints=unknown_hints,
+    )
     # Unknown fees or a missing cost can only lower the profit, so the figures shown
     # are an upper bound: the card says "at most" and tones them down.
     fees_incomplete = "fees_incomplete" in result.warnings
@@ -178,7 +203,7 @@ def card_context(listing, result: Breakdown, account, has_cost) -> dict:
     warnings = list(result.warnings)
     if not has_cost:
         warnings.append("no_cost")
-    status = profit_status(result, account.thin_margin_pct, has_cost)
+    status = profit_status(result, thin_margin_pct, has_cost)
     return {
         "price": price,
         "rows": rows,

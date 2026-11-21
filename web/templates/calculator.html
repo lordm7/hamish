@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+The public beginner calculator (web/views/calculators.py PublicCalculatorView): no login,
+nothing saved. Context: form (web/forms.py PublicCalculatorForm), result (None, or
+{"card": breakdown_context(...), "target": ...}).
+
+HTMX: while the seller types, the form posts itself (hx-post) and ONLY #calc-result is
+replaced, so the form is never re-rendered under the cursor. The submit button is a
+plain POST (hx-trigger does not include "submit"), which re-renders this whole page
+with the field errors or the result; that is also how the page works without JS.
+{% endcomment %}
+{% block title %}{% translate "Free profit calculator" %} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="container-page pt-10 pb-8 md:pt-14">
+  <p class="text-sm font-semibold text-petrol">{% translate "Free calculator · no account needed" %}</p>
+  <h1 class="mt-2 text-3xl sm:text-4xl font-semibold max-w-3xl">{% translate "What's really left from one sale?" %}</h1>
+  <p class="mt-4 max-w-2xl text-lg text-ink-soft">{% translate "Enter what the product costs you, where you sell it and your price. Hamish takes off the marketplace fees and 15% VAT, line by line. Nothing you type is saved." %}</p>
+</section>
+
+{% url 'calculator' as action %}
+<section class="container-page grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
+  <form class="card calc-form" method="post" action="{{ action }}" novalidate
+        hx-post="{{ action }}" hx-trigger="input changed delay:400ms, change" hx-target="#calc-result" hx-swap="innerHTML">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="alert" %}<p>{% translate "Some entries need a fix. Check the fields marked below." %}</p></div>
+    {% endif %}
+
+    <fieldset>
+      <legend class="calc-step"><span class="calc-step-num" aria-hidden="true">1</span>{% translate "What the product costs you" %}</legend>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.purchase %}
+        {% include "partials/field.html" with field=form.currency %}
+        <div class="calc-fx sm:col-span-2">{% include "partials/field.html" with field=form.fx_rate %}</div>
+      </div>
+      <div class="mt-4 grid items-end gap-4 sm:grid-cols-3">
+        {% include "partials/field.html" with field=form.inbound_shipping %}
+        {% include "partials/field.html" with field=form.customs %}
+        {% include "partials/field.html" with field=form.packaging %}
+      </div>
+      <p class="help mt-2">{% translate "All amounts per unit. Leave a box empty if it does not apply." %}</p>
+    </fieldset>
+
+    <fieldset>
+      <legend class="calc-step"><span class="calc-step-num" aria-hidden="true">2</span>{% translate "Where you sell it" %}</legend>
+      <div class="flex flex-col gap-4">
+        {% include "partials/field.html" with field=form.channel %}
+        {% include "partials/calc_channel_fields.html" %}
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend class="calc-step"><span class="calc-step-num" aria-hidden="true">3</span>{% translate "Your price" %}</legend>
+      <div class="flex flex-col gap-4">
+        {% include "partials/field.html" with field=form.price %}
+        {% include "partials/field.html" with field=form.vat_registered %}
+      </div>
+    </fieldset>
+
+    <details class="disclosure"{% if form.more_costs_open %} open{% endif %}>
+      <summary>{% include "partials/icon.html" with name="plus" %}{% translate "More costs (optional)" %}<span class="ms-auto hidden text-sm font-normal text-ink-faint sm:inline">{% translate "your shipping, ads, returns" %}</span></summary>
+      <div class="disclosure-body grid gap-4 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.own_shipping %}
+        {% include "partials/field.html" with field=form.ad_cost_per_unit %}
+        {% include "partials/field.html" with field=form.return_rate_pct %}
+        {% include "partials/field.html" with field=form.cost_per_return %}
+      </div>
+    </details>
+
+    <fieldset>
+      <legend class="calc-step"><span class="calc-step-num" aria-hidden="true">4</span>{% translate "Your target" %} <span class="text-sm font-normal text-ink-faint">{% translate "(optional)" %}</span></legend>
+      <div class="sm:max-w-xs">{% include "partials/field.html" with field=form.target_margin %}</div>
+    </fieldset>
+
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5">
+      <button type="submit" class="btn btn-primary">{% translate "Calculate profit" %}</button>
+      <p class="text-sm text-ink-faint">{% translate "The result updates as you type." %}</p>
+    </div>
+  </form>
+
+  <div class="flex flex-col gap-5 lg:sticky lg:top-6">
+    <div id="calc-result">{% include "partials/calc_result.html" %}</div>
+
+    <aside class="calc-cta" aria-labelledby="calc-cta-title">
+      <h2 id="calc-cta-title" class="text-lg font-semibold">{% translate "Selling more than one product?" %}</h2>
+      <p class="mt-2 text-ink-soft">{% translate "Save your products once and see this breakdown for every product on every channel, with your own fees and costs." %}</p>
+      <a class="btn btn-primary mt-4" href="{% url 'account_signup' %}">{% translate "Create a free account to track all your products" %}</a>
+    </aside>
+  </div>
+</section>
+{% endblock content %}

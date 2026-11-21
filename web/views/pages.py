@@ -1,4 +1,4 @@
-"""Public pages: landing, the calculator placeholder, and the DEBUG-only styleguide."""
+"""Public pages: landing and the DEBUG-only styleguide (calculator: views/calculators.py)."""
 
 from datetime import date
 from decimal import Decimal
@@ -96,12 +96,6 @@ class LandingView(TemplateView):
         context = super().get_context_data(**kwargs)
         context["example"] = example_breakdown()
         return context
-
-
-class CalculatorStubView(TemplateView):
-    """Placeholder so the "calculator" URL name exists. Task 11 replaces it."""
-
-    template_name = "calculator_stub.html"
 
 
 class StyleguideView(TemplateView):
