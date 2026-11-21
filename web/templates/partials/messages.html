@@ -1,5 +1,5 @@
-{% if messages %}
-<div class="container-page mt-4 flex flex-col gap-2" role="status" aria-live="polite">
+{% comment %}Flash messages. Rendered inside base.html's #messages live region.{% endcomment %}{% if messages %}
+<div class="container-page mt-4 flex flex-col gap-2">
   {% for message in messages %}
     {% if message.level_tag == "error" %}
       <div class="alert alert-error">{% include "partials/icon.html" with name="x" %}<p>{{ message }}</p></div>

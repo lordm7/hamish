@@ -1,0 +1,398 @@
+"""Forms for products, their costs and their channel listings.
+
+Security rules every form here follows:
+  * The account and the product are NEVER form fields. The view builds the instance with
+    `account=request.account` (and the product it looked up with get_owned_or_404) before
+    the form sees any POST data, so a seller cannot point a row at another account.
+  * Forms whose choices or checks read seller data take `account=` and query only
+    through `.for_account(account)`.
+
+Money inputs use MoneyField, which understands what Saudi sellers actually type:
+Arabic-Indic digits ("٤٠"), the Arabic decimal mark ("٩٩٫٥") and thousands separators
+("1,234.50"). Amounts are plain text inputs (not type="number"), because number inputs
+reject Arabic digits and commas in most browsers.
+"""
+
+from decimal import Decimal
+
+from django import forms
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
+
+from catalog.models import Channel, FeeSchedule, Listing, Product, ProductCost
+from pricing.money import parse_money
+
+ZERO = Decimal("0")
+
+# Currencies sellers commonly buy stock in. SAR first: it needs no exchange rate.
+CURRENCY_CHOICES = [
+    ("SAR", _("SAR (Saudi riyal)")),
+    ("USD", _("USD (US dollar)")),
+    ("CNY", _("CNY (Chinese yuan)")),
+    ("AED", _("AED (UAE dirham)")),
+    ("EUR", _("EUR (euro)")),
+    ("GBP", _("GBP (British pound)")),
+    ("TRY", _("TRY (Turkish lira)")),
+]
+
+# Fulfilment methods the fee tables know about, and the channel each belongs to.
+# Blank = the seller ships the order themselves (or the channel has only one method).
+FULFILMENT_CHOICES = [
+    ("", _("I ship it myself")),
+    ("fba", _("Fulfilled by Amazon (FBA)")),
+    ("fbn", _("Fulfilled by noon (FBN)")),
+    ("fbp", _("Fulfilled by partner, noon (FBP)")),
+]
+FULFILMENT_CHANNEL = {"fba": "amazon_sa", "fbn": "noon", "fbp": "noon"}
+
+
+# --- Fields -----------------------------------------------------------------------------
+
+
+class MoneyField(forms.DecimalField):
+    """A DecimalField that accepts Arabic digits and thousands separators.
+
+    to_python() turns the typed text into a Decimal with pricing.money.parse_money; the
+    normal DecimalField checks (max digits, decimal places) then run as usual.
+    Negative amounts are refused, because parse_money only accepts plain numbers.
+    """
+
+    widget = forms.TextInput
+    default_error_messages = {"invalid": _("Enter an amount like 99.50")}
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        if isinstance(value, Decimal):
+            return value
+        try:
+            return parse_money(str(value))
+        except ValueError:
+            raise ValidationError(self.error_messages["invalid"], code="invalid") from None
+
+    def widget_attrs(self, widget):
+        # inputmode="decimal" shows the number pad on phones; .input-money keeps the
+        # digits left-to-right and aligned to the end, also on Arabic pages.
+        attrs = super().widget_attrs(widget)
+        attrs.update({"inputmode": "decimal", "class": "input-money", "autocomplete": "off"})
+        return attrs
+
+
+class ChannelChoiceField(forms.ModelChoiceField):
+    """Channel picker that explains WHY a channel was refused.
+
+    The choices leave out channels the product is already listed on. A plain
+    ModelChoiceField would then answer a duplicate with the vague "Select a valid
+    choice"; this one says the product is already on that channel.
+    """
+
+    taken_ids: frozenset = frozenset()  # set by ListingForm.__init__
+
+    def label_from_instance(self, obj):
+        return obj.display_name
+
+    def to_python(self, value):
+        try:
+            return super().to_python(value)
+        except ValidationError:
+            if str(value) in {str(pk) for pk in self.taken_ids}:
+                raise ValidationError(
+                    _("This product is already listed on that channel."), code="taken"
+                ) from None
+            raise
+
+
+def category_choices(channel_code=None, keep=""):
+    """Categories from our verified fee tables, as <optgroup>s per channel.
+
+    FeeSchedule is global data (no seller rows), so no account scoping is needed.
+    `keep` is the current value: it stays selectable even if it is not in a fee table
+    (for example a code that came from a store import), so editing never loses it.
+    """
+    schedules = FeeSchedule.objects.exclude(category_code="").select_related("channel")
+    if channel_code:
+        schedules = schedules.filter(channel__code=channel_code)
+    groups = {}  # channel display name -> {code: label}
+    for schedule in schedules.order_by("channel_id", "category_name_en", "category_code"):
+        options = groups.setdefault(schedule.channel.display_name, {})
+        options.setdefault(
+            schedule.category_code, schedule.category_name_en or schedule.category_code
+        )
+    choices = [("", _("Channel default category"))]
+    choices += [(name, list(options.items())) for name, options in groups.items()]
+    known = {code for options in groups.values() for code in options}
+    if keep and keep not in known:
+        choices.append((keep, keep))
+    return choices
+
+
+def _style_widgets(form):
+    """Selects get the design-system .select class (text inputs are styled by .field)."""
+    for field in form.fields.values():
+        if isinstance(field.widget, forms.Select):
+            field.widget.attrs.setdefault("class", "select")
+
+
+# --- Product ----------------------------------------------------------------------------
+
+
+class ProductForm(forms.ModelForm):
+    """Create or edit a product. `account` is required (SKU uniqueness is per account)."""
+
+    category_code = forms.ChoiceField(
+        label=_("Category"), required=False,
+        help_text=_("Used to pick the referral fee. A listing can choose its own category."),
+    )
+
+    class Meta:
+        model = Product
+        fields = [
+            "name_ar", "name_en", "sku", "barcode", "brand", "model_number", "category_code",
+            "weight_g", "longest_cm", "asin", "noon_sku",
+            "ad_cost_per_unit", "return_rate_pct", "cost_per_return",
+        ]
+        labels = {
+            "name_ar": _("Name in Arabic"),
+            "name_en": _("Name in English"),
+            "sku": _("SKU"),
+            "barcode": _("Barcode"),
+            "brand": _("Brand"),
+            "model_number": _("Model number"),
+            "weight_g": _("Weight (grams)"),
+            "longest_cm": _("Longest side (cm)"),
+            "asin": _("Amazon ASIN"),
+            "noon_sku": _("noon SKU"),
+            "ad_cost_per_unit": _("Ad spend per unit sold (SAR)"),
+            "return_rate_pct": _("Return rate (%)"),
+            "cost_per_return": _("Cost of one return (SAR)"),
+        }
+        help_texts = {
+            "name_ar": _("Fill in at least one of the two names."),
+            "sku": _("Your own stock code. Each SKU can be used once."),
+            "weight_g": _("Packed weight. Used for fulfilment fee size bands."),
+            "longest_cm": _("Packed size. Used for fulfilment fee size bands."),
+            "ad_cost_per_unit": _("Your average advertising cost for each unit you sell."),
+            "return_rate_pct": _("Out of every 100 units sold, how many come back."),
+            "cost_per_return": _("What one return costs you: shipping, repacking, damage."),
+        }
+        field_classes = {
+            "ad_cost_per_unit": MoneyField,
+            "return_rate_pct": MoneyField,
+            "cost_per_return": MoneyField,
+            "longest_cm": MoneyField,
+        }
+        widgets = {
+            "name_ar": forms.TextInput(attrs={"dir": "rtl", "lang": "ar"}),
+            "name_en": forms.TextInput(attrs={"dir": "ltr", "lang": "en"}),
+            # Text, not type="number": number inputs refuse Arabic digits in most browsers.
+            "weight_g": forms.TextInput(attrs={"inputmode": "numeric", "class": "input-money"}),
+            "sku": forms.TextInput(attrs={"dir": "ltr"}),
+            "barcode": forms.TextInput(attrs={"dir": "ltr", "inputmode": "numeric"}),
+            "model_number": forms.TextInput(attrs={"dir": "ltr"}),
+            "asin": forms.TextInput(attrs={"dir": "ltr"}),
+            "noon_sku": forms.TextInput(attrs={"dir": "ltr"}),
+        }
+
+    def __init__(self, *args, account, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.account = account
+        self.fields["category_code"].choices = category_choices(keep=self.instance.category_code)
+        self.fields["return_rate_pct"].error_messages["invalid"] = _("Enter a percentage like 5")
+        self.fields["longest_cm"].error_messages["invalid"] = _("Enter a size like 12.5")
+        # The ads/returns amounts default to 0 in the model; a blank input also means 0.
+        for name in ("ad_cost_per_unit", "return_rate_pct", "cost_per_return"):
+            self.fields[name].required = False
+        _style_widgets(self)
+
+    def clean_sku(self):
+        """SKUs are unique per account. Checked here because `account` is not a form
+        field, so Django's own constraint check skips this rule (it would only fail
+        later, at save, as a database error)."""
+        sku = self.cleaned_data["sku"].strip()
+        if sku:
+            clash = Product.objects.for_account(self.account).filter(sku=sku)
+            if self.instance.pk:
+                clash = clash.exclude(pk=self.instance.pk)
+            if clash.exists():
+                raise ValidationError(_("You already have a product with this SKU."))
+        return sku
+
+    def clean(self):
+        cleaned = super().clean()
+        # The model's check constraint says the same; reporting it on the name field
+        # puts the message next to the input instead of at the top of the form.
+        names = [cleaned.get("name_ar", ""), cleaned.get("name_en", "")]
+        name_errors = "name_ar" in self.errors or "name_en" in self.errors
+        if not name_errors and not any(name.strip() for name in names):
+            self.add_error("name_ar", _("Enter an English or an Arabic name."))
+        for name in ("ad_cost_per_unit", "return_rate_pct", "cost_per_return"):
+            if cleaned.get(name) is None and name not in self.errors:
+                cleaned[name] = ZERO
+        if (cleaned.get("return_rate_pct") or ZERO) > 100:
+            self.add_error("return_rate_pct", _("The return rate cannot be more than 100%."))
+        return cleaned
+
+
+# --- Cost -------------------------------------------------------------------------------
+
+
+class ProductCostForm(forms.ModelForm):
+    """A new dated cost for a product. Old costs are kept: a new price is a new row."""
+
+    currency = forms.ChoiceField(label=_("Currency"), choices=CURRENCY_CHOICES, initial="SAR")
+
+    class Meta:
+        model = ProductCost
+        fields = [
+            "purchase", "inbound_shipping", "customs", "packaging", "other",
+            "currency", "fx_rate_to_sar", "vat_inclusive", "effective_from",
+        ]
+        labels = {
+            "purchase": _("Purchase price per unit"),
+            "inbound_shipping": _("Shipping to you, per unit"),
+            "customs": _("Customs and duties, per unit"),
+            "packaging": _("Packaging, per unit"),
+            "other": _("Other costs, per unit"),
+            "fx_rate_to_sar": _("Exchange rate to SAR"),
+            "vat_inclusive": _("These amounts include 15% VAT"),
+            "effective_from": _("Applies from"),
+        }
+        help_texts = {
+            "fx_rate_to_sar": _("Riyals for one unit of the currency, e.g. 3.75 for USD. "
+                                "Leave empty for SAR."),
+            "vat_inclusive": _("Tick this if your supplier's prices already include VAT."),
+            "effective_from": _("Sales from this date use this cost. Older costs are kept."),
+        }
+        field_classes = {
+            "purchase": MoneyField,
+            "inbound_shipping": MoneyField,
+            "customs": MoneyField,
+            "packaging": MoneyField,
+            "other": MoneyField,
+            "fx_rate_to_sar": MoneyField,
+        }
+        widgets = {"effective_from": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    # Parts that may be left empty (they then count as 0). The purchase price is required.
+    OPTIONAL_PARTS = ("inbound_shipping", "customs", "packaging", "other")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.OPTIONAL_PARTS:
+            self.fields[name].required = False
+        self.fields["fx_rate_to_sar"].required = False
+        self.fields["fx_rate_to_sar"].error_messages["invalid"] = _("Enter a rate like 3.75")
+        if not self.instance.pk and not self.is_bound:
+            self.initial["effective_from"] = timezone.localdate()
+            self.initial["fx_rate_to_sar"] = None  # an empty box, not "1.000000"
+        _style_widgets(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        for name in self.OPTIONAL_PARTS:
+            if cleaned.get(name) is None and name not in self.errors:
+                cleaned[name] = ZERO
+
+        currency = cleaned.get("currency")
+        rate = cleaned.get("fx_rate_to_sar")
+        if currency == "SAR":
+            cleaned["fx_rate_to_sar"] = Decimal("1")  # riyals are riyals: any typed rate is ignored
+        elif currency and "fx_rate_to_sar" not in self.errors and (rate is None or rate <= 0):
+            self.add_error(
+                "fx_rate_to_sar",
+                _("Enter the exchange rate to SAR: how many riyals one %(currency)s costs.")
+                % {"currency": currency},
+            )
+        return cleaned
+
+
+# --- Listing ----------------------------------------------------------------------------
+
+
+class ListingForm(forms.ModelForm):
+    """One product on one channel. Needs `account` and `product` (from the view).
+
+    The channel choices leave out channels this product already has (except the
+    listing's own channel when editing), so a product is never listed twice on one channel.
+    """
+
+    channel = ChannelChoiceField(label=_("Channel"), queryset=Channel.objects.none())
+    fulfilment_method = forms.ChoiceField(
+        label=_("Fulfilment"), choices=FULFILMENT_CHOICES, required=False,
+    )
+    category_code = forms.ChoiceField(
+        label=_("Category on this channel"), required=False,
+        help_text=_("Leave as channel default to use the product's category."),
+    )
+
+    class Meta:
+        model = Listing
+        fields = [
+            "channel", "price", "fulfilment_method", "category_code",
+            "own_shipping", "fulfilment_fee_override",
+        ]
+        labels = {
+            "price": _("Selling price, incl. VAT (SAR)"),
+            "own_shipping": _("Shipping you pay per order (SAR)"),
+            "fulfilment_fee_override": _("Your own fulfilment fee (SAR)"),
+        }
+        help_texts = {
+            "price": _("The price the customer pays, with 15% VAT included."),
+            "fulfilment_fee_override": _("Optional. Leave empty to use the channel's fee table."),
+        }
+        field_classes = {
+            "price": MoneyField,
+            "own_shipping": MoneyField,
+            "fulfilment_fee_override": MoneyField,
+        }
+
+    def __init__(self, *args, account, product, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.account = account
+        self.product = product
+
+        # Channels this product is already on (read only through this account's rows).
+        taken = Listing.objects.for_account(account).filter(product=product)
+        if self.instance.pk:
+            taken = taken.exclude(pk=self.instance.pk)  # editing keeps its own channel
+        taken_ids = set(taken.values_list("channel_id", flat=True))
+        channel_field = self.fields["channel"]
+        channel_field.queryset = Channel.objects.exclude(pk__in=taken_ids)
+        channel_field.taken_ids = taken_ids
+        channel_field.empty_label = _("Choose a channel")
+
+        self.fields["category_code"].choices = category_choices(keep=self.instance.category_code)
+        self.fields["own_shipping"].required = False
+        _style_widgets(self)
+
+    @property
+    def has_free_channels(self):
+        """False when the product is already listed on every channel."""
+        return self.fields["channel"].queryset.exists()
+
+    def clean(self):
+        cleaned = super().clean()
+        channel = cleaned.get("channel")
+        if cleaned.get("own_shipping") is None and "own_shipping" not in self.errors:
+            cleaned["own_shipping"] = ZERO
+        price = cleaned.get("price")
+        if price is not None and price <= 0:
+            self.add_error("price", _("Enter a price above zero."))
+        if channel is None:
+            return cleaned  # the channel field already shows its own error
+
+        method = cleaned.get("fulfilment_method", "")
+        if method and FULFILMENT_CHANNEL.get(method) != channel.code:
+            self.add_error("fulfilment_method",
+                           _("This fulfilment method is not offered on %(channel)s.")
+                           % {"channel": channel.display_name})
+
+        category = cleaned.get("category_code", "")
+        if category and category != self.instance.category_code:
+            in_table = FeeSchedule.objects.filter(channel=channel, category_code=category)
+            if not in_table.exists():
+                self.add_error("category_code",
+                               _("This category is not in the %(channel)s fee table.")
+                               % {"channel": channel.display_name})
+        return cleaned

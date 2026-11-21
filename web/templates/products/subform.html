@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+Full-page home for an inline form (cost or listing) when JavaScript/HTMX is not used.
+Context: title, partial (the form partial to include), product, and the partial's own
+context. `inline` is False here, so the partial renders a plain form without hx-* attributes.
+{% endcomment %}
+{% block title %}{{ title }} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="container-page py-10">
+  <p class="text-sm"><a href="{% url 'product_detail' product.pk %}">&larr; {{ product.display_name }}</a></p>
+  <h1 class="text-2xl mt-2">{{ title }}</h1>
+  <div class="card mt-6 max-w-3xl">
+    {% include partial %}
+  </div>
+</section>
+{% endblock content %}

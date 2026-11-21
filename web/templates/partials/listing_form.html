@@ -1,0 +1,32 @@
+{% load i18n %}{% comment %}
+Add a listing (listing=None) or edit one (listing=the Listing).
+Context: product, listing_form (ListingForm), listing, inline (True on the product page).
+Inline, it posts with HTMX: errors come back as this same partial and replace the form
+(hx-target="this"); success replaces the whole #listings-section (HX-Retarget from the
+server). When editing inline, the form takes the place of the listing card, so it uses
+the card's id ("listing-<pk>") and Cancel reloads the section.
+{% endcomment %}{% if listing %}{% url 'listing_edit' listing.pk as action %}{% else %}{% url 'listing_create' product.pk as action %}{% endif %}
+<form id="{% if listing %}listing-{{ listing.pk }}{% else %}listing-form-new{% endif %}" class="{% if listing and inline %}card {% endif %}flex flex-col gap-5" method="post" action="{{ action }}"{% if inline %} hx-post="{{ action }}" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate>
+  {% csrf_token %}
+  {% if listing and inline %}
+    <h3 class="text-lg">{% blocktranslate with channel=listing.channel.display_name %}Edit the {{ channel }} listing{% endblocktranslate %}</h3>
+  {% endif %}
+  {% for error in listing_form.non_field_errors %}
+    <div class="alert alert-error">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>
+  {% endfor %}
+  <div class="grid gap-5 md:grid-cols-2">
+    {% include "partials/field.html" with field=listing_form.channel %}
+    {% include "partials/field.html" with field=listing_form.price %}
+    {% include "partials/field.html" with field=listing_form.fulfilment_method %}
+    {% include "partials/field.html" with field=listing_form.category_code %}
+    {% include "partials/field.html" with field=listing_form.own_shipping %}
+    {% include "partials/field.html" with field=listing_form.fulfilment_fee_override %}
+  </div>
+  <div class="flex flex-wrap gap-3">
+    <button class="btn btn-primary" type="submit">{% if listing %}{% translate "Save listing" %}{% else %}{% translate "Add listing" %}{% endif %}</button>
+    {% if listing %}
+      {% url 'product_detail' product.pk as product_url %}
+      <a class="btn btn-secondary" href="{{ product_url }}"{% if inline %} hx-get="{{ product_url }}" hx-select="#listings-section" hx-target="#listings-section" hx-swap="outerHTML"{% endif %}>{% translate "Cancel" %}</a>
+    {% endif %}
+  </div>
+</form>

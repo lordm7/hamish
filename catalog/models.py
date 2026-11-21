@@ -17,8 +17,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+from django.utils.translation import get_language
 
 from accounts.models import AccountOwned
+from pricing.money import q
 
 # Decimal defaults (not int 0): a freshly created object keeps its Python default,
 # and the engine needs Decimals.
@@ -60,6 +62,21 @@ class Channel(models.Model):
 
     def __str__(self):
         return self.name_en
+
+    @property
+    def display_name(self):
+        """The name in the language of the current page (Arabic on /ar/, else English)."""
+        return _in_current_language(self.name_ar, self.name_en)
+
+
+def _in_current_language(arabic, english):
+    """Pick the Arabic or the English text for the active language, falling back to the other.
+
+    Used for names a seller (or our seed data) may have entered in only one language.
+    """
+    if (get_language() or "").startswith("ar"):
+        return arabic or english
+    return english or arabic
 
 
 class FeeSchedule(models.Model):
@@ -210,6 +227,11 @@ class Product(AccountOwned):
         return self.name_en or self.name_ar
 
     @property
+    def display_name(self):
+        """The product name in the current page's language, or the other name if blank."""
+        return _in_current_language(self.name_ar, self.name_en)
+
+    @property
     def current_cost(self):
         """The newest ProductCost (by effective_from, then id), or None.
 
@@ -241,6 +263,23 @@ class ProductCost(SameAccountProductMixin, AccountOwned):
 
     def __str__(self):
         return f"{self.product} cost from {self.effective_from}"
+
+    @property
+    def total(self):
+        """The cost of one unit in the cost's own currency (all five parts added)."""
+        return self.purchase + self.inbound_shipping + self.customs + self.packaging + self.other
+
+    @property
+    def total_sar(self):
+        """The landed cost of one unit in SAR, as paid (before any VAT is reclaimed).
+
+        Each part is converted and rounded to the halala on its own, exactly like
+        catalog.services.to_cost_inputs() does for the profit engine, so this number
+        always matches the cost the engine starts from.
+        """
+        rate = self.fx_rate_to_sar
+        parts = (self.purchase, self.inbound_shipping, self.customs, self.packaging, self.other)
+        return sum((q(part * rate) for part in parts), Decimal("0"))
 
 
 class Listing(SameAccountProductMixin, AccountOwned):

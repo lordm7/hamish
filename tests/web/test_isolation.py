@@ -1,0 +1,104 @@
+"""Tenant isolation for the product, cost and listing pages.
+
+Invariant #1: a seller can never see or change another seller's data. Every URL that
+takes an id must answer 404 (not 403, so the id's existence is not revealed) when the
+id belongs to another account, for GET and for POST. Anonymous visitors go to login.
+"""
+
+import pytest
+from django.urls import reverse
+
+from catalog.models import Listing, Product, ProductCost
+from tests.factories import make_cost, make_listing, make_product
+
+pytestmark = pytest.mark.django_db
+
+# (url name, which of the other account's objects supplies the pk)
+URLS_WITH_PK = [
+    ("product_detail", "product"),
+    ("product_edit", "product"),
+    ("product_delete", "product"),
+    ("cost_create", "product"),
+    ("listing_create", "product"),
+    ("listing_edit", "listing"),
+    ("listing_delete", "listing"),
+]
+
+
+@pytest.fixture
+def setup(client, two_accounts):
+    """Log in as seller A; seller B owns a product with a cost and a listing."""
+    account_a, account_b = two_accounts
+    client.force_login(account_a.memberships.get().user)
+    other_product = make_product(account_b, sku="B-1", name_en="B's kettle")
+    make_cost(other_product, purchase="10")
+    other_listing = make_listing(other_product, "noon", price="50")
+    return {"account_a": account_a, "product": other_product, "listing": other_listing}
+
+
+# A POST body that would be valid for each form, so a 404 can only come from the lookup.
+VALID_POST = {
+    "name_en": "Hijacked", "sku": "HACK", "purchase": "1", "currency": "SAR",
+    "effective_from": "2026-01-01", "channel": "", "price": "1", "own_shipping": "0",
+}
+
+
+def expected_status(name, method):
+    """404 everywhere, except POST to the read-only product page.
+
+    That page only answers GET, so a POST gets 405 Method Not Allowed for EVERY id
+    (own, foreign or missing; see test_detail_post_is_405_for_own_product_too), which
+    reveals nothing about whether another seller's id exists.
+    """
+    return 405 if (name, method) == ("product_detail", "post") else 404
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+@pytest.mark.parametrize(("name", "kind"), URLS_WITH_PK)
+def test_isolation_404s(client, setup, method, name, kind):
+    url = reverse(name, args=[setup[kind].pk])
+    response = getattr(client, method)(url, VALID_POST if method == "post" else None)
+    assert response.status_code == expected_status(name, method)
+
+
+def test_detail_post_is_405_for_own_product_too(client, setup):
+    own = make_product(setup["account_a"], sku="A-1")
+    assert client.post(reverse("product_detail", args=[own.pk])).status_code == 405
+
+
+@pytest.mark.parametrize("method", ["get", "post"])
+@pytest.mark.parametrize(("name", "kind"), URLS_WITH_PK)
+def test_isolation_404s_for_htmx_too(client, setup, method, name, kind):
+    """HTMX requests take the same lookups; an HX-Request header changes nothing."""
+    url = reverse(name, args=[setup[kind].pk])
+    response = getattr(client, method)(
+        url, VALID_POST if method == "post" else None, HTTP_HX_REQUEST="true"
+    )
+    assert response.status_code == expected_status(name, method)
+
+
+def test_isolation_posts_change_nothing(client, setup):
+    """After every refused POST, B's rows are exactly as they were."""
+    product, listing = setup["product"], setup["listing"]
+    for name, kind in URLS_WITH_PK:
+        client.post(reverse(name, args=[setup[kind].pk]), VALID_POST)
+    product.refresh_from_db()
+    listing.refresh_from_db()
+    assert product.name_en == "B's kettle"
+    assert ProductCost.objects.for_account(product.account).count() == 1
+    assert Listing.objects.for_account(product.account).count() == 1
+    assert Product.objects.for_account(setup["account_a"]).count() == 0
+
+
+ALL_URLS = [("product_list", None), ("product_create", None), *URLS_WITH_PK]
+
+
+@pytest.mark.parametrize(("name", "kind"), ALL_URLS)
+def test_anonymous_redirected_to_login(client, two_accounts, name, kind):
+    product = make_product(two_accounts[0])
+    listing = make_listing(product)
+    objects = {"product": product, "listing": listing}
+    url = reverse(name, args=[objects[kind].pk] if kind else [])
+    response = client.get(url)
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("account_login"))

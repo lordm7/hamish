@@ -20,6 +20,7 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - Design spec (source of truth): `docs/superpowers/specs/2026-11-21-profit-core-design.md`
 - Overview PDF for the user: `docs/Hamish-Project-Overview.pdf` (also on the Desktop)
 - Design system: tokens + components in `web/static/src/input.css`; partials in `web/templates/partials/` (amount, badge, source_tag, waterfall_row, field, estimate_note, icon); form widgets via `{% field_widget %}` (`web/templatetags/formfields.py`); live gallery at `/en/_styleguide/` (DEBUG only); screenshots in `docs/screenshots/`
+- Products/costs/listings: `web/forms.py` (MoneyField parses Arabic digits), `web/views/products.py` (HTMX pattern documented in its docstring), `web/urls.py`; product page partials `partials/{cost_section,cost_form,listing_section,listing_row,listing_form}.html`; Task 9's breakdown slot is marked in `listing_row.html`
 - Planned: `pricing/engine.py` (pure-Python profit engine, no Django imports), `ai/` (swappable AI provider)
 
 ## Conventions
@@ -27,6 +28,8 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - Money uses `Decimal`, rounded to halalas; the engine always works in SAR.
 - Fee values must have a source URL and a verified date. Never invent fee numbers.
 - UI: logical CSS only (ms-/me-/ps-/pe-, start/end, *-inline-*); wrap amounts in an INLINE `<span class="money">` (never on a td/flex item: its `direction: ltr` flips alignment); show amounts with `partials/amount.html` (uses the `money` filter); status always colour + icon + word; every string in `{% translate %}`
+- Forms never take account/product from POST: views build the instance with `account=request.account` first; forms that read owned data take `account=`. ModelForm skips constraints that involve `account` (not a form field), so per-account uniqueness is checked in the form (e.g. `clean_sku`).
+- HTMX: errors return 200 + the form partial (swaps itself); success returns the section with HX-Retarget/HX-Reswap and messages out-of-band into `#messages`.
 - Plain, conventional, well-commented code: the user must be able to explain it in interviews (knows Java, learning Python).
 - Free tiers only for now; switching to paid must be config-only.
 

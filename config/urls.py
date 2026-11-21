@@ -30,4 +30,6 @@ urlpatterns += i18n_patterns(
     path("accounts/", include("allauth.urls")),
     # Placeholder until Task 10 builds the real dashboard.
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    # Products, costs and listings (web/urls.py).
+    path("", include("web.urls")),
 )

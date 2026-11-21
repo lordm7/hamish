@@ -1,0 +1,25 @@
+"""URLs for the seller's products, costs and listings (mounted inside i18n_patterns).
+
+Every view here requires a logged-in seller and only ever loads that seller's rows.
+"""
+
+from django.urls import path
+
+from web.views import products
+
+urlpatterns = [
+    path("products/", products.ProductListView.as_view(), name="product_list"),
+    path("products/new/", products.ProductCreateView.as_view(), name="product_create"),
+    path("products/<int:pk>/", products.ProductDetailView.as_view(), name="product_detail"),
+    path("products/<int:pk>/edit/", products.ProductEditView.as_view(), name="product_edit"),
+    path("products/<int:pk>/delete/", products.ProductDeleteView.as_view(),
+         name="product_delete"),
+    # Inline (HTMX) forms on the product page; they also work as plain pages without JS.
+    path("products/<int:pk>/costs/new/", products.CostCreateView.as_view(),
+         name="cost_create"),
+    path("products/<int:pk>/listings/new/", products.ListingCreateView.as_view(),
+         name="listing_create"),
+    path("listings/<int:pk>/edit/", products.ListingEditView.as_view(), name="listing_edit"),
+    path("listings/<int:pk>/delete/", products.ListingDeleteView.as_view(),
+         name="listing_delete"),
+]

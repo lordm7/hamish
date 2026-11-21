@@ -4,5 +4,6 @@ followed by the unit. Use this everywhere an amount is shown, instead of hand-wr
 Usage:
   {% include "partials/amount.html" with value=row.amount %}
   {% include "partials/amount.html" with value=price hide_unit=True %}   (e.g. table cells under a "SAR" header)
+  {% include "partials/amount.html" with value=cost.total unit=cost.currency %}   (another currency code)
 The unit sits OUTSIDE the LTR isolate, so on Arabic pages it lands on the correct side.
-{% endcomment %}<span class="amount"><span class="money">{{ value|money }}</span>{% if not hide_unit %}<span class="money-unit">{% translate "SAR" %}</span>{% endif %}</span>
+{% endcomment %}<span class="amount"><span class="money">{{ value|money }}</span>{% if not hide_unit %}<span class="money-unit">{% if unit and unit != "SAR" %}{{ unit }}{% else %}{% translate "SAR" %}{% endif %}</span>{% endif %}</span>

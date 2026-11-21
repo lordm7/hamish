@@ -1,0 +1,29 @@
+{% load i18n %}{% comment %}
+Form for a new dated product cost.
+Context: product, cost_form (ProductCostForm), inline (True on the product page).
+With inline=True it posts with HTMX: errors come back as this same partial and replace
+the form (hx-target="this"); success replaces the whole #costs-section (the server sends
+HX-Retarget). Without JS, or with inline=False (its own page), it is a normal POST form.
+{% endcomment %}{% url 'cost_create' product.pk as action %}
+<form id="cost-form" class="flex flex-col gap-5" method="post" action="{{ action }}"{% if inline %} hx-post="{{ action }}" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate>
+  {% csrf_token %}
+  {% for error in cost_form.non_field_errors %}
+    <div class="alert alert-error">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>
+  {% endfor %}
+  {% include "partials/field.html" with field=cost_form.purchase %}
+  <div class="grid gap-5{% if not inline %} sm:grid-cols-2{% endif %}">
+    {% include "partials/field.html" with field=cost_form.inbound_shipping %}
+    {% include "partials/field.html" with field=cost_form.customs %}
+    {% include "partials/field.html" with field=cost_form.packaging %}
+    {% include "partials/field.html" with field=cost_form.other %}
+  </div>
+  <div class="grid gap-5 sm:grid-cols-2">
+    {% include "partials/field.html" with field=cost_form.currency %}
+    {% include "partials/field.html" with field=cost_form.fx_rate_to_sar %}
+  </div>
+  {% include "partials/field.html" with field=cost_form.vat_inclusive %}
+  {% include "partials/field.html" with field=cost_form.effective_from %}
+  <div>
+    <button class="btn btn-primary" type="submit">{% translate "Save cost" %}</button>
+  </div>
+</form>

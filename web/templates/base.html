@@ -19,7 +19,9 @@
 <body data-layout="hamish-base" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
   {% include "partials/nav.html" %}
-  {% include "partials/messages.html" %}
+  {# #messages stays on the page as a live region; HTMX responses refill it out-of-band #}
+  {# (partials/messages_oob.html), so screen readers announce "Saved" after inline forms. #}
+  <div id="messages" role="status" aria-live="polite">{% include "partials/messages.html" %}</div>
   {% block main %}
     <main id="main" class="flex-1">
       {% block content %}{% endblock content %}

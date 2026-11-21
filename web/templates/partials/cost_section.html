@@ -1,0 +1,73 @@
+{% load i18n money %}{% comment %}
+The product page's cost panel: today's landed cost in SAR, the cost history, and the
+"add a new cost" form. HTMX replaces this whole section (id="costs-section") after a
+cost is saved. Context: see web/views/products.py costs_context().
+{% endcomment %}<section id="costs-section" class="flex flex-col gap-4" aria-labelledby="costs-heading">
+  <h2 id="costs-heading" class="text-xl">{% translate "Cost per unit" %}</h2>
+
+  {% if cost_in_effect %}
+    <div class="ledger">
+      <p class="stat-label">{% translate "Landed cost today" %}</p>
+      <p class="stat-value mt-1">{% include "partials/amount.html" with value=landed_cost_sar %}</p>
+      <p class="mt-2 text-sm text-ink-soft">
+        {% if cost_in_effect.currency != "SAR" %}
+          {% include "partials/amount.html" with value=cost_in_effect.total unit=cost_in_effect.currency %}
+          &times; <span class="money">{{ cost_in_effect.fx_rate_to_sar|plain_number }}</span> ·
+        {% endif %}
+        {% blocktranslate with date=cost_in_effect.effective_from|date:"j M Y" %}in use since <bdi>{{ date }}</bdi>{% endblocktranslate %}
+      </p>
+      {% if cost_in_effect.vat_inclusive %}
+        <p class="mt-1 text-sm text-ink-soft">{% translate "Entered including 15% VAT." %}</p>
+      {% endif %}
+      <dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
+        <dt class="text-ink-soft">{% translate "Purchase price" %}</dt>
+        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.purchase unit=cost_in_effect.currency %}</dd>
+        <dt class="text-ink-soft">{% translate "Shipping to you" %}</dt>
+        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.inbound_shipping unit=cost_in_effect.currency %}</dd>
+        <dt class="text-ink-soft">{% translate "Customs and duties" %}</dt>
+        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.customs unit=cost_in_effect.currency %}</dd>
+        <dt class="text-ink-soft">{% translate "Packaging" %}</dt>
+        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.packaging unit=cost_in_effect.currency %}</dd>
+        <dt class="text-ink-soft">{% translate "Other costs" %}</dt>
+        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.other unit=cost_in_effect.currency %}</dd>
+      </dl>
+    </div>
+  {% elif cost_history %}
+    <div class="alert alert-info">{% include "partials/icon.html" with name="info" %}<p>{% translate "None of your costs has started yet. Profit uses a cost only from its start date." %}</p></div>
+  {% else %}
+    <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" %}<p>{% translate "Add what one unit costs you. Without a cost, Hamish cannot work out your profit." %}</p></div>
+  {% endif %}
+
+  {% if cost_history %}
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr-only">{% translate "Cost history" %}</caption>
+        <thead><tr>
+          <th scope="col">{% translate "From" %}</th>
+          <th scope="col" class="num">{% translate "Cost" %}</th>
+          <th scope="col" class="num">{% translate "In SAR" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for cost in cost_history %}
+            <tr>
+              <td>
+                <bdi>{{ cost.effective_from|date:"j M Y" }}</bdi>
+                {% if cost.is_in_effect %}<span class="badge badge-ok ms-1">{% include "partials/icon.html" with name="check" %}{% translate "In use" %}</span>{% elif cost.is_upcoming %}<span class="badge badge-unknown ms-1">{% include "partials/icon.html" with name="info" %}{% translate "Upcoming" %}</span>{% endif %}
+              </td>
+              <td class="num">{% include "partials/amount.html" with value=cost.total unit=cost.currency %}</td>
+              <td class="num">{% include "partials/amount.html" with value=cost.total_sar hide_unit=True %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+
+  <details class="disclosure"{% if not cost_history or cost_form.errors %} open{% endif %}>
+    <summary>{% include "partials/icon.html" with name="plus" %}{% if cost_history %}{% translate "Add a new cost" %}{% else %}{% translate "Add the cost" %}{% endif %}</summary>
+    <div class="disclosure-body">
+      {% if cost_history %}<p class="help mb-4">{% translate "Prices changed? Add a new cost with its start date. Older costs stay in the history." %}</p>{% endif %}
+      {% include "partials/cost_form.html" %}
+    </div>
+  </details>
+</section>

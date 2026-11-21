@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+The seller's products: name, SKU, today's landed cost (SAR), channel count, actions.
+Context: products (this page's rows, each with landed_cost_sar and channel_count),
+page_obj, is_paginated (from ListView, 25 per page).
+{% endcomment %}
+{% block title %}{% translate "Products" %} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="container-page py-10">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl">{% translate "Products" %}</h1>
+      <p class="mt-1 text-ink-soft">{% translate "What each product costs you and where you sell it." %}</p>
+    </div>
+    {% if products %}
+      <a class="btn btn-primary" href="{% url 'product_create' %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add a product" %}</a>
+    {% endif %}
+  </div>
+
+  {% if products %}
+    <div class="table-wrap mt-6">
+      <table class="table">
+        <caption class="sr-only">{% translate "Your products" %}</caption>
+        <thead><tr>
+          <th scope="col">{% translate "Product" %}</th>
+          <th scope="col">{% translate "SKU" %}</th>
+          <th scope="col" class="num">{% translate "Landed cost (SAR)" %}</th>
+          <th scope="col" class="num">{% translate "Channels" %}</th>
+          <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+        </tr></thead>
+        <tbody>
+          {% for product in products %}
+            <tr>
+              <td>
+                <a class="font-semibold" href="{% url 'product_detail' product.pk %}">{{ product.display_name }}</a>
+              </td>
+              <td>{% if product.sku %}<bdi dir="ltr">{{ product.sku }}</bdi>{% else %}<span class="text-ink-faint">&mdash;</span>{% endif %}</td>
+              <td class="num">
+                {% if product.landed_cost_sar is not None %}
+                  {% include "partials/amount.html" with value=product.landed_cost_sar hide_unit=True %}
+                {% else %}
+                  <span class="text-ink-faint" aria-hidden="true">&mdash;</span><span class="sr-only">{% translate "No cost yet" %}</span>
+                {% endif %}
+              </td>
+              <td class="num"><span class="money">{{ product.channel_count }}</span></td>
+              <td class="text-end">
+                <a class="btn btn-quiet btn-sm" href="{% url 'product_detail' product.pk %}">{% translate "Open" %}<span class="sr-only"> {{ product.display_name }}</span></a>
+                <a class="btn btn-quiet btn-sm" href="{% url 'product_edit' product.pk %}">{% translate "Edit" %}<span class="sr-only"> {{ product.display_name }}</span></a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if is_paginated %}
+      <nav class="mt-6 flex flex-wrap items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+        <p class="text-sm text-ink-soft">
+          {% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages count product_count=page_obj.paginator.count %}Page <bdi>{{ number }}</bdi> of <bdi>{{ total }}</bdi> · {{ product_count }} product{% plural %}Page <bdi>{{ number }}</bdi> of <bdi>{{ total }}</bdi> · {{ product_count }} products{% endblocktranslate %}
+        </p>
+        <div class="flex gap-2">
+          {% if page_obj.has_previous %}
+            <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}" rel="prev">{% translate "Previous" %}</a>
+          {% endif %}
+          {% if page_obj.has_next %}
+            <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}" rel="next">{% translate "Next" %}</a>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state mt-6">
+      <h2 class="text-lg">{% translate "No products yet" %}</h2>
+      <p class="mt-1.5">{% translate "Add your first product with its cost and the channels you sell on. Hamish then shows the profit on each one." %}</p>
+      <div class="mt-5"><a class="btn btn-primary" href="{% url 'product_create' %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add your first product" %}</a></div>
+    </div>
+  {% endif %}
+</section>
+{% endblock content %}

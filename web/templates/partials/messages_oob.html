@@ -1,0 +1,4 @@
+{% comment %}
+Flash messages for HTMX responses: htmx swaps this into base.html's #messages
+(innerHTML, so the live region element itself stays and screen readers announce it).
+{% endcomment %}<div id="messages" hx-swap-oob="innerHTML">{% include "partials/messages.html" %}</div>

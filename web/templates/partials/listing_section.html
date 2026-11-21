@@ -1,0 +1,30 @@
+{% load i18n %}{% comment %}
+The product page's listings: one card per channel, then the "add a channel" form.
+HTMX replaces this whole section (id="listings-section") after a listing is added,
+edited or removed. Context: see web/views/products.py listings_context().
+{% endcomment %}<section id="listings-section" class="flex flex-col gap-4" aria-labelledby="listings-heading">
+  <div class="flex flex-wrap items-baseline justify-between gap-3">
+    <h2 id="listings-heading" class="text-xl">{% translate "Where you sell it" %}</h2>
+    {% if listings %}<p class="text-sm text-ink-soft">{% blocktranslate count counter=listings|length %}{{ counter }} channel{% plural %}{{ counter }} channels{% endblocktranslate %}</p>{% endif %}
+  </div>
+
+  {% for listing in listings %}
+    {% include "partials/listing_row.html" %}
+  {% empty %}
+    <div class="empty-state">
+      <h3>{% translate "Not on any channel yet" %}</h3>
+      <p>{% translate "Add each place you sell this product, with its price there. Hamish works out the fees and the profit for each one." %}</p>
+    </div>
+  {% endfor %}
+
+  {% if listing_form.has_free_channels %}
+    <details class="disclosure"{% if not listings or listing_form.errors %} open{% endif %}>
+      <summary>{% include "partials/icon.html" with name="plus" %}{% translate "Add a channel" %}</summary>
+      <div class="disclosure-body">
+        {% include "partials/listing_form.html" with listing=None %}
+      </div>
+    </details>
+  {% else %}
+    <p class="text-sm text-ink-soft">{% translate "This product is listed on every channel." %}</p>
+  {% endif %}
+</section>

@@ -1,0 +1,354 @@
+"""Products, their costs and their channel listings (list, create, edit, delete).
+
+Tenant safety: every view needs a logged-in seller (AccountRequiredMixin) and loads
+objects ONLY with get_owned_or_404(..., account=request.account, pk=pk), so another
+seller's id answers 404, exactly like an id that does not exist. New rows get their
+account (and product) from the server, never from POST data.
+
+HTMX on the product page
+------------------------
+The cost and listing forms sit inline on the product page and post with HTMX. The same
+URLs also work without JavaScript (normal form posts and full pages), and without HTMX
+a successful POST redirects back to the product page (post/redirect/get).
+
+    request                    success                          validation error
+    -------------------------  -------------------------------  -------------------------
+    HTMX POST (HX-Request)     200 + the updated section;       200 + the form partial
+                               HX-Retarget "#costs-section" or  with its errors; the form
+                               "#listings-section", HX-Reswap   replaces itself
+                               outerHTML; the success message   (hx-target="this")
+                               comes along as an out-of-band
+                               swap into #messages
+    normal POST                302 to the product page          200 + full page with errors
+
+Why errors answer 200 and not 422: htmx 2 does not swap 4xx responses unless it is
+configured to, and keeping the default means one less thing to configure and explain.
+The section ids stay the same in every response, so the page can be swapped repeatedly.
+"""
+
+from django.contrib import messages
+from django.db.models import Count, Prefetch
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views import View
+from django.views.generic import ListView
+from django_htmx.http import reswap, retarget
+
+from accounts.mixins import AccountRequiredMixin, get_owned_or_404
+from catalog.models import FeeSchedule, Listing, Product, ProductCost
+from web.forms import FULFILMENT_CHOICES, ListingForm, ProductCostForm, ProductForm
+
+# The ids of the two swappable sections on the product page (see the module docstring).
+COSTS_SECTION = "costs-section"
+LISTINGS_SECTION = "listings-section"
+
+
+# --- Helpers ----------------------------------------------------------------------------
+
+
+def is_htmx(request):
+    """True for requests sent by htmx (django-htmx reads the HX-Request header)."""
+    return bool(getattr(request, "htmx", False))
+
+
+def section_response(request, template, context, section_id):
+    """An HTMX success response: the updated section, plus the flash messages.
+
+    HX-Retarget/HX-Reswap tell htmx to replace the whole section instead of the form
+    that was posted. The messages partial is added as an out-of-band swap, so the
+    "Saved" message appears in the page's normal message area.
+    """
+    html = render_to_string(template, context, request=request)
+    html += render_to_string("partials/messages_oob.html", {}, request=request)
+    response = retarget(HttpResponse(html), f"#{section_id}")
+    return reswap(response, "outerHTML")
+
+
+def new_cost_form(request, product, data=None):
+    """A cost form whose instance already carries the account and the product."""
+    instance = ProductCost(account=request.account, product=product)
+    return ProductCostForm(data=data, instance=instance, auto_id="cost-%s")
+
+
+def listing_form(request, product, data=None, instance=None):
+    """A listing form; a new listing gets the account and product from the server."""
+    if instance is None:
+        instance = Listing(account=request.account, product=product)
+        auto_id = "new-listing-%s"
+    else:
+        auto_id = f"listing-{instance.pk}-%s"  # unique ids when several forms are on the page
+    form = ListingForm(data=data, instance=instance, auto_id=auto_id,
+                       account=request.account, product=product)
+    if instance.pk:
+        # The edit form replaces the listing card; put the keyboard focus in it
+        # (htmx focuses an element with autofocus after the swap).
+        form.fields["price"].widget.attrs["autofocus"] = True
+    return form
+
+
+def costs_context(request, product, form=None):
+    """Everything partials/cost_section.html needs."""
+    today = timezone.localdate()
+    in_effect = product.cost_on(today)  # the cost the profit engine uses today
+    history = list(product.costs.order_by("-effective_from", "-id"))
+    for cost in history:
+        cost.is_upcoming = cost.effective_from > today
+        cost.is_in_effect = in_effect is not None and cost.pk == in_effect.pk
+    return {
+        "product": product,
+        "cost_in_effect": in_effect,
+        "landed_cost_sar": in_effect.total_sar if in_effect else None,
+        "cost_history": history,
+        "cost_form": form or new_cost_form(request, product),
+        "inline": True,
+    }
+
+
+def listings_context(request, product, form=None):
+    """Everything partials/listing_section.html needs."""
+    listings = list(product.listings.select_related("channel").order_by("channel_id"))
+    # Readable names for each listing's fulfilment method and category.
+    fulfilment_names = dict(FULFILMENT_CHOICES)
+    category_names = {
+        (row["channel_id"], row["category_code"]): row["category_name_en"]
+        for row in FeeSchedule.objects.filter(
+            channel_id__in={listing.channel_id for listing in listings}
+        ).exclude(category_code="").values("channel_id", "category_code", "category_name_en")
+    }
+    for listing in listings:
+        listing.fulfilment_label = fulfilment_names.get(
+            listing.fulfilment_method, listing.fulfilment_method
+        )
+        code = listing.category_code
+        listing.category_label = category_names.get((listing.channel_id, code), code)
+    return {
+        "product": product,
+        "listings": listings,
+        "listing_form": form or listing_form(request, product),
+        "inline": True,
+    }
+
+
+# --- Products ---------------------------------------------------------------------------
+
+
+class ProductListView(AccountRequiredMixin, ListView):
+    """The seller's products: name, SKU, today's landed cost, channel count, actions."""
+
+    template_name = "products/list.html"
+    context_object_name = "products"
+    paginate_by = 25
+
+    def get_queryset(self):
+        account = self.request.account
+        # Costs already in effect, newest first: the first one is "today's cost".
+        # (A cost dated in the future must not count yet, same rule as the engine.)
+        costs_in_effect = (
+            ProductCost.objects.for_account(account)
+            .filter(effective_from__lte=timezone.localdate())
+            .order_by("-effective_from", "-id")
+        )
+        return (
+            Product.objects.for_account(account)
+            .annotate(channel_count=Count("listings"))
+            .prefetch_related(Prefetch("costs", queryset=costs_in_effect, to_attr="costs_now"))
+            .order_by("-created_at", "-id")
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        products = list(context["products"])  # this page only (at most 25 rows)
+        for product in products:
+            product.landed_cost_sar = product.costs_now[0].total_sar if product.costs_now else None
+        context["products"] = products
+        return context
+
+
+class ProductCreateView(AccountRequiredMixin, View):
+    template_name = "products/form.html"
+
+    def get(self, request):
+        form = ProductForm(account=request.account)
+        return render(request, self.template_name, {"form": form})
+
+    def post(self, request):
+        form = ProductForm(request.POST, instance=Product(account=request.account),
+                           account=request.account)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form})
+        product = form.save()
+        messages.success(request, _("Product added. Now add its cost and the channels "
+                                    "you sell it on."))
+        return redirect("product_detail", pk=product.pk)
+
+
+class ProductDetailView(AccountRequiredMixin, View):
+    """The product page: details, costs (with history) and listings, with inline forms."""
+
+    def get(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        context = {
+            **costs_context(request, product),
+            **listings_context(request, product),
+        }
+        return render(request, "products/detail.html", context)
+
+
+class ProductEditView(AccountRequiredMixin, View):
+    template_name = "products/form.html"
+
+    def get(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        form = ProductForm(instance=product, account=request.account)
+        return render(request, self.template_name, {"form": form, "product": product})
+
+    def post(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        form = ProductForm(request.POST, instance=product, account=request.account)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form, "product": product})
+        form.save()
+        messages.success(request, _("Product saved."))
+        return redirect("product_detail", pk=product.pk)
+
+
+class ProductDeleteView(AccountRequiredMixin, View):
+    """GET shows a confirmation page; only POST deletes (with its costs and listings)."""
+
+    def get(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        context = {
+            "title": _("Delete this product?"),
+            "object_name": product.display_name,
+            "consequence": _("Its %(costs)d cost entries and %(listings)d channel listings "
+                             "will be deleted too. This cannot be undone.")
+            % {"costs": product.costs.count(), "listings": product.listings.count()},
+            "confirm_label": _("Delete product"),
+            "cancel_url": reverse("product_detail", args=[product.pk]),
+        }
+        return render(request, "products/confirm_delete.html", context)
+
+    def post(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        name = product.display_name
+        product.delete()
+        messages.success(request, _("“%(name)s” was deleted.") % {"name": name})
+        return redirect("product_list")
+
+
+# --- Costs ------------------------------------------------------------------------------
+
+
+class CostCreateView(AccountRequiredMixin, View):
+    """Add a new dated cost. Inline on the product page (HTMX) or as its own page."""
+
+    def get(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        return self._form_response(request, product, new_cost_form(request, product))
+
+    def post(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        form = new_cost_form(request, product, data=request.POST)
+        if not form.is_valid():
+            return self._form_response(request, product, form)
+        form.save()
+        messages.success(request, _("Cost saved. Earlier costs are kept in the history."))
+        if is_htmx(request):
+            return section_response(request, "partials/cost_section.html",
+                                    costs_context(request, product), COSTS_SECTION)
+        return redirect("product_detail", pk=product.pk)
+
+    def _form_response(self, request, product, form):
+        context = {"product": product, "cost_form": form, "inline": is_htmx(request)}
+        if is_htmx(request):
+            return render(request, "partials/cost_form.html", context)
+        context.update(title=_("Add a cost"), partial="partials/cost_form.html")
+        return render(request, "products/subform.html", context)
+
+
+# --- Listings ---------------------------------------------------------------------------
+
+
+class ListingFormMixin:
+    """Shared rendering for the add and edit listing views."""
+
+    def form_response(self, request, product, form, listing=None):
+        context = {"product": product, "listing_form": form, "listing": listing,
+                   "inline": is_htmx(request)}
+        if is_htmx(request):
+            return render(request, "partials/listing_form.html", context)
+        title = _("Edit listing") if listing else _("Add a channel")
+        context.update(title=title, partial="partials/listing_form.html")
+        return render(request, "products/subform.html", context)
+
+    def saved(self, request, product):
+        if is_htmx(request):
+            return section_response(request, "partials/listing_section.html",
+                                    listings_context(request, product), LISTINGS_SECTION)
+        return redirect("product_detail", pk=product.pk)
+
+
+class ListingCreateView(AccountRequiredMixin, ListingFormMixin, View):
+    def get(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        return self.form_response(request, product, listing_form(request, product))
+
+    def post(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        form = listing_form(request, product, data=request.POST)
+        if not form.is_valid():
+            return self.form_response(request, product, form)
+        listing = form.save()
+        messages.success(request, _("Listed on %(channel)s.")
+                         % {"channel": listing.channel.display_name})
+        return self.saved(request, product)
+
+
+class ListingEditView(AccountRequiredMixin, ListingFormMixin, View):
+    def get(self, request, pk):
+        listing = get_owned_or_404(Listing, account=request.account, pk=pk)
+        form = listing_form(request, listing.product, instance=listing)
+        return self.form_response(request, listing.product, form, listing)
+
+    def post(self, request, pk):
+        listing = get_owned_or_404(Listing, account=request.account, pk=pk)
+        form = listing_form(request, listing.product, data=request.POST, instance=listing)
+        if not form.is_valid():
+            return self.form_response(request, listing.product, form, listing)
+        form.save()
+        messages.success(request, _("Listing saved."))
+        return self.saved(request, listing.product)
+
+
+class ListingDeleteView(AccountRequiredMixin, View):
+    """GET shows a confirmation page; POST deletes. HTMX asks with hx-confirm first."""
+
+    def get(self, request, pk):
+        listing = get_owned_or_404(Listing, account=request.account, pk=pk)
+        context = {
+            "title": _("Remove this listing?"),
+            "object_name": _("%(product)s on %(channel)s") % {
+                "product": listing.product.display_name,
+                "channel": listing.channel.display_name,
+            },
+            "consequence": _("The product and its costs stay. Only this channel listing "
+                             "is removed."),
+            "confirm_label": _("Remove listing"),
+            "cancel_url": reverse("product_detail", args=[listing.product_id]),
+        }
+        return render(request, "products/confirm_delete.html", context)
+
+    def post(self, request, pk):
+        listing = get_owned_or_404(Listing, account=request.account, pk=pk)
+        product, channel_name = listing.product, listing.channel.display_name
+        listing.delete()
+        messages.success(request, _("Removed from %(channel)s.") % {"channel": channel_name})
+        if is_htmx(request):
+            return section_response(request, "partials/listing_section.html",
+                                    listings_context(request, product), LISTINGS_SECTION)
+        return redirect("product_detail", pk=product.pk)
+
