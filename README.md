@@ -15,7 +15,7 @@ You need Python, Docker (for PostgreSQL) and Git. On Windows, run these in Git B
 python -m pip install --user uv       # once; then use `uv` (or `python -m uv` if uv is not on PATH)
 cp .env.example .env                  # local settings: DEBUG=true, the dev database URL
 docker compose up -d db               # PostgreSQL 17 on localhost:5432
-uv sync                               # installs Python 3.13 (.python-version) and the dependencies into .venv
+uv sync                               # installs Python 3.14 (.python-version) and the dependencies into .venv
 uv run python manage.py migrate
 uv run python manage.py load_fees     # the researched fee tables (idempotent)
 uv run python manage.py seed_demo     # the two demo sellers (idempotent; also runs load_fees)

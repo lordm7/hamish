@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv python install  # the version in .python-version (3.13)
+      - run: uv python install  # the version in .python-version (3.14)
       - run: uv sync --locked     # fail if uv.lock is out of date with pyproject.toml
       - run: uv run ruff check .
       - run: uv run python manage.py makemigrations --check --dry-run

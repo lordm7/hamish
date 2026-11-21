@@ -8,10 +8,10 @@ suppliers. The current goal is **Project 1: Profit & Pricing Core**, a polished,
 piece for AI & Automation roles, built over about 12 weeks. The user wants everything perfect: design, backend and frontend.
 
 ## Stack & Key Commands
-- Language / framework: Python 3.13 (`.python-version`), Django 5.2 LTS, HTMX, Tailwind (standalone CLI), PostgreSQL, Docker Compose
-- Install: `python -m pip install --user uv` (once), then `python -m uv sync` (uv provides Python 3.13); run uv as `python -m uv ...` if `uv` is not on PATH
+- Language / framework: Python 3.14 (`.python-version`; dev and CI both use it), Django 5.2 LTS, HTMX, Tailwind (standalone CLI), PostgreSQL, Docker Compose
+- Install: `python -m pip install --user uv` (once), then `python -m uv sync` (uv uses Python 3.14 from `.python-version`); run uv as `python -m uv ...` if `uv` is not on PATH
 - Run/dev: `docker compose up -d db`, `uv run python manage.py migrate`, `uv run python manage.py runserver`. Needs a `.env` with `DEBUG=true` (copy `.env.example`) or a real `SECRET_KEY`: with DEBUG off, `config/settings.py::require_secret_key` refuses a missing/placeholder key (tests get a test key from `config/settings_test.py`; CI sets one)
-- Local Python gotcha (this PC): Windows Application Control blocks the psycopg-binary DLL in a Python 3.13 venv, so locally run uv with `UV_PYTHON=3.14` (e.g. `UV_PYTHON=3.14 python -m uv run pytest`, or `setx UV_PYTHON 3.14` once); without it uv rebuilds `.venv` on 3.13 to match `.python-version`. CI uses 3.13
+- Python 3.14 is pinned because on this PC Windows Application Control blocks psycopg-binary's DLL in a 3.13 venv; keep dev and CI on the same version
 - Fees: `uv run python manage.py load_fees` loads `catalog/fees/*.json` (idempotent; sources in `catalog/fees/SOURCES.md`; re-run after editing the JSON)
 - Demo data: `uv run python manage.py seed_demo [--reset]` (runs load_fees first; demo-electronics@ / demo-home@hamish.local; password from env `DEMO_PASSWORD`, default `demo12345` only when DEBUG; DEBUG off needs `--force` + DEMO_PASSWORD; refuses if a demo email belongs to a non-"Demo:" account; `--reset` wipes only the two demo accounts; statuses come from the real engine, tested in `tests/catalog/test_seed_demo.py`)
 - Test: `uv run pytest -v` (needs the docker db up); lint: `uv run ruff check .`
