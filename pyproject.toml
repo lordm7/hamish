@@ -18,8 +18,8 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-# Tell pytest-django which settings module to use.
-DJANGO_SETTINGS_MODULE = "config.settings"
+# Tell pytest-django which settings module to use (test settings add a test-only app).
+DJANGO_SETTINGS_MODULE = "config.settings_test"
 python_files = ["test_*.py"]
 testpaths = ["tests"]
 pythonpath = ["."]
