@@ -20,7 +20,7 @@ seller's money depends on whether the seller is VAT-registered with ZATCA.
 
 * VAT-registered seller:
     - Part of the shelf price is VAT owed to ZATCA, not income:
-      output_vat = price - price / 1.15, and net_revenue = price - output_vat.
+      output_vat = price - price / 1.15, and net_revenue = q(price - output_vat).
     - VAT paid on purchases and on marketplace fees can be claimed back (input VAT),
       so fees cost only their ex-VAT amount (fee_vat_cost = 0).
     - If the seller's costs were entered VAT-inclusive, the recoverable VAT is taken
@@ -51,7 +51,7 @@ decided here: override -> "seller"; a matching band -> "table"; no bands at all 
 Any "unknown" source (or an incomplete rule) adds the warning "fees_incomplete" once.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -144,7 +144,7 @@ class Breakdown:
 def _pick_fulfilment(listing: ListingInputs, fees: FeeRule) -> tuple[Decimal, FulfilmentMethod]:
     """Work out the fulfilment fee and how we got it."""
     if listing.fulfilment_fee_override is not None:
-        return listing.fulfilment_fee_override, "manual"
+        return q(listing.fulfilment_fee_override), "manual"
     if not fees.bands:
         return ZERO, "none"
     if listing.weight_g is not None and listing.longest_cm is not None:
@@ -187,14 +187,14 @@ def breakdown(
         output_vat = q(price - price / ONE_PLUS_VAT)
     else:
         output_vat = ZERO
-    net_revenue = price - output_vat
+    net_revenue = q(price - output_vat)
 
     # --- Marketplace fees (ex-VAT; percentages apply to the VAT-inclusive price) ---
     if fees.referral_pct is None:
         referral_fee = ZERO  # unknown; flagged with a warning below
     else:
         referral_fee = max(q(price * fees.referral_pct), fees.min_referral_fee)
-    fixed_fee = fees.fixed_fee
+    fixed_fee = q(fees.fixed_fee)
     payment_fee = q(price * fees.payment_pct)
     fulfilment_fee, method = _pick_fulfilment(listing, fees)
     fee_total = referral_fee + fixed_fee + payment_fee + fulfilment_fee
@@ -212,7 +212,8 @@ def breakdown(
         landed_cost = q(cost_sum)
 
     # --- Ads and returns ---------------------------------------------------
-    ad_cost = listing.ad_cost_per_unit
+    ad_cost = q(listing.ad_cost_per_unit)
+    own_shipping = q(listing.own_shipping)
     returns_cost = q(listing.return_rate_pct / Decimal("100") * listing.cost_per_return)
 
     profit = (
@@ -223,7 +224,7 @@ def breakdown(
         - fulfilment_fee
         - fee_vat_cost
         - landed_cost
-        - listing.own_shipping
+        - own_shipping
         - ad_cost
         - returns_cost
     )
@@ -253,7 +254,7 @@ def breakdown(
         fulfilment_fee=fulfilment_fee,
         fee_vat_cost=fee_vat_cost,
         landed_cost=landed_cost,
-        own_shipping=listing.own_shipping,
+        own_shipping=own_shipping,
         ad_cost=ad_cost,
         returns_cost=returns_cost,
         profit=profit,
@@ -264,3 +265,60 @@ def breakdown(
         warnings=tuple(warnings),
         verified_on=fees.verified_on,
     )
+
+
+@dataclass(frozen=True)
+class Target:
+    """What the seller wants: a margin (% of net revenue) or a profit (SAR) per sale."""
+
+    kind: Literal["margin_pct", "profit_sar"]
+    value: Decimal
+
+
+# Search range for the price, in integer halalas: 0 to 100,000 SAR.
+_MAX_HALALAS = 10_000_000
+
+
+def target_price(
+    listing: ListingInputs,
+    costs: CostInputs,
+    fees: FeeRule,
+    vat_registered: bool,
+    target: Target,
+) -> Decimal | None:
+    """Smallest price (to the halala) whose breakdown meets the target, or None.
+
+    listing.price is ignored; every candidate price is tried through breakdown(), so
+    this solver can never disagree with the profit shown elsewhere.
+
+    Why bisection works: raising the price never lowers profit (fees that grow with
+    price take only a fraction of each extra riyal, and the minimum referral fee is a
+    floor, not a ceiling). So "meets the target" flips from False to True at most once
+    as the price rises, which is exactly what bisection needs. Rounding makes profit
+    step up in jumps rather than smoothly, but it still never goes down.
+    """
+    if target.kind not in ("margin_pct", "profit_sar"):
+        raise ValueError(f"unknown target kind: {target.kind!r}")
+    # A margin of 100% or more would need zero costs and fees: impossible.
+    if target.kind == "margin_pct" and target.value >= Decimal("100"):
+        return None
+
+    def meets(halalas: int) -> bool:
+        candidate = replace(listing, price=Decimal(halalas) / 100)
+        result = breakdown(candidate, costs, fees, vat_registered)
+        if target.kind == "margin_pct":
+            return result.margin_pct is not None and result.margin_pct >= target.value
+        return result.profit >= target.value
+
+    if not meets(_MAX_HALALAS):
+        return None  # even a 100,000 SAR price does not reach it
+
+    # Invariant: meets(high) is True. Find the smallest such value in [0, high].
+    low, high = 0, _MAX_HALALAS
+    while low < high:
+        mid = (low + high) // 2
+        if meets(mid):
+            high = mid  # mid works; the answer is mid or lower
+        else:
+            low = mid + 1  # mid fails; the answer is higher
+    return q(Decimal(high) / 100)

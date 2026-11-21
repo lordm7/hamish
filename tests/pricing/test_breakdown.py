@@ -190,3 +190,15 @@ def test_default_sources_derived():
                              "fulfilment": "table"}
     b2 = breakdown(L(override="1"), C(0, 0, 0, 0, 0), F(referral_pct=None), vat_registered=True)
     assert b2.fee_sources["referral"] == "unknown"
+
+
+def test_three_decimal_price_gives_halala_rounded_profit():
+    b = worked(True, price="99.004")
+    assert b.profit == b.profit.quantize(D("0.01"))
+    assert -b.profit.as_tuple().exponent == 2
+
+
+@pytest.mark.parametrize("rate", ["0", "100"])
+def test_return_rate_boundaries_accepted(rate):
+    b = worked(True, return_rate=rate, cost_per_return="25")
+    assert b.returns_cost == (D("25.00") if rate == "100" else D("0.00"))
