@@ -147,7 +147,9 @@ def calculate(data):
         customs=q(data["customs"] * rate),
         packaging=q(data["packaging"] * rate),
         other=ZERO,
-        vat_inclusive=False,  # costs count as typed
+        # Ticked: the amounts include 15% VAT, which a registered seller reclaims (the
+        # engine divides by 1.15). Not registered: costs count as typed either way.
+        vat_inclusive=data["costs_include_vat"],
     )
     inputs = ListingInputs(
         price=data["price"],
@@ -170,6 +172,7 @@ def calculate(data):
         return_rate_pct=data["return_rate_pct"],
         cost_per_return=data["cost_per_return"],
         unknown_hints=PUBLIC_UNKNOWN_HINTS,
+        hide_empty_extras=True,  # ads/returns rows only when the visitor entered some
     )
 
     target = None

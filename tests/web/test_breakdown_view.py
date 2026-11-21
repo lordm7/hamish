@@ -489,3 +489,27 @@ def test_target_negative_profit_is_refused(seller):
     html = response.content.decode()
     assert "Enter an amount like 99.50" in html
     assert 'aria-invalid="true"' in html
+
+
+DEFAULT_RATE_NOTE = ("We don't have a fee for this category on this fulfilment type, so the "
+                     "channel's default rate is used.")
+
+
+def test_category_default_note_on_card(seller):
+    """Fix round (Task 11): a category without its own row for this fulfilment method
+    falls back to the channel default, and the card says so (the status is unchanged)."""
+    client, account, _ = seller
+    make_schedule(referral_pct=Decimal("0.10"))
+    make_schedule(category_code="laptops", fulfilment_method="fba", referral_pct=Decimal("0.06"))
+    product = make_product(account, category_code="laptops")
+    make_cost(product, purchase="40")
+    listing = make_listing(product, price="99")  # self-ship: no "laptops" row for that
+    html = card(detail_html(client, product), listing)
+    assert DEFAULT_RATE_NOTE in html.replace("&#x27;", "'")
+
+
+def test_no_category_default_note_when_the_category_has_a_row(seller):
+    client, account, _ = seller
+    listing = worked_example(account, category_code="")
+    html = card(detail_html(client, listing.product), listing)
+    assert "default rate is used" not in html

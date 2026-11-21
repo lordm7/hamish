@@ -325,3 +325,39 @@ def test_self_ship_without_bands_is_not_charged_not_table(two_accounts):
     assert b.fulfilment_fee == D("0")
     assert b.fee_sources["fulfilment"] == "none"
     assert "fees_incomplete" not in b.warnings
+
+
+# --- Fix round (Task 11): a requested category that falls back to the channel default ---
+
+
+def test_category_falling_back_to_default_is_flagged():
+    """noon "laptops" only has fbn/fbp rows; self-ship (method "") finds only the
+    channel default. The rule says so, and the engine turns it into a warning."""
+    from pricing.engine import CostInputs, ListingInputs, breakdown
+
+    make_schedule(channel_code="noon", referral_pct=D("0.14"))
+    make_schedule(channel_code="noon", category_code="laptops", fulfilment_method="fbp",
+                  referral_pct=D("0.065"))
+    rule, schedule = resolve_fees(None, channel("noon"), "laptops", "", ON)
+    assert schedule.category_code == ""
+    assert rule.referral_pct == D("0.14")
+    assert rule.category_default_used is True
+    result = breakdown(ListingInputs(D("100"), None, None, None, D("0")),
+                       CostInputs(D("10"), D("0"), D("0"), D("0"), D("0"), False), rule, True)
+    assert "category_default_used" in result.warnings
+
+
+def test_category_with_its_own_row_is_not_flagged():
+    make_schedule(referral_pct=D("0.10"))
+    make_schedule(category_code="apparel", referral_pct=D("0.15"))
+    rule, _ = resolve_fees(None, channel(), "apparel", "", ON)
+    assert rule.category_default_used is False
+    rule, _ = resolve_fees(None, channel(), "apparel", "fba", ON)  # Amazon FBA unchanged
+    assert rule.referral_pct == D("0.15")
+    assert rule.category_default_used is False
+
+
+def test_no_category_requested_is_not_flagged():
+    make_schedule(referral_pct=D("0.10"))
+    rule, _ = resolve_fees(None, channel(), "", "", ON)
+    assert rule.category_default_used is False

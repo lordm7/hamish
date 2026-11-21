@@ -622,6 +622,23 @@
   /* Riyals need no exchange rate: hide the box while SAR is picked (and no error shows). */
   .calc-form:has(select[name="currency"] option[value="SAR"]:checked) .calc-fx:not(:has(.error)) { display: none; }
   .calc-result:focus { outline: none; }
+  /* Phones and tablets: the result sits under the long form, so a compact profit bar
+     stays at the bottom of the screen (hidden from lg up, where the result is beside
+     the form). The page gets room at the bottom so the bar never covers the footer. */
+  .calc-summary {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 20;
+    background: var(--color-surface);
+    border-block-start: 1px solid var(--color-line);
+    box-shadow: 0 -8px 24px -16px rgb(19 37 43 / 0.35);
+  }
+  .calc-summary .btn svg { width: 1em; height: 1em; }
+  @media (max-width: 63.99rem) {
+    body:has(.calc-summary) { padding-block-end: 5.5rem; }
+  }
+  #calc-result { scroll-margin-block-start: 1rem; }
   /* Before there is anything to calculate: a calm placeholder, never a made-up number. */
   .calc-empty {
     display: flex;

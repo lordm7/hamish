@@ -56,6 +56,8 @@ reports (actual_referral_fee, actual_payment_fee, actual_fulfilment_fee). When o
 it is used as-is for that component instead of the percentage/band calculation. (The
 fixed fee is already an amount, so an actual fixed fee simply goes in fixed_fee.)
 Any "unknown" source (or an incomplete rule) adds the warning "fees_incomplete" once.
+A rule built from the channel's default row for a requested category
+(FeeRule.category_default_used) adds the note "category_default_used".
 """
 
 from dataclasses import dataclass, replace
@@ -112,6 +114,11 @@ class FeeRule:
     actual_referral_fee: Decimal | None = None
     actual_payment_fee: Decimal | None = None
     actual_fulfilment_fee: Decimal | None = None
+    # True when a category was asked for but only the channel's default row (blank
+    # category) applies, e.g. a category the table lists only for another fulfilment
+    # method. The rate is real but may not be this category's: warns
+    # "category_default_used" (a note only; it does not make the fees "unknown").
+    category_default_used: bool = False
 
 
 @dataclass(frozen=True)
@@ -277,6 +284,8 @@ def breakdown(
         or any(s == "unknown" for s in sources.values())
     ):
         warnings.append("fees_incomplete")  # added once, however many reasons there are
+    if fees.category_default_used:
+        warnings.append("category_default_used")
 
     return Breakdown(
         price=price,

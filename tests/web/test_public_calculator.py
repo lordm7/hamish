@@ -375,7 +375,7 @@ def test_changing_channel_swaps_the_categories_and_still_calculates(client, fees
 
 def test_unchanged_channel_does_not_swap_the_form(client, fees):
     html = client.post(url(), worked_example(), **HX).content.decode()
-    assert "hx-swap-oob" not in html
+    assert 'id="calc-channel-fields"' not in html  # only the summary bar/status come along
 
 
 def test_category_from_another_channel_is_refused(client, fees):
@@ -421,3 +421,93 @@ def test_csrf_is_enforced(fees):
 def test_landing_links_to_the_calculator(client):
     html = client.get("/en/").content.decode()
     assert f'href="{reverse("calculator")}"' in html
+
+
+# --- Fix round 1 ------------------------------------------------------------------------
+
+DEFAULT_RATE_NOTE = ("We don't have a fee for this category on this fulfilment type, so the "
+                     "channel's default rate is used.")
+
+
+def unescape(html):
+    return html.replace("&#x27;", "'")
+
+
+def test_category_without_a_self_ship_row_uses_default_with_a_note(client, fees):
+    """noon "laptops" only has an fbp row: self-ship falls back to noon's default 12%,
+    and the result says so instead of passing it off as the category's fee."""
+    make_schedule(channel_code="noon", category_code="laptops", category_name_en="Laptops",
+                  fulfilment_method="fbp", referral_pct=Decimal("0.065"))
+    html = client.post(url(), worked_example(
+        channel="noon", category_channel="noon", category="laptops", fulfilment="self",
+    )).content.decode()
+    assert waterfall(html)["Referral fee"] == "\u221211.88"  # 12% of 99, not 6.5%
+    assert DEFAULT_RATE_NOTE in unescape(html)
+
+
+def test_category_with_its_own_row_has_no_default_note(client, fees):
+    html = client.post(url(), worked_example()).content.decode()
+    assert "default rate is used" not in html
+
+
+def test_vat_inclusive_costs_are_taken_out_for_a_registered_seller(client, fees):
+    """57.50 including 15% VAT is 50.00 for a registered seller: the worked example again."""
+    html = client.post(url(), worked_example(
+        purchase="57.50", inbound_shipping="", customs="", packaging="",
+        costs_include_vat="on",
+    )).content.decode()
+    assert waterfall(html)["Product cost (landed)"] == "\u221250.00"
+    assert "9.24" in html
+
+
+def test_vat_inclusive_box_is_unchecked_with_help(client, fees):
+    html = client.get(url()).content.decode()
+    box = re.search(r'<input[^>]*name="costs_include_vat"[^>]*>', html).group(0)
+    assert "checked" not in box
+    assert "we&#x27;ll take the VAT out" in html or "we'll take the VAT out" in html
+
+
+def test_mobile_summary_bar_on_the_page(client, fees):
+    html = client.get(url()).content.decode()
+    bar = html[html.index('id="calc-summary"'):]
+    assert 'href="#calc-result"' in bar
+    assert NEUTRAL in bar or "Fill in price and cost" in bar
+
+
+def test_live_response_updates_summary_bar_and_status_out_of_band(client, fees):
+    html = client.post(url(), worked_example(), **HX).content.decode()
+    bar = html[html.index('id="calc-summary"'):]
+    assert 'hx-swap-oob="true"' in bar[:200]
+    assert "9.24" in bar and "10.73" in bar and "Profitable" in bar
+    status = re.search(r'<[^>]*id="calc-status"[^>]*>(.*?)</', html, re.S)
+    assert 'hx-swap-oob="innerHTML"' in status.group(0)
+    assert "9.24" in status.group(1)
+    assert 'role="status"' not in html  # the persistent live region does the talking
+
+
+def test_page_has_a_persistent_live_status_outside_the_result(client, fees):
+    html = client.get(url()).content.decode()
+    status = re.search(r'<[^>]*id="calc-status"[^>]*>', html).group(0)
+    assert 'aria-live="polite"' in status
+    assert html.index('id="calc-status"') < html.index('id="calc-result"') or \
+        html.index('id="calc-status"') > html.index("</aside>")
+
+
+def test_unknown_fee_summary_says_at_most(client, fees):
+    html = client.post(url(), worked_example(fulfilment_fee=""), **HX).content.decode()
+    bar = html[html.index('id="calc-summary"'):]
+    assert "at most" in bar and "21.24" in bar and "Profitable" not in bar
+
+
+def test_empty_ads_and_returns_rows_are_hidden(client, fees):
+    rows = waterfall(client.post(url(), worked_example()).content.decode())
+    assert "Ads per unit sold" not in rows
+    assert "Returns allowance" not in rows
+    rows = waterfall(client.post(url(), worked_example(ad_cost_per_unit="5")).content.decode())
+    assert rows["Ads per unit sold"] == "\u22125.00"
+
+
+def test_unreadable_hint_only_in_the_live_result(client, fees):
+    hint = "to see which"
+    assert hint not in client.post(url(), worked_example(price="abc")).content.decode()
+    assert hint in client.post(url(), worked_example(price="abc"), **HX).content.decode()

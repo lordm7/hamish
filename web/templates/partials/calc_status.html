@@ -1,0 +1,6 @@
+{% load i18n money %}{% comment %}
+One short sentence for screen readers about the calculator's current result. The
+element (id="calc-status", aria-live="polite") stays on the page; the live htmx response
+only replaces its text (hx-swap-oob="innerHTML"), so the change is announced reliably.
+Context: result, oob.
+{% endcomment %}<p id="calc-status" class="sr-only" aria-live="polite"{% if oob %} hx-swap-oob="innerHTML"{% endif %}>{% if result %}{% if result.card.upper_bound %}{% translate "Profit per sale, at most:" %}{% else %}{% translate "Profit per sale:" %}{% endif %} {{ result.card.profit|money }} {% translate "SAR" %}{% else %}{% translate "Fill in price and cost to see your profit" %}{% endif %}</p>

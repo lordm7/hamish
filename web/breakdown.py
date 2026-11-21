@@ -49,6 +49,10 @@ WARNING_MESSAGES = {
         "No size band matches this product, so the fulfilment fee is unknown. Add its "
         "weight and longest side, or enter your fulfilment fee on the listing."
     ),
+    "category_default_used": _(
+        "We don't have a fee for this category on this fulfilment type, so the channel's "
+        "default rate is used."
+    ),
     "no_cost": _(
         "No product cost entered yet, so this profit leaves out what the product costs you."
     ),
@@ -102,8 +106,12 @@ def _fee_row(key, label, amount, source, unknown_hints=None):
 
 
 def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_cost,
-                   return_detail="", unknown_hints=None):
-    """The deduction rows between the sale price and the profit (see module docstring)."""
+                   return_detail="", unknown_hints=None, hide_empty_extras=False):
+    """The deduction rows between the sale price and the profit (see module docstring).
+
+    hide_empty_extras=True leaves out the ads and returns rows when they are 0 (the
+    public calculator, where they are optional extras); cards always show them.
+    """
     sources = result.fee_sources
     rows = []
 
@@ -133,9 +141,11 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
                          source="unknown", source_label=NO_COST_HINT, unknown=True))
     if result.own_shipping:
         rows.append(_row("shipping", _("Your shipping"), result.own_shipping, source="seller"))
-    rows.append(_row("ads", _("Ads per unit sold"), result.ad_cost, source="seller"))
-    rows.append(_row("returns", _("Returns allowance"), result.returns_cost, source="seller",
-                     detail=return_detail))
+    if result.ad_cost or not hide_empty_extras:
+        rows.append(_row("ads", _("Ads per unit sold"), result.ad_cost, source="seller"))
+    if result.returns_cost or not hide_empty_extras:
+        rows.append(_row("returns", _("Returns allowance"), result.returns_cost,
+                         source="seller", detail=return_detail))
     return rows
 
 
@@ -155,7 +165,7 @@ def card_context(listing, result: Breakdown, account, has_cost) -> dict:
 
 def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, has_cost,
                       thin_margin_pct, return_rate_pct=ZERO, cost_per_return=ZERO,
-                      unknown_hints=None) -> dict:
+                      unknown_hints=None, hide_empty_extras=False) -> dict:
     """Everything a profit breakdown shows: rows, status, "at most" rules, split bar.
 
     Needs no Listing or Account, only plain values, so the product page's cards
@@ -178,6 +188,7 @@ def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, h
         has_cost=has_cost,
         return_detail=return_detail,
         unknown_hints=unknown_hints,
+        hide_empty_extras=hide_empty_extras,
     )
     # Unknown fees or a missing cost can only lower the profit, so the figures shown
     # are an upper bound: the card says "at most" and tones them down.

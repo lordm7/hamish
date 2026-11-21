@@ -222,6 +222,12 @@ def resolve_fees(
         actual_referral_fee=actuals.get("referral"),
         actual_payment_fee=actuals.get("payment"),
         actual_fulfilment_fee=actuals.get("fulfilment"),
+        # A category was asked for, but the best row is the channel default (blank
+        # category): e.g. noon lists "laptops" only for FBN/FBP, so a self-ship listing
+        # gets noon's default rate. We keep that rate (it is the channel's own rule for
+        # "other" categories) but say so, instead of passing it off as the category's.
+        category_default_used=bool(category_code) and schedule is not None
+        and schedule.category_code == "",
     )
     return rule, schedule
 

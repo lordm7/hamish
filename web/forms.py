@@ -511,6 +511,11 @@ class PublicCalculatorForm(forms.Form):
                          required=False)
     packaging = MoneyField(label=_("Packaging"), max_digits=12, decimal_places=2,
                            required=False)
+    costs_include_vat = forms.BooleanField(
+        label=_("These costs include 15% VAT"), required=False,
+        help_text=_("VAT-registered? Tick this if your supplier's prices include VAT; we'll "
+                    "take the VAT out. Not registered? Enter what you pay."),
+    )
 
     # Where it sells.
     channel = forms.ModelChoiceField(label=_("Where do you sell it?"),

@@ -41,6 +41,7 @@ with the field errors or the result; that is also how the page works without JS.
         {% include "partials/field.html" with field=form.packaging %}
       </div>
       <p class="help mt-2">{% translate "All amounts per unit. Leave a box empty if it does not apply." %}</p>
+      <div class="mt-4">{% include "partials/field.html" with field=form.costs_include_vat %}</div>
     </fieldset>
 
     <fieldset>
@@ -81,6 +82,7 @@ with the field errors or the result; that is also how the page works without JS.
   </form>
 
   <div class="flex flex-col gap-5 lg:sticky lg:top-6">
+    {% include "partials/calc_status.html" %}
     <div id="calc-result">{% include "partials/calc_result.html" %}</div>
 
     <aside class="calc-cta" aria-labelledby="calc-cta-title">
@@ -90,4 +92,6 @@ with the field errors or the result; that is also how the page works without JS.
     </aside>
   </div>
 </section>
+
+{% include "partials/calc_summary.html" %}
 {% endblock content %}
