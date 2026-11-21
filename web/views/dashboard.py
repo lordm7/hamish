@@ -35,7 +35,8 @@ from catalog.services import (
     dashboard_summary,
     filter_and_sort,
 )
-from web.breakdown import STATUS_TEXT_CLASS
+from web.breakdown import tone_class
+from web.views.products import vary_on_htmx
 
 # The words of the status filter: the same words as partials/badge.html.
 STATUS_LABELS = {
@@ -72,11 +73,8 @@ class DashboardView(AccountRequiredMixin, View):
 
         rows = filter_and_sort(all_rows, channel, status, sort)
         for row in rows:
-            # Upper bounds ("at most") are muted, like on the cards; others get the
-            # status colour.
-            row.tone_class = (
-                "text-ink-soft" if row.upper_bound else STATUS_TEXT_CLASS.get(row.status, "")
-            )
+            # Same colour rule as the cards: "at most" figures muted, others by status.
+            row.tone_class = tone_class(row.status, row.upper_bound)
 
         base_url = reverse("dashboard")
 
@@ -103,7 +101,7 @@ class DashboardView(AccountRequiredMixin, View):
         # request, sent when the browser's cache misses, needs the full page.)
         htmx = getattr(request, "htmx", None)
         if htmx and not htmx.history_restore_request:
-            return render(request, "partials/dashboard_table.html", context)
+            return vary_on_htmx(render(request, "partials/dashboard_table.html", context))
 
         context.update({
             "has_products": bool(all_rows)
@@ -113,4 +111,4 @@ class DashboardView(AccountRequiredMixin, View):
             "channel_choices": channel_choices,
             "status_choices": [(key, STATUS_LABELS[key]) for key in STATUSES],
         })
-        return render(request, "dashboard.html", context)
+        return vary_on_htmx(render(request, "dashboard.html", context))

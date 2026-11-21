@@ -245,6 +245,10 @@ class Product(AccountOwned):
         Profit for a sale must use the cost that applied on that day, never a future one.
         If the costs were prefetched (prefetch_related("costs"), as the dashboard does for
         many products at once), they are searched in Python instead of with a new query.
+        WARNING: that prefetch must hold ALL of this product's costs. Never prefetch a
+        filtered subset into "costs" (Prefetch("costs", queryset=<filtered>) without
+        to_attr): this method would then silently pick from the subset. Use to_attr
+        for filtered lists, as ProductListView does with "costs_now".
         """
         prefetched = getattr(self, "_prefetched_objects_cache", {}).get("costs")
         if prefetched is not None:

@@ -49,7 +49,7 @@ from pricing.engine import (
     target_price,
 )
 from pricing.money import q
-from web.breakdown import profit_status
+from pricing.status import profit_status
 
 from .models import AccountFeeOverride, ActualFeeSummary, FeeSchedule, Listing, ProductCost
 
@@ -354,6 +354,9 @@ class DashboardRow:
     breakdown: Breakdown
     status: Status
     upper_bound: bool = False
+    # CSS class for the profit and margin text. Presentation, so the view fills it in
+    # with web.breakdown.tone_class() (the same rule as the cards).
+    tone_class: str = ""
 
     @property
     def product_name(self):
@@ -381,7 +384,7 @@ def all_dashboard_rows(account, on: date) -> list[DashboardRow]:
         rows.append(DashboardRow(
             listing=listing,
             breakdown=result,
-            # Same helper as the profit cards, so the two never disagree.
+            # Same function as the profit cards (pricing/status.py): they never disagree.
             status=profit_status(result, account.thin_margin_pct, has_cost),
             upper_bound="fees_incomplete" in result.warnings or not has_cost,
         ))
@@ -447,6 +450,7 @@ def dashboard_summary(rows) -> dict:
     ]
     average = q(sum(complete) / len(complete)) if complete else None
     return {
+        # Products that have at least one listing (the page says "across N products").
         "products": len({row.listing.product_id for row in rows}),
         "listings": len(rows),
         "loss": sum(1 for row in rows if row.status == "loss"),

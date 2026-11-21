@@ -34,6 +34,7 @@ from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.cache import patch_vary_headers
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import ListView
@@ -65,6 +66,16 @@ LISTINGS_SECTION = "listings-section"
 def is_htmx(request):
     """True for requests sent by htmx (django-htmx reads the HX-Request header)."""
     return bool(getattr(request, "htmx", False))
+
+
+def vary_on_htmx(response):
+    """Mark a GET response that differs for htmx (a partial) and for a normal request.
+
+    "Vary: HX-Request" tells the browser cache (and back/forward) that the same URL
+    has two answers, so it never shows a bare partial as if it were the full page.
+    """
+    patch_vary_headers(response, ("HX-Request",))
+    return response
 
 
 def section_response(request, template, context, section_id):
@@ -332,9 +343,9 @@ class CostCreateView(AccountRequiredMixin, View):
     def _form_response(self, request, product, form):
         context = {"product": product, "cost_form": form, "inline": is_htmx(request)}
         if is_htmx(request):
-            return render(request, "partials/cost_form.html", context)
+            return vary_on_htmx(render(request, "partials/cost_form.html", context))
         context.update(title=_("Add a cost"), partial="partials/cost_form.html")
-        return render(request, "products/subform.html", context)
+        return vary_on_htmx(render(request, "products/subform.html", context))
 
 
 # --- Listings ---------------------------------------------------------------------------
@@ -347,10 +358,10 @@ class ListingFormMixin:
         context = {"product": product, "listing_form": form, "listing": listing,
                    "inline": is_htmx(request)}
         if is_htmx(request):
-            return render(request, "partials/listing_form.html", context)
+            return vary_on_htmx(render(request, "partials/listing_form.html", context))
         title = _("Edit listing") if listing else _("Add a channel")
         context.update(title=title, partial="partials/listing_form.html")
-        return render(request, "products/subform.html", context)
+        return vary_on_htmx(render(request, "products/subform.html", context))
 
     def saved(self, request, product):
         if is_htmx(request):

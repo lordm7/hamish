@@ -39,7 +39,7 @@ thin_margin_pct, channel_choices, status_choices, plus everything the table part
       <div class="stat">
         <dt class="stat-label">{% translate "Listings" %}</dt>
         <dd class="stat-value"><span class="money">{{ summary.listings }}</span></dd>
-        <dd class="stat-note">{% blocktranslate count products=summary.products %}<bdi>{{ products }}</bdi> product{% plural %}<bdi>{{ products }}</bdi> products{% endblocktranslate %}</dd>
+        <dd class="stat-note">{% blocktranslate count products=summary.products %}across <bdi>{{ products }}</bdi> product{% plural %}across <bdi>{{ products }}</bdi> products{% endblocktranslate %}</dd>
       </div>
       <div class="stat">
         <dt class="stat-label">{% translate "Losing money" %}</dt>
@@ -56,7 +56,7 @@ thin_margin_pct, channel_choices, status_choices, plus everything the table part
         <dd class="stat-value">{% if summary.average_margin is not None %}<span class="money">{{ summary.average_margin|money }}%</span>{% else %}<span class="text-ink-faint">—</span>{% endif %}</dd>
         <dd class="stat-note">{% blocktranslate count n=summary.average_count %}of <bdi>{{ n }}</bdi> listing with complete data{% plural %}of <bdi>{{ n }}</bdi> listings with complete data{% endblocktranslate %}</dd>
         {% if summary.excluded %}
-          <dd class="stat-note">{% blocktranslate count n=summary.excluded %}<bdi>{{ n }}</bdi> left out: fees or cost unknown{% plural %}<bdi>{{ n }}</bdi> left out: fees or cost unknown{% endblocktranslate %}</dd>
+          <dd class="stat-note">{% blocktranslate count n=summary.excluded %}<bdi>{{ n }}</bdi> listing not counted: fees or cost unknown{% plural %}<bdi>{{ n }}</bdi> listings not counted: fees or cost unknown{% endblocktranslate %}</dd>
         {% endif %}
       </div>
     </dl>

@@ -29,6 +29,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from pricing.engine import Breakdown
+from pricing.status import profit_status
 from web.templatetags.money import money, plain_number
 
 ZERO = Decimal("0")
@@ -58,27 +59,18 @@ NO_COST_HINT = _("No cost entered yet: add it under Costs")
 NOT_CHARGED_HINT = _("Not charged: you ship it yourself")
 
 
-def profit_status(result: Breakdown, thin_margin_pct: Decimal, has_cost=True) -> str:
-    """The badge for a breakdown: loss, thin, nocost, unknown or ok (checked in that order).
-
-    A missing cost or unknown fees can only make the profit lower, so a loss or a thin
-    margin is still true; only an "ok" result becomes "nocost" (no product cost entered)
-    or "unknown" (some fees missing), because we cannot call it profitable.
-    """
-    if result.profit < 0:
-        return "loss"
-    if result.margin_pct is None or result.margin_pct < thin_margin_pct:
-        return "thin"
-    if not has_cost:
-        return "nocost"
-    if "fees_incomplete" in result.warnings:
-        return "unknown"
-    return "ok"
-
-
 # Text colour of the margin/ROI tiles per status. Literal class names, so Tailwind
 # finds them in this file (a class built in the template would need a safelist).
 STATUS_TEXT_CLASS = {"ok": "text-ok", "thin": "text-thin", "loss": "text-loss"}
+
+
+def tone_class(status, upper_bound):
+    """The text colour of a profit/margin figure (cards and dashboard rows).
+
+    An upper bound ("at most": unknown fees or no cost) is muted; otherwise the colour
+    of the status (none for nocost/unknown).
+    """
+    return "text-ink-soft" if upper_bound else STATUS_TEXT_CLASS.get(status, "")
 
 
 def _row(key, label, amount, source="", source_label="", unknown=False, detail=""):
@@ -197,7 +189,7 @@ def card_context(listing, result: Breakdown, account, has_cost) -> dict:
         # Upper bound: the template shows "at most" and the note, in muted colours.
         "upper_bound": upper_bound,
         "upper_note": upper_note if upper_bound else "",
-        "tone_class": "text-ink-soft" if upper_bound else STATUS_TEXT_CLASS.get(status, ""),
+        "tone_class": tone_class(status, upper_bound),
         "warnings": [WARNING_MESSAGES.get(code, code) for code in warnings],
         "verified_on": result.verified_on,
         "show_split": show_split,

@@ -88,6 +88,13 @@ def table_rows(html):
     return re.findall(r"<tr\b.*?</tr>", body, flags=re.S)
 
 
+def channel_options(html):
+    """The channel codes offered in the channel filter."""
+    start = html.index('name="channel"')
+    select = html[start:html.index("</select>", start)]
+    return set(re.findall(r'<option value="([a-z_]+)"', select))
+
+
 def text(html):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
 
@@ -154,6 +161,16 @@ def test_filter_by_channel_and_status(two_accounts, fees):
     assert skus(dashboard_rows(account, channel_code="salla", status="ok")) == []
 
 
+@pytest.mark.parametrize(("status", "expected"), [
+    ("loss", ["LOSS"]), ("thin", ["THIN"]), ("nocost", ["NOCOST"]),
+    ("unknown", ["UNKNOWN"]), ("ok", ["OK"]),
+])
+def test_filter_by_each_status(two_accounts, fees, status, expected):
+    account, _ = two_accounts
+    five_statuses(account)
+    assert skus(dashboard_rows(account, status=status)) == expected
+
+
 def test_summary_counts_and_average(two_accounts, fees):
     account, _ = two_accounts
     five_statuses(account)
@@ -191,14 +208,17 @@ def test_summary_of_no_rows():
 def test_dashboard_only_shows_own_account(seller, fees):
     client, account_a, account_b = seller
     add(account_a, "MINE", cost="20", name_en="My kettle")
-    add(account_b, "THEIRS", cost="20", name_en="Their secret lamp")
+    add(account_b, "THEIRS", cost="20", name_en="Their secret lamp", channel_code="noon")
     assert skus(dashboard_rows(account_a)) == ["MINE"]
     html = client.get(dashboard_url()).content.decode()
     assert "My kettle" in html
     assert "Their secret lamp" not in html
-    # Filtering by a channel only seller B uses changes nothing for A.
+    # B's channel (noon) is not one of A's filter options...
+    assert channel_options(html) == {"amazon_sa"}
+    # ...and asking for it anyway is ignored (A sees all of A's rows, none of B's).
     html = client.get(dashboard_url(query="channel=noon")).content.decode()
     assert "Their secret lamp" not in html
+    assert "My kettle" in html
 
 
 def test_empty_state(seller):
@@ -249,6 +269,11 @@ def test_page_shows_summary_tiles_and_rows(seller, fees):
     assert "Thin margin" in page
     assert "Average margin" in page
     assert "3 listings with complete data" in page
+    assert "2 listings not counted: fees or cost unknown" in page
+    # The products tile counts products that have a listing, and says so.
+    make_product(account, sku="UNLISTED")
+    page = text(client.get(dashboard_url()).content.decode())
+    assert "across 5 products" in page
     assert len(table_rows(html)) == 5
     assert "estimate-note" in html
 
@@ -325,9 +350,7 @@ def test_channel_filter_lists_only_channels_in_use(seller, fees):
     add(account, "A", cost="20")
     add(account, "N", cost="20", channel_code="noon")
     html = client.get(dashboard_url()).content.decode()
-    start = html.index('name="channel"')
-    select = html[start:html.index("</select>", start)]
-    assert set(re.findall(r'<option value="([a-z_]+)"', select)) == {"amazon_sa", "noon"}
+    assert channel_options(html) == {"amazon_sa", "noon"}
 
 
 def test_invalid_filter_values_are_ignored(seller, fees):
@@ -360,3 +383,16 @@ def test_query_count_is_bounded(seller, fees, django_assert_max_num_queries):
     with django_assert_max_num_queries(45):
         response = client.get(dashboard_url())
     assert len(table_rows(response.content.decode())) == 10
+
+
+def test_vary_on_hx_request(seller, fees):
+    """Full page and table share one URL, so caches must key on HX-Request."""
+    client, account, _ = seller
+    add(account, "OK", cost="20")
+    full = client.get(dashboard_url())
+    partial = client.get(dashboard_url(), **HX)
+    for response in (full, partial):
+        assert "HX-Request" in response["Vary"]
+    # The empty state too.
+    product_page = client.get(reverse("cost_create", args=[make_product(account).pk]), **HX)
+    assert "HX-Request" in product_page["Vary"]
