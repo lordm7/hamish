@@ -9,10 +9,10 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 
 ## Stack & Key Commands
 - Language / framework: Python 3.12+, Django 5, HTMX, Tailwind (standalone CLI), PostgreSQL, Docker Compose
-- Install: <TBD: set when scaffolded (uv not installed on this machine yet)>
-- Run/dev: <TBD>
-- Test: <TBD: pytest + pytest-django>
-- Build: <TBD: docker compose build>
+- Install: `python -m pip install --user uv` (once), then `python -m uv sync` (uv provides Python 3.13); run uv as `python -m uv ...` if `uv` is not on PATH
+- Run/dev: `docker compose up -d db`, `uv run python manage.py migrate`, `uv run python manage.py runserver`
+- Test: `uv run pytest -v` (needs the docker db up); lint: `uv run ruff check .`
+- Build: not set up yet (Dockerfile comes later); CI is `.github/workflows/ci.yml`
 
 ## Key Paths
 - Design spec (source of truth): `docs/superpowers/specs/2026-11-21-profit-core-design.md`

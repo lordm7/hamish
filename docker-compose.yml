@@ -1,0 +1,15 @@
+# Local dev database. Start with: docker compose up -d db
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: hamish
+      POSTGRES_PASSWORD: hamish
+      POSTGRES_DB: hamish
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

@@ -1,3 +1,18 @@
 .cc-sessions/
 CLAUDE-Archive.md
 .superpowers/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets / local config
+.env
+
+# Build output
+staticfiles/
+web/static/dist/
+bin/tailwindcss*
