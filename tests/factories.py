@@ -45,6 +45,7 @@ def make_schedule(channel_code="amazon_sa", category_code="", fulfilment_method=
 
     values = {
         "referral_pct": Decimal("0.15"),
+        "payment_pct": Decimal("0"),  # a known 0, not "unknown" (null)
         "source_url": "https://example.com/fees",
         "verified_on": date(2026, 11, 1),
         "complete": True,

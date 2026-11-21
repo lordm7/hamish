@@ -151,7 +151,7 @@ def resolve_fees(
         sources = {
             "referral": "table" if referral_pct is not None else "unknown",
             "fixed": "table",
-            "payment": "table",
+            "payment": "table" if payment_pct is not None else "unknown",
             "fulfilment": "table",
         }
     else:

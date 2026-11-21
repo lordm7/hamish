@@ -7,10 +7,10 @@
     "referral_pct": "0.0000",
     "min_referral_fee": "0.00",
     "fixed_fee": "0.00",
-    "payment_pct": "0.0000",
+    "payment_pct": null,
     "source_url": "https://help.salla.sa/en/article/store-plans-choose-the-right-plan-for-your-business-1/glmfvz0wf6rvd9wiczinecb1",
     "verified_on": "2026-11-21",
-    "notes": "Referral 0 is stated for the free Basic plan only: 'Start your ecommerce journey for free with unlimited products and sales and no commissions.' INCOMPLETE: payment_pct 0 is a placeholder, NOT a real rate. Salla's pages do not publish per-transaction gateway rates (mada, Visa, etc.); the plans page https://salla.com/en/plans shows Plus SAR 990/year and Pro SAR 2,990/year and no gateway fees. Enter the seller's own gateway rate as a fee override.",
+    "notes": "Referral 0 is stated for the free Basic plan only: 'Start your ecommerce journey for free with unlimited products and sales and no commissions.' INCOMPLETE: payment_pct is null (unknown). Salla's pages do not publish per-transaction gateway rates (mada, Visa, etc.); the plans page https://salla.com/en/plans shows Plus SAR 990/year and Pro SAR 2,990/year and no gateway fees. Enter the seller's own gateway rate as a fee override.",
     "complete": false
   }
 ]

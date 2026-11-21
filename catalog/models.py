@@ -77,10 +77,10 @@ class FeeSchedule(models.Model):
     referral_pct = _fraction(null=True, blank=True)  # null = we do not know it
     min_referral_fee = _money(default=ZERO)
     fixed_fee = _money(default=ZERO)
-    payment_pct = _fraction(default=ZERO)
+    payment_pct = _fraction(null=True, blank=True)  # null = we do not know it
     fulfilment_method = models.CharField(max_length=30, blank=True)  # "fba", "self"...; blank=any
     effective_from = models.DateField()
-    source_url = models.URLField(max_length=500)  # where the numbers come from (required)
+    source_url = models.URLField(max_length=500, blank=True)  # blank only: physical/other
     verified_on = models.DateField()  # when we last checked them
     notes = models.TextField(blank=True)
     complete = models.BooleanField(default=False)  # False = some values are still unknown

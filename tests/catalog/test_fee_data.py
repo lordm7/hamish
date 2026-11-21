@@ -51,8 +51,7 @@ def test_percentages_are_fractions():
     for code, entry in all_entries():
         for field in ("referral_pct", "payment_pct"):
             value = entry.get(field)
-            if value is None:
-                assert field == "referral_pct", f"{code}: only referral_pct may be null"
+            if value is None:  # null = unknown (allowed for both)
                 continue
             assert 0 <= Decimal(str(value)) < 1, f"{code} {field}={value}"
 
@@ -93,3 +92,54 @@ def test_load_fees_replaces_bands_and_updates_values(tmp_path):
     schedule = FeeSchedule.objects.get(channel=Channel.objects.get(code="amazon_sa"))
     assert schedule.referral_pct == Decimal("0.12")
     assert [(b.max_weight_g, b.fee) for b in schedule.bands.all()] == [(1000, Decimal("9"))]
+
+
+# --- unknown payment fees must never be shown as a verified table value -----------------
+
+
+def test_unknown_payment_pct_is_allowed_in_data_and_used_for_own_stores():
+    nulls = {code for code, e in all_entries() if e.get("payment_pct") is None}
+    assert {"salla", "zid", "shopify"} <= nulls
+    assert not nulls & {"amazon_sa", "noon", "physical", "other"}
+
+
+def test_exception_rows_on_noon_are_incomplete():
+    noon_entries = [e for code, e in all_entries() if code == "noon"]
+    flagged = [e for e in noon_entries if "some exceptions apply" in e["notes"].lower()]
+    assert len(flagged) >= 10
+    assert all(not e["complete"] for e in flagged)
+
+
+@pytest.mark.django_db
+def test_null_payment_pct_resolves_as_unknown_with_fees_incomplete(two_accounts):
+    from catalog.services import listing_breakdown
+    from tests.factories import make_listing, make_product, make_schedule
+
+    make_schedule("shopify", referral_pct=Decimal("0"), payment_pct=None, complete=True)
+    account, _ = two_accounts
+    product = make_product(account)
+    b = listing_breakdown(make_listing(product, channel_code="shopify"), on=date(2026, 11, 21))
+    assert b.fee_sources["payment"] == "unknown"
+    assert "fees_incomplete" in b.warnings
+    assert b.payment_fee == Decimal("0.00")
+
+
+@pytest.mark.django_db
+def test_loaded_salla_data_resolves_payment_as_unknown_and_seller_override_wins(two_accounts):
+    from catalog.models import AccountFeeOverride
+    from catalog.services import resolve_fees
+    from pricing.engine import _fee_sources
+
+    call_command("load_fees")
+    salla = Channel.objects.get(code="salla")
+    on = date(2026, 11, 21)
+    rule, _ = resolve_fees(None, salla, "", "", on)
+    assert rule.payment_pct is None
+    assert rule.sources["payment"] == "unknown"
+    assert _fee_sources(rule, "none")["payment"] == "unknown"
+
+    account, _ = two_accounts
+    AccountFeeOverride.objects.create(account=account, channel=salla, payment_pct=Decimal("0.02"))
+    rule, _ = resolve_fees(account, salla, "", "", on)
+    assert rule.payment_pct == Decimal("0.02")
+    assert rule.sources["payment"] == "seller"

@@ -45,7 +45,7 @@ much to trust it:
     "unknown" - we do not know it; the number shown may be too optimistic
 Priority when choosing: actual, then seller, then table, then unknown.
 If a FeeRule does not say (sources=None), we infer: referral is "table" if we have a
-referral percentage, else "unknown"; fixed and payment are "table". Fulfilment is always
+referral/payment percentage, else "unknown"; fixed is "table". Fulfilment is always
 decided here: an actual amount -> "actual"; else override -> "seller"; a matching band ->
 "table"; no bands at all -> "table" (nothing to charge); bands exist but none matched -> "unknown".
 
@@ -99,7 +99,7 @@ class FeeRule:
     referral_pct: Decimal | None  # a fraction, e.g. 0.15 for 15%; None = unknown
     min_referral_fee: Decimal
     fixed_fee: Decimal
-    payment_pct: Decimal  # a fraction, e.g. 0.02
+    payment_pct: Decimal | None  # a fraction, e.g. 0.02; None = unknown
     bands: tuple[FulfilmentBand, ...]
     verified_on: date | None
     complete: bool  # False means some values are unknown
@@ -171,10 +171,11 @@ def _fee_sources(fees: FeeRule, method: FulfilmentMethod) -> dict[str, FeeSource
     """Decide the source of each of the four fee components (see module docstring)."""
     given = fees.sources or {}
     default_referral: FeeSource = "table" if fees.referral_pct is not None else "unknown"
+    default_payment: FeeSource = "table" if fees.payment_pct is not None else "unknown"
     sources: dict[str, FeeSource] = {
         "referral": given.get("referral", default_referral),
         "fixed": given.get("fixed", "table"),
-        "payment": given.get("payment", "table"),
+        "payment": given.get("payment", default_payment),
     }
     if method == "actual":
         sources["fulfilment"] = "actual"
@@ -213,6 +214,8 @@ def breakdown(
     fixed_fee = q(fees.fixed_fee)
     if fees.actual_payment_fee is not None:
         payment_fee = q(fees.actual_payment_fee)
+    elif fees.payment_pct is None:
+        payment_fee = ZERO  # unknown; flagged with a warning below
     else:
         payment_fee = q(price * fees.payment_pct)
     fulfilment_fee, method = _pick_fulfilment(listing, fees)
@@ -259,6 +262,7 @@ def breakdown(
     if (
         not fees.complete
         or (fees.referral_pct is None and fees.actual_referral_fee is None)
+        or (fees.payment_pct is None and fees.actual_payment_fee is None)
         or any(s == "unknown" for s in sources.values())
     ):
         warnings.append("fees_incomplete")  # added once, however many reasons there are

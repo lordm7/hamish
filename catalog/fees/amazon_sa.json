@@ -10,7 +10,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'All Other Categories: 10%', minimum referral fee 1 SAR. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. The page states no referral effective date, so effective_from is the date we first saw it. Not included: FBA fulfilment fees (price-tiered, see SOURCES.md), subscription, storage.",
+    "notes": "Page row 'All Other Categories: 10%', minimum referral fee 1 SAR. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). Note: the Easy Ship section of the page says 5% VAT, which conflicts with the 15% Saudi rate; it is likely copy carried over from the UAE page, the fee overview says fees exclude VAT, and it affects no loaded number. The page states no referral effective date, so effective_from is the date we first saw it. Not included: FBA fulfilment fees (price-tiered, see SOURCES.md), subscription, storage.",
     "complete": true
   },
   {
@@ -24,7 +24,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Apparel: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Apparel: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -38,7 +38,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Automotive: 12%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Automotive: 12%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -52,7 +52,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Books: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Books: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -66,7 +66,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Camera: 8%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Camera: 8%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -80,7 +80,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Consumer Electronics: 5.5%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Consumer Electronics: 5.5%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -94,7 +94,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Gift Cards: 10%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Gift Cards: 10%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -108,7 +108,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Headphones & Portable Audio: 10%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees.  Seen on the English page (sell.amazon.sa/en/pricing) only.",
+    "notes": "Page row 'Headphones & Portable Audio: 10%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown).  Seen on the English page (sell.amazon.sa/en/pricing) only.",
     "complete": true
   },
   {
@@ -122,7 +122,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Home: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Home: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -136,7 +136,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Home Entertainment: 6.5%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Home Entertainment: 6.5%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -150,7 +150,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Kitchen: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Kitchen: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -164,7 +164,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Luggage: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Luggage: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -178,7 +178,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Major Appliances: 6%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Major Appliances: 6%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -192,7 +192,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Mobiles and Tablets: 5.5%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Mobiles and Tablets: 5.5%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -206,7 +206,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Music: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Music: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -220,7 +220,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Music Instruments: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Music Instruments: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -234,7 +234,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Office Products: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Office Products: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -248,7 +248,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Outdoors: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Outdoors: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -262,7 +262,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'PC Store: 6%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'PC Store: 6%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -276,7 +276,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Perfumes: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Perfumes: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -290,7 +290,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Pet Products: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Pet Products: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -304,7 +304,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Shoes: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Shoes: 15%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -318,7 +318,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Small Appliances: 12%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Small Appliances: 12%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -332,7 +332,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Sports: 13%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Sports: 13%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -346,7 +346,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Stamps & Collectibles: 10%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Stamps & Collectibles: 10%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -360,7 +360,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Tools & Home Improvement: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Tools & Home Improvement: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -374,7 +374,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Toys: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Toys: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -388,7 +388,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Video & DVD: 13%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Video & DVD: 13%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -402,7 +402,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Video Game Consoles: 6%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Video Game Consoles: 6%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -416,7 +416,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Page row 'Video Games: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Page row 'Video Games: 14%', minimum referral fee 1 SAR; seen on both the Arabic and English pages. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": true
   },
   {
@@ -430,7 +430,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8% if total sales price is 50 SAR or less; 15% if above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8% if total sales price is 50 SAR or less; 15% if above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -444,7 +444,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8.5% up to 50 SAR; 11% above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8.5% up to 50 SAR; 11% above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -458,7 +458,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 15% on the part of the price up to 250 SAR; 8% on the part above 250 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 15% on the part of the price up to 250 SAR; 8% on the part above 250 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -472,7 +472,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 15% up to 750 SAR; 10% above 750 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 15% up to 750 SAR; 10% above 750 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -486,7 +486,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 3% up to 25 SAR; 9% above 25 SAR (minimum referral fee 0 SAR). Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 3% up to 25 SAR; 9% above 25 SAR (minimum referral fee 0 SAR). Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -500,7 +500,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8.5% up to 50 SAR; 11% above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8.5% up to 50 SAR; 11% above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -514,7 +514,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 16% on the part up to 1,000 SAR; 5% above 1,000 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 16% on the part up to 1,000 SAR; 5% above 1,000 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -528,7 +528,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8% up to 50 SAR; 13% above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 8% up to 50 SAR; 13% above 50 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -542,7 +542,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 15% on the part up to 5,000 SAR; 5% above 5,000 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "Referral is price-tiered, which a one-rate schedule cannot hold: 15% on the part up to 5,000 SAR; 5% above 5,000 SAR. Left null on purpose (not averaged). Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   },
   {
@@ -556,7 +556,7 @@
     "payment_pct": "0.0000",
     "source_url": "https://sell.amazon.sa/pricing",
     "verified_on": "2026-11-21",
-    "notes": "The Arabic and English pages disagree on the first tier: Arabic shows 13% up to 250 SAR, English shows 15% up to 250 SAR; both show 8% above 250 SAR. Price-tiered and contradictory, so left null until re-checked in Seller Central. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). The Easy Ship section of the same page says 5% VAT, which conflicts with the 15% Saudi rate; our engine does not add VAT on fees. ",
+    "notes": "The Arabic and English pages disagree on the first tier: Arabic shows 13% up to 250 SAR, English shows 15% up to 250 SAR; both show 8% above 250 SAR. Price-tiered and contradictory, so left null until re-checked in Seller Central. Page: 'All listed fees are displayed excluding applicable VAT' (fees are ex-VAT, stored as shown). ",
     "complete": false
   }
 ]
