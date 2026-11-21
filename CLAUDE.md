@@ -50,6 +50,9 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - 2026-11-21 (design v2, APPROVED by the user; build method: subagent-driven): read-only Salla connection in P1 (SP-API needs a company + real seller account → Project 2);
   ads/returns per unit in the engine; fee source actual → seller → table → unknown; invariants: isolation, no pooling, official sources only;
   never persist end-customer PII from orders. Research + sources: `docs/research/2026-11-21-integrations-and-compliance.md`.
+- 2026-11-21: Plan 1 merged into `main` (e5e20f9, 533 tests); feature branches merge locally into `main`. No git remote yet: add a GitHub remote before any push.
+- 2026-11-21: Python pinned to 3.14 for dev AND CI (not 3.13): Windows Application Control on this PC blocks psycopg-binary's DLL under 3.13.
+- 2026-11-21: Parked to Plan 2: FBA/FBN fulfilment bands (25 SAR price split), noon FBP as its own choice, "fees verified on" note for physical/"other" cards with no table fee, Arabic translations + default language "ar".
 
 ## Pending
 - [x] Write the Project 1 implementation plan (superpowers:writing-plans)
@@ -57,4 +60,5 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - [x] Plan 1 final review (whole branch feat/plan1; fix wave 120bc1f + 42a5591)
 - [x] Browser end-to-end walk (sign up → product → listings → breakdown → target → dashboard → settings → calculator → Arabic/RTL)
 - [ ] Plan 2 deploy checklist (also in README "Known limitations / before production"): `SECURE_PROXY_SSL_HEADER` (behind the host's proxy); `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`; HSTS (`SECURE_HSTS_SECONDS`) and `SECURE_SSL_REDIRECT` when not DEBUG; `CSRF_TRUSTED_ORIGINS` for the real domain; a real email backend (email verification is mandatory when DEBUG is off); 404 and 500 templates; static file serving (WhiteNoise); rate limiting on the public calculator; a non-default admin path (not `/admin/`); `manage.py check --deploy` in CI; squash the migrations before the first deploy; load the fee tables once per test session (faster tests); editing and deleting a saved cost
-- [ ] Plan 2 (Arabic translations, Salla connection, ...)
+- [ ] Plan 2 (Arabic translations, Salla connection, PDPL, deploy + checklist above, parked items in Decisions)
+- [ ] USER: register as a Salla Partner + ID verification (blocks the Salla connection)
