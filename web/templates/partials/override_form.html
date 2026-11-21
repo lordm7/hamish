@@ -1,0 +1,27 @@
+{% load i18n %}{% comment %}
+Add the seller's own fee rates for a channel (and optionally one category).
+Context: override_form (FeeOverrideForm), inline (True on the settings page).
+Inline, it posts with HTMX: errors come back as this same partial and replace the form
+(hx-target="this"); success replaces the whole #fee-overrides section (HX-Retarget from
+the server). Picking a channel swaps only #override-category (see web/views/settings.py).
+Percentages are typed as percents (2.5 for 2.5%).
+{% endcomment %}{% url 'override_create' as action %}
+<form id="override-form" class="flex flex-col gap-5" method="post" action="{{ action }}"{% if inline %} hx-post="{{ action }}" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate>
+  {% csrf_token %}
+  {% for error in override_form.non_field_errors %}
+    <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>
+  {% endfor %}
+  <div class="grid gap-5 sm:grid-cols-2">
+    {% include "partials/field.html" with field=override_form.channel %}
+    <div id="override-category">{% include "partials/field.html" with field=override_form.category_code %}</div>
+  </div>
+  <p class="help -mb-1">{% translate "Fill in only the fees you know. Empty boxes keep the fee table's rate." %}</p>
+  <div class="grid gap-5 sm:grid-cols-3">
+    {% include "partials/field.html" with field=override_form.referral_pct %}
+    {% include "partials/field.html" with field=override_form.payment_pct %}
+    {% include "partials/field.html" with field=override_form.fixed_fee %}
+  </div>
+  <div>
+    <button class="btn btn-primary" type="submit">{% translate "Save rates" %}</button>
+  </div>
+</form>

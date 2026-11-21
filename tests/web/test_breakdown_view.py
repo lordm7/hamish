@@ -119,7 +119,7 @@ def test_fees_missing_warning_rendered(seller):
     assert "Fees unknown" in html
     assert "Some fees are unknown, so the real profit is probably lower." in html
     # Unknown fee rows say so, never a silent 0.00.
-    assert "Unknown: enter it in Settings or on the listing" in html
+    assert "Unknown: add your rate in Settings" in html
     assert "not counted" in html
 
 

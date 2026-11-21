@@ -1,11 +1,11 @@
-"""URLs for the seller's products, costs and listings (mounted inside i18n_patterns).
+"""URLs for the seller's products, costs, listings and settings (inside i18n_patterns).
 
 Every view here requires a logged-in seller and only ever loads that seller's rows.
 """
 
 from django.urls import path
 
-from web.views import calculators, products
+from web.views import calculators, products, settings
 
 urlpatterns = [
     path("products/", products.ProductListView.as_view(), name="product_list"),
@@ -24,4 +24,10 @@ urlpatterns = [
          name="listing_delete"),
     # The target-price calculator on each listing's profit card (POST only).
     path("listings/<int:pk>/target/", calculators.target_for_listing, name="listing_target"),
+    # Account settings and the seller's own fee rates (overrides).
+    path("settings/", settings.SettingsView.as_view(), name="settings"),
+    path("settings/overrides/new/", settings.OverrideCreateView.as_view(),
+         name="override_create"),
+    path("settings/overrides/<int:pk>/delete/", settings.OverrideDeleteView.as_view(),
+         name="override_delete"),
 ]

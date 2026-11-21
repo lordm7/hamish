@@ -1,4 +1,4 @@
-"""Forms for products, their costs and their channel listings.
+"""Forms for products, costs, listings, the calculators and the account settings.
 
 Security rules every form here follows:
   * The account and the product are NEVER form fields. The view builds the instance with
@@ -18,9 +18,12 @@ from decimal import Decimal
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
+from accounts.models import Account
 from catalog.models import (
+    AccountFeeOverride,
     Channel,
     FeeSchedule,
     Listing,
@@ -113,7 +116,7 @@ class ChannelChoiceField(forms.ModelChoiceField):
             raise
 
 
-def category_choices(channel_code=None, keep=""):
+def category_choices(channel_code=None, keep="", default_label=None):
     """Categories from our verified fee tables, as <optgroup>s per channel.
 
     FeeSchedule is global data (no seller rows), so no account scoping is needed.
@@ -127,7 +130,7 @@ def category_choices(channel_code=None, keep=""):
     for schedule in schedules.order_by("channel_id", "category_name_en", "category_code"):
         options = groups.setdefault(schedule.channel.display_name, {})
         options.setdefault(schedule.category_code, category_label(schedule))
-    choices = [("", _("Channel default category"))]
+    choices = [("", default_label or _("Channel default category"))]
     choices += [(name, list(options.items())) for name, options in groups.items()]
     known = {code for options in groups.values() for code in options}
     if keep and keep not in known:
@@ -425,6 +428,15 @@ TARGET_KIND_CHOICES = [
 
 MARGIN_INVALID = _("Enter a margin like 20")
 
+# What VAT registration changes. Shared by the public calculator and the account
+# settings, so both explain it in the same words.
+VAT_REGISTERED_LABEL = _("I am VAT-registered with ZATCA")
+VAT_REGISTERED_HELP = _(
+    "Registration is required above SAR 375,000 of sales a year, so many new sellers are "
+    "not registered. Registered: 15% of your price goes to ZATCA, but you reclaim the VAT "
+    "on fees. Not registered: you keep the whole price, but the VAT on fees is a cost."
+)
+
 
 class TargetForm(forms.Form):
     """"What price do I need?": a target margin (%) or a profit per sale (SAR).
@@ -469,11 +481,12 @@ def public_channels():
     return Channel.objects.exclude(code="other").order_by("id")
 
 
-def channel_category_choices(channel_code):
+def channel_category_choices(channel_code, default_label=None):
     """The categories of ONE channel's fee tables, sorted by name in the page's language.
 
     The first choice ("") is the channel's default row, which covers every category the
-    table does not list by name. FeeSchedule is global data: no account scoping needed.
+    table does not list by name (`default_label` renames it, e.g. "All categories" for a
+    fee override). FeeSchedule is global data: no account scoping needed.
     """
     schedules = (FeeSchedule.objects.filter(channel__code=channel_code)
                  .exclude(category_code="").order_by("category_code"))
@@ -481,7 +494,7 @@ def channel_category_choices(channel_code):
     for schedule in schedules:
         options.setdefault(schedule.category_code, category_label(schedule))
     named = sorted(options.items(), key=lambda option: str(option[1]).casefold())
-    return [("", _("Any other category (channel default)")), *named]
+    return [("", default_label or _("Any other category (channel default)")), *named]
 
 
 class PublicCalculatorForm(forms.Form):
@@ -541,11 +554,7 @@ class PublicCalculatorForm(forms.Form):
                        decimal_places=2,
                        help_text=_("What the customer pays, with 15% VAT included."))
     vat_registered = forms.BooleanField(
-        label=_("I am VAT-registered with ZATCA"), required=False,
-        help_text=_("Registration is required above SAR 375,000 of sales a year, so many "
-                    "new sellers are not registered. Registered: 15% of your price goes to "
-                    "ZATCA, but you reclaim the VAT on fees. Not registered: you keep the "
-                    "whole price, but the VAT on fees is a cost."),
+        label=VAT_REGISTERED_LABEL, required=False, help_text=VAT_REGISTERED_HELP,
     )
 
     # More costs (optional, collapsed on the page).
@@ -649,3 +658,198 @@ class PublicCalculatorForm(forms.Form):
         if not method:
             cleaned["fulfilment_fee"] = None
         return cleaned
+
+
+# --- Account settings -------------------------------------------------------------------
+
+# The margins are percentages with 2 decimals (Account: max_digits=5). 100% and more is
+# not a margin a seller can reach on a sale (fees and VAT come first), so the top is 99.99.
+MAX_MARGIN = Decimal("99.99")
+MARGIN_RANGE = _("Enter a margin from 0 to 99.99")
+
+
+def plain_decimal(value):
+    """A Decimal without trailing zeros (25.00 -> 25, 2.5000 -> 2.5), for form inputs.
+
+    normalize() alone would turn 20 into "2E+1"; the "f" format writes it out again.
+    """
+    if value is None:
+        return None
+    return Decimal(f"{Decimal(value).normalize():f}")
+
+
+class AccountSettingsForm(forms.ModelForm):
+    """The seller's account settings: name, VAT registration and the two margin lines.
+
+    The view always passes `instance=request.account`, so a POST can only ever change the
+    seller's own account (the id is never read from the form).
+    """
+
+    class Meta:
+        model = Account
+        fields = ["name", "vat_registered", "target_margin_pct", "thin_margin_pct"]
+        labels = {
+            "name": _("Business name"),
+            "vat_registered": VAT_REGISTERED_LABEL,
+            "target_margin_pct": _("Target margin (%)"),
+            "thin_margin_pct": _("Thin-margin line (%)"),
+        }
+        help_texts = {
+            "vat_registered": format_lazy(
+                "{} {}", VAT_REGISTERED_HELP,
+                _("Changing it updates every profit figure in Hamish."),
+            ),
+            "target_margin_pct": _("The margin you aim for. The “what price do I need?” "
+                                   "calculator on each product starts here."),
+            "thin_margin_pct": _("Profitable sales below this margin are marked "
+                                 "“Thin margin”."),
+        }
+        field_classes = {"target_margin_pct": MoneyField, "thin_margin_pct": MoneyField}
+
+    MARGINS = ("target_margin_pct", "thin_margin_pct")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in self.MARGINS:
+            field = self.fields[name]
+            field.error_messages["invalid"] = MARGIN_INVALID
+            # Too many digits (e.g. 1000) gets the same plain message as 100.
+            for code in ("max_digits", "max_whole_digits", "max_decimal_places"):
+                field.error_messages[code] = MARGIN_RANGE
+            if not self.is_bound:
+                self.initial[name] = plain_decimal(self.initial.get(name))  # "20", not "20.00"
+
+    def clean(self):
+        cleaned = super().clean()
+        for name in self.MARGINS:
+            value = cleaned.get(name)
+            if value is not None and not ZERO <= value <= MAX_MARGIN:
+                self.add_error(name, MARGIN_RANGE)
+        target, thin = cleaned.get("target_margin_pct"), cleaned.get("thin_margin_pct")
+        if target is not None and thin is not None and thin > target \
+                and "thin_margin_pct" not in self.errors:
+            self.add_error("thin_margin_pct",
+                           _("The thin-margin line cannot be above your target margin."))
+        return cleaned
+
+
+# --- Fee overrides ----------------------------------------------------------------------
+
+DUPLICATE_OVERRIDE = _("You already have your own rates for this channel and category.")
+PERCENT_INVALID = _("Enter a percentage like 2.5")
+PERCENT_RANGE = _("Enter a percentage from 0 to 99.99")
+
+
+class PercentField(MoneyField):
+    """A percentage as the seller types it (2.5 means 2.5%), with Arabic digits allowed.
+
+    0 to 99.99, at most 2 decimals: the database keeps fractions with 4 decimals
+    (0.0250), so 2 decimals of a percent is exactly what fits. Optional (blank = use the
+    fee table). Negative numbers are refused by MoneyField already.
+    """
+
+    default_error_messages = {
+        "invalid": PERCENT_INVALID,
+        "max_digits": PERCENT_RANGE,
+        "max_whole_digits": PERCENT_RANGE,
+        "max_decimal_places": PERCENT_RANGE,
+    }
+
+    def __init__(self, **kwargs):
+        super().__init__(max_digits=4, decimal_places=2, required=False, **kwargs)
+
+
+class FeeOverrideForm(forms.ModelForm):
+    """The seller's own fee rates for a channel (and optionally one category).
+
+    Percentages convert both ways here: the seller types 2.5 (percent), the database
+    stores 0.025 (a fraction, like the fee tables and the engine), and an existing row
+    shows 2.5 again. Needs `account` (from the view) for the duplicate check; the view
+    also sets the instance's account, so it is never taken from POST.
+
+    The category list depends on the channel: only the categories in that channel's fee
+    tables, plus "All categories" (blank = the whole channel). Without a channel yet (a
+    page without JavaScript), every channel's categories are listed in groups; the
+    posted channel then decides which of them is valid.
+    """
+
+    channel = forms.ModelChoiceField(label=_("Channel"), queryset=Channel.objects.none())
+    category_code = forms.ChoiceField(
+        label=_("Category"), required=False,
+        help_text=_("Rates for one category beat your rates for “All categories”."),
+    )
+    referral_pct = PercentField(label=_("Referral fee (%)"))
+    payment_pct = PercentField(label=_("Payment fee (%)"),
+                               help_text=_("For example your payment gateway's rate."))
+    fixed_fee = MoneyField(label=_("Fixed fee per order (SAR)"), max_digits=10,
+                           decimal_places=2, required=False)
+
+    class Meta:
+        model = AccountFeeOverride
+        fields = ["channel", "category_code", "referral_pct", "payment_pct", "fixed_fee"]
+
+    PERCENTS = ("referral_pct", "payment_pct")
+    FEES = ("referral_pct", "payment_pct", "fixed_fee")
+
+    def __init__(self, *args, account, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.account = account
+        channel_field = self.fields["channel"]
+        channel_field.queryset = Channel.objects.order_by("id")  # global data, not owned
+        channel_field.label_from_instance = lambda channel: channel.display_name
+        channel_field.empty_label = _("Choose a channel")
+
+        chosen = self._chosen_channel()
+        all_label = _("All categories")
+        if chosen is not None:
+            choices = channel_category_choices(chosen.code, default_label=all_label)
+        else:
+            choices = category_choices(default_label=all_label)
+        self.fields["category_code"].choices = choices
+
+        if self.instance.pk and not self.is_bound:
+            # Stored fractions back to the percents the seller typed (0.025 -> 2.5).
+            for name in self.PERCENTS:
+                value = getattr(self.instance, name)
+                self.initial[name] = plain_decimal(value * 100) if value is not None else None
+        _style_widgets(self)
+
+    def _chosen_channel(self):
+        """The channel the category list is for: posted, else initial, else the instance's."""
+        if self.is_bound:
+            value = self.data.get(self.add_prefix("channel"))
+        else:
+            value = self.initial.get("channel") or self.instance.channel_id
+        if isinstance(value, Channel):
+            return value
+        if not str(value or "").isdigit():
+            return None
+        return Channel.objects.filter(pk=value).first()
+
+    def clean(self):
+        cleaned = super().clean()
+        for name in self.PERCENTS:
+            value = cleaned.get(name)
+            if value is not None:
+                cleaned[name] = value / 100  # 2.5 (%) -> 0.025 (fraction)
+        fee_errors = any(name in self.errors for name in self.FEES)
+        if not fee_errors and all(cleaned.get(name) is None for name in self.FEES):
+            raise ValidationError(_("Enter at least one fee"), code="no_fee")
+        if (cleaned.get("channel") is not None and "category_code" not in self.errors
+                and self.is_duplicate(cleaned)):
+            self.add_error("category_code", DUPLICATE_OVERRIDE)
+        return cleaned
+
+    def is_duplicate(self, cleaned):
+        """Does this account already have rates for this channel and category?
+
+        Checked here because `account` is not a form field, so Django's own check of the
+        unique constraint skips it. A double-submit can still slip past this check; the
+        view then catches the database error (save_or_duplicate_error).
+        """
+        clash = AccountFeeOverride.objects.for_account(self.account).filter(
+            channel=cleaned["channel"], category_code=cleaned.get("category_code", ""),
+        )
+        if self.instance.pk:
+            clash = clash.exclude(pk=self.instance.pk)
+        return clash.exists()

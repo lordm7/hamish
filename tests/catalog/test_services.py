@@ -88,6 +88,36 @@ def test_category_override_beats_channel_wide_override(two_accounts):
     assert resolve_fees(a, channel(), "toys", "", ON)[0].fixed_fee == D("3")
 
 
+def test_override_filling_every_unknown_rate_makes_the_rule_complete(two_accounts):
+    """Salla's table is incomplete only because its payment rate is unknown (null).
+    When the seller enters that rate, nothing is unknown any more."""
+    a, b = two_accounts
+    make_schedule("salla", referral_pct=D("0"), payment_pct=None, complete=False)
+    assert resolve_fees(a, channel("salla"), "", "", ON)[0].complete is False
+    AccountFeeOverride.objects.create(account=a, channel=channel("salla"),
+                                      payment_pct=D("0.025"))
+    assert resolve_fees(a, channel("salla"), "", "", ON)[0].complete is True
+    assert resolve_fees(b, channel("salla"), "", "", ON)[0].complete is False
+
+
+def test_override_filling_only_some_unknown_rates_stays_incomplete(two_accounts):
+    a, _ = two_accounts
+    make_schedule("zid", referral_pct=None, payment_pct=None, complete=False)
+    AccountFeeOverride.objects.create(account=a, channel=channel("zid"),
+                                      payment_pct=D("0.025"))
+    assert resolve_fees(a, channel("zid"), "", "", ON)[0].complete is False
+
+
+def test_incomplete_table_without_unknown_rates_stays_incomplete(two_accounts):
+    """A table marked incomplete for another reason (no null rate) is not "fixed" by an
+    override: we cannot tell what is missing, so it stays incomplete."""
+    a, _ = two_accounts
+    make_schedule("noon", referral_pct=D("0.27"), payment_pct=D("0"), complete=False)
+    AccountFeeOverride.objects.create(account=a, channel=channel("noon"),
+                                      referral_pct=D("0.20"))
+    assert resolve_fees(a, channel("noon"), "", "", ON)[0].complete is False
+
+
 def test_no_schedule_gives_incomplete_rule():
     rule, schedule = resolve_fees(None, channel("noon"), "", "", ON)
     assert schedule is None

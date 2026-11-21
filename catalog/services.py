@@ -209,6 +209,20 @@ def resolve_fees(
             if "fixed" in actuals:
                 fixed_fee = actuals["fixed"]  # the fixed fee is an amount already
 
+    # --- Step 4: complete? ---------------------------------------------------------------
+    # Without a verified table we cannot call the fees complete. A table marked
+    # incomplete BECAUSE a rate is unknown (null, e.g. Salla's payment rate) becomes
+    # complete once the seller (or their real fees) supplies every such rate. A table
+    # that is incomplete with no null rate stays incomplete: we cannot tell what is
+    # missing, so an override cannot fix it.
+    complete = False
+    if schedule is not None:
+        unknown_rates = [name for name, rate in (("referral", schedule.referral_pct),
+                                                 ("payment", schedule.payment_pct))
+                         if rate is None]
+        filled = all(sources[name] in ("seller", "actual") for name in unknown_rates)
+        complete = schedule.complete or (bool(unknown_rates) and filled)
+
     rule = FeeRule(
         referral_pct=referral_pct,
         min_referral_fee=min_referral_fee,
@@ -216,8 +230,7 @@ def resolve_fees(
         payment_pct=payment_pct,
         bands=bands,
         verified_on=schedule.verified_on if schedule else None,
-        # Without a verified table we cannot call the fees complete.
-        complete=schedule.complete if schedule else False,
+        complete=complete,
         sources=sources,
         actual_referral_fee=actuals.get("referral"),
         actual_payment_fee=actuals.get("payment"),

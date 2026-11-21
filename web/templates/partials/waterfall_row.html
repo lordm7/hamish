@@ -18,9 +18,10 @@ Params:
                 instead of a silent 0.00 (pair it with source="unknown" and a source_label
                 that says where to enter it)
   detail        optional small line under the label (e.g. how the returns allowance is worked out)
+  link          optional URL: the source text becomes a link (e.g. where to enter an unknown fee)
 {% endcomment %}<div class="waterfall-row{% if kind %} is-{{ kind }}{% endif %}{% if amount < 0 and kind != 'total' %} is-negative{% endif %}{% if status %} is-{{ status }}{% endif %}{% if unknown %} is-missing{% endif %}{% if upper_bound %} is-upper{% endif %}">
   <span class="waterfall-label flex items-center gap-2">{% if swatch %}<span class="inline-block size-2.5 rounded-sm flex-none" style="background: {{ swatch }}"></span>{% endif %}{% if kind == "total" %}<span class="whitespace-nowrap">{{ label }}</span>{% else %}{{ label }}{% endif %}{% if kind == "total" and status %} {% include "partials/badge.html" with status=status %}{% endif %}</span>
   <span class="waterfall-amount">{% if unknown %}<span class="waterfall-unknown">{% translate "not counted" %}</span>{% else %}{% if upper_bound %}<span class="waterfall-qualifier">{% translate "at most" %}</span> {% endif %}{% include "partials/amount.html" with value=amount %}{% endif %}</span>
   {% if detail %}<span class="waterfall-detail">{{ detail }}</span>{% endif %}
-  {% if source or source_label %}{% include "partials/source_tag.html" with source=source label=source_label verified_on=verified_on %}{% endif %}
+  {% if source or source_label %}{% include "partials/source_tag.html" with source=source label=source_label verified_on=verified_on link=link %}{% endif %}
 </div>

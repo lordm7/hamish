@@ -1,0 +1,19 @@
+{% load i18n money %}{% comment %}
+One fee override in the settings table. Context: override (with category_label,
+referral_percent and payment_percent from overrides_context()), can_edit.
+A value the seller left empty shows "—": the fee table's rate is used for it.
+"Delete" asks with hx-confirm and posts; without JS it opens the confirmation page.
+{% endcomment %}<tr>
+  <td class="font-semibold">{{ override.channel.display_name }}</td>
+  <td>{% if override.category_code %}<bdi>{{ override.category_label }}</bdi>{% else %}{% translate "All categories" %}{% endif %}</td>
+  <td class="num">{% if override.referral_percent is not None %}<span class="money">{{ override.referral_percent|plain_number }}%</span>{% else %}<span class="text-ink-faint">—</span>{% endif %}</td>
+  <td class="num">{% if override.payment_percent is not None %}<span class="money">{{ override.payment_percent|plain_number }}%</span>{% else %}<span class="text-ink-faint">—</span>{% endif %}</td>
+  <td class="num">{% if override.fixed_fee is not None %}{% include "partials/amount.html" with value=override.fixed_fee %}{% else %}<span class="text-ink-faint">—</span>{% endif %}</td>
+  {% if can_edit %}
+    <td class="num">
+      {% url 'override_delete' override.pk as delete_url %}
+      {% blocktranslate asvar confirm_text with channel=override.channel.display_name %}Delete your rates for {{ channel }}?{% endblocktranslate %}
+      <a class="btn btn-quiet btn-sm text-loss" href="{{ delete_url }}" hx-post="{{ delete_url }}" hx-confirm="{{ confirm_text }}" hx-target="#fee-overrides" hx-swap="outerHTML">{% translate "Delete" %}<span class="sr-only"> {{ override.channel.display_name }}</span></a>
+    </td>
+  {% endif %}
+</tr>

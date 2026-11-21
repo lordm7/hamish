@@ -3,6 +3,7 @@ Where a number came from. Usage:
   {% include "partials/source_tag.html" with source="table" verified_on=breakdown.verified_on %}
 source: table | seller | actual | unknown  (the engine's fee sources)
 label:  optional custom text instead of the standard wording (e.g. "set by VAT law")
+link:   optional URL; the text becomes a link (e.g. where to enter an unknown fee)
 The text is wrapped in one inner <span> because .source-tag is a flex box (its gap would
 otherwise split the text around the <bdi>). Dates sit in <bdi> so they never reorder inside Arabic text.
-{% endcomment %}<span class="source-tag source-{{ source|default:'table' }}"><span>{% if label %}{{ label }}{% elif source == "seller" %}{% translate "entered by seller" %}{% elif source == "actual" %}{% translate "actual (from store)" %}{% elif source == "unknown" %}{% translate "unknown fee" %}{% elif verified_on %}{% blocktranslate with date=verified_on|date:"j M Y" %}fee table (verified on <bdi>{{ date }}</bdi>){% endblocktranslate %}{% else %}{% translate "fee table" %}{% endif %}</span></span>
+{% endcomment %}<span class="source-tag source-{{ source|default:'table' }}">{% if link %}<a href="{{ link }}">{% else %}<span>{% endif %}{% if label %}{{ label }}{% elif source == "seller" %}{% translate "entered by seller" %}{% elif source == "actual" %}{% translate "actual (from store)" %}{% elif source == "unknown" %}{% translate "unknown fee" %}{% elif verified_on %}{% blocktranslate with date=verified_on|date:"j M Y" %}fee table (verified on <bdi>{{ date }}</bdi>){% endblocktranslate %}{% else %}{% translate "fee table" %}{% endif %}{% if link %}</a>{% else %}</span>{% endif %}</span>

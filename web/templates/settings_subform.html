@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+Full-page home for the fee-override form when JavaScript/HTMX is not used.
+Context: title, override_form, inline (False: a plain POST form).
+{% endcomment %}
+{% block title %}{{ title }} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="container-page py-10">
+  <p class="text-sm"><a class="back-link" href="{% url 'settings' %}#fee-overrides">{% include "partials/icon.html" with name="back" %}{% translate "Settings" %}</a></p>
+  <h1 class="text-2xl mt-2">{{ title }}</h1>
+  <div class="card mt-6 max-w-3xl">
+    {% include "partials/override_form.html" %}
+  </div>
+</section>
+{% endblock content %}

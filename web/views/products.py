@@ -53,6 +53,7 @@ from web.forms import (
     ProductForm,
     TargetForm,
     category_label,
+    plain_decimal,
 )
 
 # The ids of the two swappable sections on the product page (see the module docstring).
@@ -171,7 +172,8 @@ def target_form(request, listing, data=None):
 
     It starts at the seller's own target margin (Account.target_margin_pct, default 20%).
     """
-    initial = {"kind": "margin_pct", "value": request.account.target_margin_pct}
+    # plain_decimal: the box shows "20", not "20.00" (it is a percentage, not money).
+    initial = {"kind": "margin_pct", "value": plain_decimal(request.account.target_margin_pct)}
     return TargetForm(data=data, initial=initial, auto_id=f"target-{listing.pk}-%s")
 
 

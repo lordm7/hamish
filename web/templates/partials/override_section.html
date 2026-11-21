@@ -1,0 +1,47 @@
+{% load i18n %}{% comment %}
+The seller's own fee rates on the settings page: a table of overrides, then the
+"add your own rates" form. HTMX replaces this whole section (id="fee-overrides", also
+the anchor the profit cards link to) after a row is added or deleted.
+Context: see web/views/settings.py overrides_context().
+{% endcomment %}<section id="fee-overrides" class="flex min-w-0 flex-col gap-4" aria-labelledby="fee-overrides-heading">
+  <div>
+    <h2 id="fee-overrides-heading" class="text-xl">{% translate "Your own fee rates" %}</h2>
+    <p class="mt-1 text-sm text-ink-soft">{% translate "Negotiated a better rate, or know a fee our tables don't have, such as your Salla payment gateway's rate? Enter it here. It replaces the fee table on that channel and shows as “entered by seller” on every profit card." %}</p>
+  </div>
+
+  {% if overrides %}
+    <div class="table-wrap relative">{# relative: keeps the sr-only header text inside the scroll box on phones #}
+      <table class="table">
+        <caption class="sr-only">{% translate "Your own fee rates" %}</caption>
+        <thead><tr>
+          <th scope="col">{% translate "Channel" %}</th>
+          <th scope="col">{% translate "Category" %}</th>
+          <th scope="col" class="num">{% translate "Referral" %}</th>
+          <th scope="col" class="num">{% translate "Payment" %}</th>
+          <th scope="col" class="num">{% translate "Fixed fee" %}</th>
+          {% if can_edit %}<th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>{% endif %}
+        </tr></thead>
+        <tbody>
+          {% for override in overrides %}
+            {% include "partials/override_row.html" %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="help">{% translate "“—” means the fee table's rate is used." %}</p>
+  {% else %}
+    <div class="empty-state">
+      <h3>{% translate "No fee rates of your own yet" %}</h3>
+      <p>{% translate "Hamish uses each channel's published fee table. Where a fee is unknown, the profit shows as “at most”." %}</p>
+    </div>
+  {% endif %}
+
+  {% if can_edit %}
+    <details class="disclosure"{% if not overrides or override_form.errors %} open{% endif %}>
+      <summary>{% include "partials/icon.html" with name="plus" %}{% translate "Add your own rates" %}</summary>
+      <div class="disclosure-body">
+        {% include "partials/override_form.html" %}
+      </div>
+    </details>
+  {% endif %}
+</section>

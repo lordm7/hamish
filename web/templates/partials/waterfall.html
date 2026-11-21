@@ -5,12 +5,12 @@ as one system.
 Usage:
   {% include "partials/waterfall.html" with bd=card start_label=_("Sale price, VAT included") total_label=_("Profit per sale") %}
 `bd` needs: price, rows, profit, status, verified_on; optional upper_bound (profit is a ceiling).
-Each row: label, amount (negative = deduction), source, source_label, swatch, unknown, detail
-(see partials/waterfall_row.html for what each one does).
+Each row: label, amount (negative = deduction), source, source_label, swatch, unknown, detail,
+link (see partials/waterfall_row.html for what each one does).
 {% endcomment %}<div class="waterfall">
-  {% include "partials/waterfall_row.html" with label=start_label amount=bd.price kind="start" source="" source_label="" status="" swatch="" unknown=False detail="" upper_bound=False %}
+  {% include "partials/waterfall_row.html" with label=start_label amount=bd.price kind="start" source="" source_label="" status="" swatch="" unknown=False detail="" link="" upper_bound=False %}
   {% for row in bd.rows %}
-    {% include "partials/waterfall_row.html" with label=row.label amount=row.amount swatch=row.swatch source=row.source source_label=row.source_label verified_on=bd.verified_on unknown=row.unknown detail=row.detail kind="" status="" upper_bound=False %}
+    {% include "partials/waterfall_row.html" with label=row.label amount=row.amount swatch=row.swatch source=row.source source_label=row.source_label verified_on=bd.verified_on unknown=row.unknown detail=row.detail link=row.link kind="" status="" upper_bound=False %}
   {% endfor %}
-  {% include "partials/waterfall_row.html" with label=total_label amount=bd.profit kind="total" status=bd.status swatch="" source="" source_label="" unknown=False detail="" upper_bound=bd.upper_bound %}
+  {% include "partials/waterfall_row.html" with label=total_label amount=bd.profit kind="total" status=bd.status swatch="" source="" source_label="" unknown=False detail="" link="" upper_bound=bd.upper_bound %}
 </div>

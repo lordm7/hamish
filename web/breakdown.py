@@ -20,11 +20,13 @@ Waterfall order (every deduction is shown as a negative amount):
     Profit per sale                  with the status badge
 
 An "unknown" fee is never shown as a silent 0.00: the row says it is not counted and
-tells the seller where to enter it.
+tells the seller where to enter it. On a profit card that hint is a link: a rate goes in
+the settings page's "Your own fee rates", a fulfilment fee on the listing itself.
 """
 
 from decimal import Decimal
 
+from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
@@ -58,7 +60,17 @@ WARNING_MESSAGES = {
     ),
 }
 
-UNKNOWN_FEE_HINT = _("Unknown: enter it in Settings or on the listing")
+# Where to enter a fee we do not know. Referral, fixed and payment fees can be set as
+# the seller's own rates in Settings (AccountFeeOverride); a fulfilment fee only on the
+# listing (Listing.fulfilment_fee_override), because overrides have no fulfilment field.
+UNKNOWN_RATE_HINT = _("Unknown: add your rate in Settings")
+UNKNOWN_FULFILMENT_HINT = _("Unknown: enter your fulfilment fee on the listing")
+UNKNOWN_HINTS = {
+    "referral": UNKNOWN_RATE_HINT,
+    "fixed": UNKNOWN_RATE_HINT,
+    "payment": UNKNOWN_RATE_HINT,
+    "fulfilment": UNKNOWN_FULFILMENT_HINT,
+}
 NO_COST_HINT = _("No cost entered yet: add it under Costs")
 NOT_CHARGED_HINT = _("Not charged: you ship it yourself")
 
@@ -77,9 +89,15 @@ def tone_class(status, upper_bound):
     return "text-ink-soft" if upper_bound else STATUS_TEXT_CLASS.get(status, "")
 
 
-def _row(key, label, amount, source="", source_label="", unknown=False, detail=""):
-    """One waterfall row. `amount` is what the seller pays, shown as a deduction."""
+def _row(key, label, amount, source="", source_label="", unknown=False, detail="",
+         link=""):
+    """One waterfall row. `amount` is what the seller pays, shown as a deduction.
+
+    `link` (optional) turns the source text into a link, e.g. to where a missing fee
+    can be entered.
+    """
     return {
+        "link": link,
         "key": key,
         "label": label,
         "amount": -amount,
@@ -91,22 +109,25 @@ def _row(key, label, amount, source="", source_label="", unknown=False, detail="
     }
 
 
-def _fee_row(key, label, amount, source, unknown_hints=None):
+def _fee_row(key, label, amount, source, unknown_hints=None, hint_links=None):
     """A marketplace fee row; an unknown fee says so instead of showing 0.00.
 
     `unknown_hints` ({row key: text}) replaces the standard "where to enter it" hint,
     e.g. on the public calculator, which has no Settings page or listing.
+    `hint_links` ({row key: url}) makes that hint a link (profit cards only).
     """
     if source == "unknown" and amount == ZERO:
-        hint = (unknown_hints or {}).get(key, UNKNOWN_FEE_HINT)
-        return _row(key, label, amount, source="unknown", source_label=hint, unknown=True)
+        hint = (unknown_hints or {}).get(key, UNKNOWN_HINTS[key])
+        return _row(key, label, amount, source="unknown", source_label=hint, unknown=True,
+                    link=(hint_links or {}).get(key, ""))
     if source == "none":  # the channel does not charge it (self-ship fulfilment)
         return _row(key, label, amount, source="none", source_label=NOT_CHARGED_HINT)
     return _row(key, label, amount, source=source)
 
 
 def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_cost,
-                   return_detail="", unknown_hints=None, hide_empty_extras=False):
+                   return_detail="", unknown_hints=None, hint_links=None,
+                   hide_empty_extras=False):
     """The deduction rows between the sale price and the profit (see module docstring).
 
     hide_empty_extras=True leaves out the ads and returns rows when they are 0 (the
@@ -121,15 +142,15 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
         rows.append(_row("vat", _("No VAT registration: no output VAT"), ZERO))
 
     rows.append(_fee_row("referral", _("Referral fee"), result.referral_fee,
-                         sources["referral"], unknown_hints))
+                         sources["referral"], unknown_hints, hint_links))
     if not (result.fixed_fee == ZERO and sources["fixed"] == "table"):
         rows.append(_fee_row("fixed", _("Fixed fee"), result.fixed_fee, sources["fixed"],
-                             unknown_hints))
+                             unknown_hints, hint_links))
     rows.append(_fee_row("payment", _("Payment fee"), result.payment_fee, sources["payment"],
-                         unknown_hints))
+                         unknown_hints, hint_links))
     method = FULFILMENT_SHORT.get(fulfilment_method, fulfilment_method)
     rows.append(_fee_row("fulfilment", _("Fulfilment fee · %(method)s") % {"method": method},
-                         result.fulfilment_fee, sources["fulfilment"], unknown_hints))
+                         result.fulfilment_fee, sources["fulfilment"], unknown_hints, hint_links))
     if not vat_registered:
         rows.append(_row("feevat", _("VAT on fees (not reclaimable)"), result.fee_vat_cost))
 
@@ -149,6 +170,21 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
     return rows
 
 
+def card_hint_links(listing):
+    """Where a card's unknown fees can be entered: {row key: url}.
+
+    Rates go in the settings page's "Your own fee rates" section; a fulfilment fee on
+    this listing's edit form.
+    """
+    rates_url = reverse("settings") + "#fee-overrides"
+    return {
+        "referral": rates_url,
+        "fixed": rates_url,
+        "payment": rates_url,
+        "fulfilment": reverse("listing_edit", args=[listing.pk]),
+    }
+
+
 def card_context(listing, result: Breakdown, account, has_cost) -> dict:
     """Everything partials/breakdown_card.html needs for one listing."""
     product = listing.product
@@ -160,12 +196,14 @@ def card_context(listing, result: Breakdown, account, has_cost) -> dict:
         thin_margin_pct=account.thin_margin_pct,
         return_rate_pct=product.return_rate_pct,
         cost_per_return=product.cost_per_return,
+        hint_links=card_hint_links(listing),
     )
 
 
 def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, has_cost,
                       thin_margin_pct, return_rate_pct=ZERO, cost_per_return=ZERO,
-                      unknown_hints=None, hide_empty_extras=False) -> dict:
+                      unknown_hints=None, hint_links=None,
+                      hide_empty_extras=False) -> dict:
     """Everything a profit breakdown shows: rows, status, "at most" rules, split bar.
 
     Needs no Listing or Account, only plain values, so the product page's cards
@@ -188,6 +226,7 @@ def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, h
         has_cost=has_cost,
         return_detail=return_detail,
         unknown_hints=unknown_hints,
+        hint_links=hint_links,
         hide_empty_extras=hide_empty_extras,
     )
     # Unknown fees or a missing cost can only lower the profit, so the figures shown

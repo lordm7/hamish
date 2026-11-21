@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+Account settings (web/views/settings.py SettingsView): the business name, VAT
+registration and the two margin lines, then the seller's own fee rates (overrides).
+Context: form (AccountSettingsForm), plus overrides_context(): overrides,
+override_form, can_edit (False for members who are not owners: read-only), inline.
+{% endcomment %}
+{% block title %}{% translate "Settings" %} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="container-page py-10">
+  <h1 class="text-2xl">{% translate "Settings" %}</h1>
+  <p class="mt-1 text-ink-soft">{% translate "These settings change the profit figures for all your products." %}</p>
+
+  {% if not can_edit %}
+    <div class="alert alert-info mt-6 max-w-3xl">{% include "partials/icon.html" with name="info" %}<p>{% translate "Only the account owner can change these settings." %}</p></div>
+  {% endif %}
+
+  <div class="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+    <form class="card flex flex-col gap-5" method="post" action="{% url 'settings' %}" novalidate aria-labelledby="account-heading">
+      {% csrf_token %}
+      <h2 id="account-heading" class="card-title">{% translate "Your business" %}</h2>
+      {% if form.errors %}
+        <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="x" %}<p>{% translate "Please correct the fields marked below." %}</p></div>
+      {% endif %}
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.vat_registered %}
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+        {% include "partials/field.html" with field=form.target_margin_pct %}
+        {% include "partials/field.html" with field=form.thin_margin_pct %}
+      </div>
+      {% if can_edit %}
+        <div><button class="btn btn-primary" type="submit">{% translate "Save settings" %}</button></div>
+      {% endif %}
+    </form>
+
+    {% include "partials/override_section.html" %}
+  </div>
+</section>
+{% endblock content %}

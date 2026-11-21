@@ -1,15 +1,17 @@
-"""Tenant isolation for the product, cost and listing pages.
+"""Tenant isolation for the product, cost, listing and fee-override pages.
 
 Invariant #1: a seller can never see or change another seller's data. Every URL that
 takes an id must answer 404 (not 403, so the id's existence is not revealed) when the
 id belongs to another account, for GET and for POST. Anonymous visitors go to login.
 """
 
+from decimal import Decimal
+
 import pytest
 from django.urls import reverse
 
-from catalog.models import Listing, Product, ProductCost
-from tests.factories import make_cost, make_listing, make_product
+from catalog.models import AccountFeeOverride, Listing, Product, ProductCost
+from tests.factories import channel, make_cost, make_listing, make_product
 
 pytestmark = pytest.mark.django_db
 
@@ -23,6 +25,7 @@ URLS_WITH_PK = [
     ("listing_edit", "listing"),
     ("listing_delete", "listing"),
     ("listing_target", "listing"),
+    ("override_delete", "override"),
 ]
 
 
@@ -34,7 +37,10 @@ def setup(client, two_accounts):
     other_product = make_product(account_b, sku="B-1", name_en="B's kettle")
     make_cost(other_product, purchase="10")
     other_listing = make_listing(other_product, "noon", price="50")
-    return {"account_a": account_a, "product": other_product, "listing": other_listing}
+    other_override = AccountFeeOverride.objects.create(
+        account=account_b, channel=channel("salla"), payment_pct=Decimal("0.02"))
+    return {"account_a": account_a, "product": other_product, "listing": other_listing,
+            "override": other_override}
 
 
 # A POST body that would be valid for each form, so a 404 can only come from the lookup.
@@ -91,17 +97,21 @@ def test_isolation_posts_change_nothing(client, setup):
     assert product.name_en == "B's kettle"
     assert ProductCost.objects.for_account(product.account).count() == 1
     assert Listing.objects.for_account(product.account).count() == 1
+    assert AccountFeeOverride.objects.for_account(product.account).count() == 1
     assert Product.objects.for_account(setup["account_a"]).count() == 0
 
 
-ALL_URLS = [("product_list", None), ("product_create", None), *URLS_WITH_PK]
+ALL_URLS = [("product_list", None), ("product_create", None), ("settings", None),
+            ("override_create", None), *URLS_WITH_PK]
 
 
 @pytest.mark.parametrize(("name", "kind"), ALL_URLS)
 def test_anonymous_redirected_to_login(client, two_accounts, name, kind):
     product = make_product(two_accounts[0])
     listing = make_listing(product)
-    objects = {"product": product, "listing": listing}
+    override = AccountFeeOverride.objects.create(
+        account=two_accounts[0], channel=channel("salla"), payment_pct=Decimal("0.02"))
+    objects = {"product": product, "listing": listing, "override": override}
     url = reverse(name, args=[objects[kind].pk] if kind else [])
     response = client.get(url)
     assert response.status_code == 302

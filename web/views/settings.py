@@ -1,0 +1,192 @@
+"""Account settings and the seller's own fee rates (fee overrides).
+
+    GET/POST settings/                       name, VAT registration, margin lines
+    GET/POST settings/overrides/new/         add a fee override (inline HTMX form)
+    GET/POST settings/overrides/<pk>/delete/ confirmation page (GET), delete (POST)
+
+The settings form is a plain form: a successful POST redirects back to the page
+(post/redirect/get). The override form sits inline on the same page and follows the
+product page's HTMX pattern (see the docstring of web/views/products.py): errors answer
+200 with the form partial, which replaces itself; success answers with the whole
+#fee-overrides section (HX-Retarget) plus the message out of band. Without JavaScript the
+same URLs work as plain pages.
+
+The category list depends on the channel. When the seller picks a channel, htmx GETs
+settings/overrides/new/?channel=<id> and keeps only the category field from the answer
+(hx-select="#override-category"), so the fee boxes the seller already filled stay put.
+
+Tenant safety: the settings form always edits request.account; a new override gets its
+account from the server; delete loads the override with get_owned_or_404, so another
+seller's id answers 404. Only owners (Membership.role == "owner") may change anything;
+others see the page read-only and get 403 on POST.
+"""
+
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils.translation import gettext as _
+from django.views import View
+
+from accounts.mixins import AccountRequiredMixin, get_owned_or_404, is_account_owner
+from catalog.models import AccountFeeOverride
+from web.forms import DUPLICATE_OVERRIDE, AccountSettingsForm, FeeOverrideForm, plain_decimal
+from web.views.products import (
+    category_labels,
+    is_htmx,
+    save_or_duplicate_error,
+    section_response,
+    vary_on_htmx,
+)
+
+# The id of the swappable overrides section (also the anchor the profit cards link to).
+OVERRIDES_SECTION = "fee-overrides"
+
+
+def settings_url_for_overrides():
+    """Where the profit cards send a seller to enter a missing rate."""
+    return reverse("settings") + f"#{OVERRIDES_SECTION}"
+
+
+def owner_only(request):
+    """Refuse a change (403) unless the user owns the account."""
+    if not is_account_owner(request.user, request.account):
+        raise PermissionDenied
+
+
+def override_form(request, data=None, initial=None):
+    """A new-override form; the instance carries the account, never the POST data.
+
+    Picking a channel GETs this form again with ?channel=<id> and swaps in only its
+    category field (hx-select), see the module docstring.
+    """
+    instance = AccountFeeOverride(account=request.account)
+    form = FeeOverrideForm(data=data, initial=initial, instance=instance,
+                           account=request.account, auto_id="override-%s")
+    form.fields["channel"].widget.attrs.update({
+        "hx-get": reverse("override_create"),
+        "hx-trigger": "change",
+        "hx-target": "#override-category",
+        "hx-select": "#override-category",
+        "hx-swap": "outerHTML",
+    })
+    return form
+
+
+def as_percent(fraction):
+    """A stored fraction as the percent the seller typed (0.0225 -> 2.25), or None."""
+    return plain_decimal(fraction * 100) if fraction is not None else None
+
+
+def overrides_context(request, form=None):
+    """Everything partials/override_section.html needs."""
+    overrides = list(
+        AccountFeeOverride.objects.for_account(request.account)
+        .select_related("channel").order_by("channel_id", "category_code")
+    )
+    labels = category_labels({override.channel_id for override in overrides})
+    for override in overrides:
+        code = override.category_code
+        # Blank = the whole channel; a code not in the fee tables shows as typed.
+        override.category_label = labels.get((override.channel_id, code), code) if code else ""
+        override.referral_percent = as_percent(override.referral_pct)
+        override.payment_percent = as_percent(override.payment_pct)
+    return {
+        "overrides": overrides,
+        "override_form": form or override_form(request),
+        "can_edit": is_account_owner(request.user, request.account),
+        "inline": True,
+    }
+
+
+class SettingsView(AccountRequiredMixin, View):
+    template_name = "settings.html"
+
+    def get(self, request):
+        form = AccountSettingsForm(instance=request.account)
+        return self.page(request, form)
+
+    def post(self, request):
+        owner_only(request)
+        form = AccountSettingsForm(request.POST, instance=request.account)
+        if not form.is_valid():
+            return self.page(request, form)
+        form.save()
+        messages.success(request, _("Settings saved."))
+        return redirect("settings")
+
+    def page(self, request, form):
+        if not is_account_owner(request.user, request.account):
+            for field in form.fields.values():
+                field.disabled = True  # read-only for members who are not owners
+        context = {"form": form, **overrides_context(request)}
+        return render(request, self.template_name, context)
+
+
+class OverrideCreateView(AccountRequiredMixin, View):
+    """Add a fee override. Inline on the settings page (HTMX) or as its own page."""
+
+    def get(self, request):
+        # ?channel=<id> narrows the category list (see the module docstring).
+        initial = {"channel": request.GET.get("channel", "")}
+        return self.form_response(request, override_form(request, initial=initial))
+
+    def post(self, request):
+        owner_only(request)
+        form = override_form(request, data=request.POST)
+        override = None
+        if form.is_valid():
+            override = save_or_duplicate_error(form, "category_code", DUPLICATE_OVERRIDE)
+        if override is None:
+            return self.form_response(request, form)
+        messages.success(request, _("Your rates for %(channel)s are saved. Every profit "
+                                    "figure on that channel now uses them.")
+                         % {"channel": override.channel.display_name})
+        if is_htmx(request):
+            return section_response(request, "partials/override_section.html",
+                                    overrides_context(request), OVERRIDES_SECTION)
+        return redirect(settings_url_for_overrides())
+
+    def form_response(self, request, form):
+        context = {"override_form": form, "inline": is_htmx(request)}
+        if is_htmx(request):
+            return vary_on_htmx(render(request, "partials/override_form.html", context))
+        context.update(title=_("Add your own fee rates"))
+        return vary_on_htmx(render(request, "settings_subform.html", context))
+
+
+class OverrideDeleteView(AccountRequiredMixin, View):
+    """GET shows a confirmation page; POST deletes. HTMX asks with hx-confirm first."""
+
+    def get(self, request, pk):
+        override = get_owned_or_404(AccountFeeOverride, account=request.account, pk=pk)
+        context = {
+            "title": _("Delete these rates?"),
+            "object_name": override_name(override),
+            "consequence": _("Profit on this channel goes back to the fee table's rates "
+                             "(or “Fees unknown” where the table has none)."),
+            "confirm_label": _("Delete rates"),
+            "cancel_url": settings_url_for_overrides(),
+        }
+        return render(request, "products/confirm_delete.html", context)
+
+    def post(self, request, pk):
+        override = get_owned_or_404(AccountFeeOverride, account=request.account, pk=pk)
+        owner_only(request)
+        name = override_name(override)
+        override.delete()
+        messages.success(request, _("Deleted your rates for %(name)s.") % {"name": name})
+        if is_htmx(request):
+            return section_response(request, "partials/override_section.html",
+                                    overrides_context(request), OVERRIDES_SECTION)
+        return redirect(settings_url_for_overrides())
+
+
+def override_name(override):
+    """e.g. "Salla · All categories" in the page's language."""
+    code = override.category_code
+    if code:
+        category = category_labels({override.channel_id}).get((override.channel_id, code), code)
+    else:
+        category = _("All categories")
+    return f"{override.channel.display_name} · {category}"
