@@ -29,7 +29,7 @@ urlpatterns += i18n_patterns(
     path("_styleguide/", StyleguideView.as_view(), name="styleguide"),
     path("admin/", admin.site.urls),
     path("accounts/", include("allauth.urls")),
-    # Placeholder until Task 10 builds the real dashboard.
+    # The seller dashboard: every listing with its profit and status.
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     # Products, costs, listings and settings (web/urls.py).
     path("", include("web.urls")),

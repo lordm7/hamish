@@ -12,6 +12,7 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - Install: `python -m pip install --user uv` (once), then `python -m uv sync` (uv provides Python 3.13); run uv as `python -m uv ...` if `uv` is not on PATH
 - Run/dev: `docker compose up -d db`, `uv run python manage.py migrate`, `uv run python manage.py runserver`
 - Fees: `uv run python manage.py load_fees` loads `catalog/fees/*.json` (idempotent; sources in `catalog/fees/SOURCES.md`; re-run after editing the JSON)
+- Demo data: `uv run python manage.py seed_demo [--reset]` (runs load_fees first; demo-electronics@ / demo-home@hamish.local; password from env `DEMO_PASSWORD`, default `demo12345` only when DEBUG; `--reset` wipes only the two demo accounts; statuses come from the real engine, tested in `tests/catalog/test_seed_demo.py`)
 - Test: `uv run pytest -v` (needs the docker db up); lint: `uv run ruff check .`
 - CSS: `python scripts/get_tailwind.py` (once, pinned Tailwind v4.3.3 into gitignored `bin/`), then `bin/tailwindcss -i web/static/src/input.css -o web/static/dist/app.css --minify` (`--watch` while editing); `dist/` is gitignored and tests never need it
 - Build: Dockerfile comes later; CI is `.github/workflows/ci.yml`
@@ -48,5 +49,8 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
   never persist end-customer PII from orders. Research + sources: `docs/research/2026-11-21-integrations-and-compliance.md`.
 
 ## Pending
-- [ ] Write the Project 1 implementation plan (superpowers:writing-plans)
-- [ ] Research real Amazon.sa / Noon / Salla / Zid / Shopify fees with sources
+- [x] Write the Project 1 implementation plan (superpowers:writing-plans)
+- [x] Research real Amazon.sa / Noon / Salla / Zid / Shopify fees with sources
+- [ ] Plan 1 final review (whole branch feat/plan1)
+- [ ] Browser end-to-end walk (sign up → product → listings → breakdown → target → dashboard → settings → calculator → Arabic/RTL)
+- [ ] Plan 2 (Arabic translations, Salla connection, ...)

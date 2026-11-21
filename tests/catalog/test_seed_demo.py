@@ -1,0 +1,135 @@
+"""The seed_demo command: two believable demo sellers for interviews and screenshots.
+
+The statuses below are computed by the real engine (dashboard_rows), never forced, so
+these tests also prove that the demo data tells the story we claim in the README.
+"""
+
+from collections import Counter
+
+import pytest
+from allauth.account.models import EmailAddress
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
+from django.urls import reverse
+
+from accounts.models import Account, Membership
+from catalog.models import AccountFeeOverride, Listing, Product, ProductCost
+from catalog.services import dashboard_rows
+from tests.factories import make_account, make_cost, make_listing, make_product, make_user
+
+pytestmark = pytest.mark.django_db
+
+DEMO_EMAILS = ["demo-electronics@hamish.local", "demo-home@hamish.local"]
+
+
+@pytest.fixture(autouse=True)
+def demo_password(monkeypatch):
+    """A known password for every test (the password rules have their own tests)."""
+    monkeypatch.setenv("DEMO_PASSWORD", "a-demo-Pass-42")
+
+
+def demo_account(email):
+    return Membership.objects.select_related("account").get(user__email=email).account
+
+
+def owned_counts(account):
+    """How many rows of each seller-owned kind this account has."""
+    return (
+        Product.objects.for_account(account).count(),
+        ProductCost.objects.for_account(account).count(),
+        Listing.objects.for_account(account).count(),
+        AccountFeeOverride.objects.for_account(account).count(),
+    )
+
+
+def test_seed_creates_two_accounts():
+    call_command("seed_demo")
+    assert Account.objects.count() == 2
+    for email in DEMO_EMAILS:
+        account = demo_account(email)
+        products = Product.objects.for_account(account)
+        assert 8 <= products.count() <= 12
+        for product in products:
+            assert product.name_en and product.name_ar  # both languages
+        channels = {listing.channel.code for listing in Listing.objects.for_account(account)}
+        assert len(channels) >= 3
+    electronics = demo_account(DEMO_EMAILS[0])
+    home = demo_account(DEMO_EMAILS[1])
+    assert electronics.vat_registered is True
+    assert home.vat_registered is False
+    currencies = set(
+        ProductCost.objects.for_account(electronics).values_list("currency", flat=True)
+    )
+    assert {"USD", "CNY"} <= currencies
+
+
+def test_seed_has_loss_and_thin_listings():
+    call_command("seed_demo")
+    for email in DEMO_EMAILS:
+        statuses = Counter(row.status for row in dashboard_rows(demo_account(email)))
+        assert statuses["loss"] >= 2, (email, statuses)
+        assert statuses["thin"] >= 2, (email, statuses)
+        assert statuses["ok"] >= 2, (email, statuses)
+        assert statuses["unknown"] >= 1, (email, statuses)
+        assert statuses["nocost"] >= 1, (email, statuses)
+
+
+def test_seed_is_idempotent():
+    call_command("seed_demo")
+    before = {email: owned_counts(demo_account(email)) for email in DEMO_EMAILS}
+    call_command("seed_demo")
+    after = {email: owned_counts(demo_account(email)) for email in DEMO_EMAILS}
+    assert before == after
+    assert get_user_model().objects.count() == 2
+    assert Account.objects.count() == 2
+
+
+def test_reset_recreates_demo_data_and_never_touches_other_accounts():
+    other = make_account("Real Shop", user=make_user("real@example.com"))
+    product = make_product(other, sku="REAL-1")
+    make_cost(product, purchase="10")
+    make_listing(product, channel_code="salla")
+    call_command("seed_demo")
+    electronics = demo_account(DEMO_EMAILS[0])
+    seeded = owned_counts(electronics)
+    # A change the seller made by hand (an extra product) disappears on --reset.
+    make_product(electronics, sku="HAND-MADE", name_en="Added by hand")
+
+    call_command("seed_demo", reset=True)
+
+    assert owned_counts(electronics) == seeded
+    assert not Product.objects.for_account(electronics).filter(sku="HAND-MADE").exists()
+    assert owned_counts(other) == (1, 1, 1, 0)  # the other seller is untouched
+
+
+def test_password_comes_from_env(client):
+    call_command("seed_demo")
+    for email in DEMO_EMAILS:
+        response = client.post(
+            reverse("account_login"), {"login": email, "password": "a-demo-Pass-42"}
+        )
+        assert response.status_code == 302
+        assert response.url == reverse("dashboard")
+        client.logout()
+
+
+def test_demo_emails_are_verified():
+    call_command("seed_demo")
+    for email in DEMO_EMAILS:
+        assert EmailAddress.objects.filter(email=email, verified=True, primary=True).exists()
+
+
+def test_default_password_only_in_debug(monkeypatch, settings, client):
+    monkeypatch.delenv("DEMO_PASSWORD")
+    settings.DEBUG = True
+    call_command("seed_demo")
+    assert client.login(username=DEMO_EMAILS[1], password="demo12345")
+
+
+def test_no_password_outside_debug_is_refused(monkeypatch, settings):
+    monkeypatch.delenv("DEMO_PASSWORD")
+    settings.DEBUG = False
+    with pytest.raises(CommandError, match="DEMO_PASSWORD"):
+        call_command("seed_demo")
+    assert Account.objects.count() == 0  # nothing half-made
