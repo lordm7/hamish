@@ -1,0 +1,16 @@
+[
+  {
+    "category_code": "",
+    "category_name_en": "Channel default",
+    "fulfilment_method": "",
+    "effective_from": "2026-11-21",
+    "referral_pct": "0.0000",
+    "min_referral_fee": "0.00",
+    "fixed_fee": "0.00",
+    "payment_pct": "0.0000",
+    "source_url": "https://www.shopify.com/sa/pricing",
+    "verified_on": "2026-11-21",
+    "notes": "INCOMPLETE: payment_pct 0 is a placeholder, NOT a real rate (it depends on plan and provider). Shopify Saudi pricing page: third-party payment provider fees Basic 2%, Grow 1%, Advanced 0.6%, Plus 0.2%; plans priced in USD only (Basic $19/mo billed annually, Grow $54, Advanced $299); no SAR prices and no VAT rate. https://www.shopify.com/sa/international/pricing: Shopify Payments 3.9% per transaction (variable blended rate, international / Managed Markets context) plus 1.5% currency conversion; applicability to a Saudi merchant's domestic sales is unclear, so it is not used. Enter the seller's own rate as a fee override.",
+    "complete": false
+  }
+]

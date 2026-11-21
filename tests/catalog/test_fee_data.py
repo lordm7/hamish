@@ -1,0 +1,95 @@
+"""The researched fee files (catalog/fees/*.json) and the load_fees command.
+
+Rule of the project: every fee number a seller sees comes from an official source,
+with a link and a verified date. These tests guard that rule for the data files.
+"""
+
+import json
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from django.core.management import call_command
+
+from catalog.models import Channel, FeeSchedule, FulfilmentBand
+
+FEES_DIR = Path(__file__).resolve().parents[2] / "catalog" / "fees"
+# Channels with no platform fees: the seller types their own costs, so there is no source.
+NO_SOURCE_CHANNELS = {"physical", "other"}
+CHANNEL_FILES = ["amazon_sa", "noon", "salla", "zid", "shopify", "physical", "other"]
+
+
+def all_entries():
+    """Every (channel_code, entry) pair from every JSON file."""
+    pairs = []
+    for path in sorted(FEES_DIR.glob("*.json")):
+        for entry in json.loads(path.read_text(encoding="utf-8")):
+            pairs.append((path.stem, entry))
+    return pairs
+
+
+def test_one_file_per_channel():
+    assert sorted(p.stem for p in FEES_DIR.glob("*.json")) == sorted(CHANNEL_FILES)
+
+
+def test_every_fee_entry_has_source_and_date():
+    assert all_entries()
+    for code, entry in all_entries():
+        label = f"{code}/{entry.get('category_code', '')}/{entry.get('fulfilment_method', '')}"
+        date.fromisoformat(entry["verified_on"])  # raises if missing or not ISO
+        date.fromisoformat(entry["effective_from"])
+        if code in NO_SOURCE_CHANNELS:
+            assert entry.get("source_url", "") == "", label
+            assert "No platform fees" in entry["notes"], label
+        else:
+            assert entry["source_url"].startswith("https://"), label
+            assert entry["notes"].strip(), label  # the line the value came from
+
+
+def test_percentages_are_fractions():
+    for code, entry in all_entries():
+        for field in ("referral_pct", "payment_pct"):
+            value = entry.get(field)
+            if value is None:
+                assert field == "referral_pct", f"{code}: only referral_pct may be null"
+                continue
+            assert 0 <= Decimal(str(value)) < 1, f"{code} {field}={value}"
+
+
+def test_complete_entries_have_a_referral_rate():
+    for code, entry in all_entries():
+        if entry["complete"]:
+            assert entry.get("referral_pct") is not None, f"{code}/{entry.get('category_code')}"
+
+
+@pytest.mark.django_db
+def test_load_fees_is_idempotent():
+    call_command("load_fees")
+    count, bands = FeeSchedule.objects.count(), FulfilmentBand.objects.count()
+    assert count == len(all_entries())
+    call_command("load_fees")
+    assert FeeSchedule.objects.count() == count
+    assert FulfilmentBand.objects.count() == bands
+
+
+@pytest.mark.django_db
+def test_load_fees_replaces_bands_and_updates_values(tmp_path):
+    entry = {
+        "category_code": "", "fulfilment_method": "fba", "effective_from": "2026-01-01",
+        "referral_pct": "0.10", "source_url": "https://example.com/fees",
+        "verified_on": "2026-11-21", "notes": "test", "complete": True,
+        "bands": [{"max_weight_g": 500, "max_longest_cm": "30", "fee": "8"}],
+    }
+    path = tmp_path / "amazon_sa.json"
+    path.write_text(json.dumps([entry]), encoding="utf-8")
+    call_command("load_fees", dir=str(tmp_path))
+
+    entry["referral_pct"] = "0.12"
+    entry["bands"] = [{"max_weight_g": 1000, "max_longest_cm": "40", "fee": "9"}]
+    path.write_text(json.dumps([entry]), encoding="utf-8")
+    call_command("load_fees", dir=str(tmp_path))
+
+    schedule = FeeSchedule.objects.get(channel=Channel.objects.get(code="amazon_sa"))
+    assert schedule.referral_pct == Decimal("0.12")
+    assert [(b.max_weight_g, b.fee) for b in schedule.bands.all()] == [(1000, Decimal("9"))]

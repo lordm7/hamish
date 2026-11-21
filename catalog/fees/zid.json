@@ -1,0 +1,16 @@
+[
+  {
+    "category_code": "",
+    "category_name_en": "Channel default",
+    "fulfilment_method": "",
+    "effective_from": "2026-11-21",
+    "referral_pct": "0.0000",
+    "min_referral_fee": "0.00",
+    "fixed_fee": "0.00",
+    "payment_pct": "0.0000",
+    "source_url": "https://zid.sa/en/solutions/payments",
+    "verified_on": "2026-11-21",
+    "notes": "INCOMPLETE: referral 0 and payment_pct 0 are placeholders, NOT real rates. The page shows Growth-plan transaction fees '1% + 1 SAR', '2.3% + 1 SAR', 'Based on the card used' and '3.3% + 1 SAR' (all excluding VAT; 'zero setup or monthly charges') but the payment method behind each rate is not labelled in the text we could read, and other plans are not shown. Zid Pay terms (https://zid.sa/en/legal/zidpay-terms-conditions-sa): fees depend on the subscription package, maximum SAR 200 for Mada. Enter the seller's own rate as a fee override.",
+    "complete": false
+  }
+]
