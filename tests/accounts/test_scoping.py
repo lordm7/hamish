@@ -11,7 +11,7 @@ import pytest
 from django.contrib import admin
 from django.core import serializers
 from django.core.exceptions import ValidationError
-from django.db.models import Count
+from django.db.models import Count, Exists, OuterRef, Subquery
 from django.http import Http404
 from django.test import RequestFactory
 
@@ -82,6 +82,117 @@ def test_guarded_writes_change_nothing(widgets, name):
     with pytest.raises(UnscopedQueryError):
         EVALUATIONS[name](Widget.objects.filter(name="theirs"))
     assert Widget.objects.unscoped().filter(name="theirs").count() == 1
+
+
+# --- Combining querysets (|, &, ^, union, intersection, difference) --------------------------
+# Each lambda gets (a, b) = the two accounts and returns a combined queryset.
+W = Widget.objects
+
+BAD_COMBINATIONS = {
+    # unscoped operand on either side
+    "or_unscoped_right": lambda a, b: W.for_account(a) | W.all(),
+    "or_unscoped_left": lambda a, b: W.all() | W.for_account(a),
+    "and_unscoped_right": lambda a, b: W.for_account(a) & W.all(),
+    "xor_unscoped_right": lambda a, b: W.for_account(a) ^ W.all(),
+    "union_unscoped_right": lambda a, b: W.for_account(a).union(W.all()),
+    "union_unscoped_left": lambda a, b: W.all().union(W.for_account(a)),
+    "union_unscoped_among_many": lambda a, b: W.for_account(a).union(W.for_account(a), W.all()),
+    "intersection_unscoped": lambda a, b: W.for_account(a).intersection(W.all()),
+    "difference_unscoped": lambda a, b: W.for_account(a).difference(W.all()),
+    # sliced operands (Django would rebuild them through the unguarded base manager)
+    "or_sliced_unscoped": lambda a, b: W.all()[:10] | W.filter(pk=-1),
+    "or_sliced_scoped_left": lambda a, b: W.for_account(a)[:10] | W.for_account(a),
+    "or_sliced_scoped_right": lambda a, b: W.for_account(a) | W.for_account(a)[:10],
+    "xor_sliced_scoped": lambda a, b: W.for_account(a)[:10] ^ W.for_account(a),
+    # different accounts / different scopes
+    "or_cross_account": lambda a, b: W.for_account(a) | W.for_account(b),
+    "and_cross_account": lambda a, b: W.for_account(a) & W.for_account(b),
+    "union_cross_account": lambda a, b: W.for_account(a).union(W.for_account(b)),
+    "intersection_cross_account": lambda a, b: W.for_account(a).intersection(W.for_account(b)),
+    "or_account_with_unscoped": lambda a, b: W.for_account(a) | W.unscoped(),
+    # a plain, unguarded queryset of an owned model
+    "union_base_manager": lambda a, b: W.for_account(a).union(Widget._base_manager.all()),
+}
+
+
+@pytest.mark.parametrize("name", sorted(BAD_COMBINATIONS))
+def test_bad_combinations_are_refused(widgets, name):
+    a, b, _wa, _wb = widgets
+    with pytest.raises(UnscopedQueryError):
+        list(BAD_COMBINATIONS[name](a, b))
+
+
+GOOD_COMBINATIONS = {
+    "or_same_account": (lambda a, b: W.for_account(a) | W.for_account(a).filter(name="x"),
+                        ["mine"]),
+    "and_same_account": (lambda a, b: W.for_account(a) & W.for_account(a), ["mine"]),
+    "xor_same_account": (lambda a, b: W.for_account(a) ^ W.for_account(a).filter(pk=-1),
+                         ["mine"]),
+    "union_same_account": (lambda a, b: W.for_account(a).union(W.for_account(a)), ["mine"]),
+    "union_sliced_same_account": (lambda a, b: W.for_account(a)[:5].union(W.for_account(a)),
+                                  ["mine"]),
+    "difference_same_account": (lambda a, b: W.for_account(a).difference(W.for_account(a)),
+                                []),
+    "or_unscoped_both": (lambda a, b: W.unscoped() | W.unscoped(), ["mine", "theirs"]),
+}
+
+
+@pytest.mark.parametrize("name", sorted(GOOD_COMBINATIONS))
+def test_same_scope_combinations_work(widgets, name):
+    a, b, _wa, _wb = widgets
+    build, expected = GOOD_COMBINATIONS[name]
+    combined = build(a, b)
+    assert sorted(w.name for w in combined) == expected
+    assert isinstance(combined, type(W.all()))  # still guarded, never a plain QuerySet
+
+
+def test_related_querysets_combine(widgets):
+    a, _b, wa, _wb = widgets
+    WidgetPart.objects.create(account=a, widget=wa, label="bolt")
+    WidgetPart.objects.create(account=a, widget=wa, label="nut")
+    combined = wa.parts.filter(label="bolt") | wa.parts.filter(label="nut")
+    assert sorted(p.label for p in combined) == ["bolt", "nut"]
+
+
+# --- Subqueries: filter(x__in=qs), Subquery(qs), Exists(qs) ------------------------------------
+
+
+def test_in_filter_with_unscoped_queryset_is_refused(widgets):
+    a, _b, _wa, _wb = widgets
+    with pytest.raises(UnscopedQueryError):
+        W.for_account(a).filter(pk__in=W.all().values("pk"))
+    # also when the outer query is an unguarded model
+    with pytest.raises(UnscopedQueryError):
+        Account.objects.filter(widget__in=W.all())
+
+
+def test_subquery_with_unscoped_queryset_is_refused(widgets):
+    """The reviewer's pooling probe: read another account's widget name via Subquery."""
+    a, _b, _wa, _wb = widgets
+    others = W.exclude(account=OuterRef("account")).values("name")[:1]
+    with pytest.raises(UnscopedQueryError):
+        list(W.for_account(a).annotate(other=Subquery(others)))
+
+
+def test_exists_with_unscoped_queryset_is_refused(widgets):
+    a, _b, _wa, _wb = widgets
+    with pytest.raises(UnscopedQueryError):
+        list(W.for_account(a).filter(Exists(W.exclude(account=OuterRef("account")))))
+    with pytest.raises(UnscopedQueryError):
+        list(Account.objects.filter(Exists(W.filter(account=OuterRef("pk")))))
+
+
+def test_scoped_subqueries_work(widgets):
+    a, _b, wa, _wb = widgets
+    WidgetPart.objects.create(account=a, widget=wa, label="bolt")
+    own = W.for_account(a)
+    assert list(own.filter(pk__in=own.values("pk"))) == [wa]
+    named = own.annotate(n=Subquery(own.filter(pk=OuterRef("pk")).values("name")[:1]))
+    assert [w.n for w in named] == ["mine"]
+    assert list(own.filter(Exists(WidgetPart.objects.for_account(a).filter(
+        widget=OuterRef("pk"))))) == [wa]
+    # a related manager's queryset counts as scoped inside a subquery too
+    assert list(own.filter(pk__in=a.widget_set.values("pk"))) == [wa]
 
 
 def test_chaining_keeps_queryset_unscoped(widgets):

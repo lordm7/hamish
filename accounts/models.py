@@ -20,8 +20,31 @@ run SQL (iterate, count, get, update, delete, ...). If the state is still UNSET 
 that moment, we raise `UnscopedQueryError` instead of running the query. So a
 forgotten `for_account()` fails loudly in tests instead of leaking data in production.
 
-Django copies a queryset on every chained call (`_clone`), so we copy the scope state
-there too: `Product.objects.for_account(a).filter(...)` stays scoped.
+Where the scope is stored
+-------------------------
+The scope lives on the queryset's SQL object (`queryset.query`, our
+`AccountScopedQuery`). Django copies that object on every chained call (filter,
+values, slicing, ...) and also when a queryset is put inside `Subquery()` or
+`Exists()`. Each copy keeps the scope, so `for_account(a).filter(...)` stays scoped.
+
+Three kinds of use are checked
+------------------------------
+1. Running the queryset (iterate, len, get, count, exists, update, delete, ...).
+2. Using it inside another query: `filter(x__in=qs)` (checked when the filter is
+   built, in `resolve_expression`), `Subquery(qs)` and `Exists(qs)` (checked when the
+   outer query is compiled, in `AccountScopedQuery.as_sql`). Rule: a subquery over
+   an owned model must start from `for_account(...)` (or a related manager), even a
+   correlated one with `OuterRef`.
+3. Combining querysets (`|`, `&`, `^`, `union`, `intersection`, `difference`): every
+   operand must be scoped, and all operands must have the *same* scope (same account,
+   or all unscoped, or all related). A sliced operand is refused for `|` and `^`,
+   because Django would rebuild it through the plain, unguarded base manager.
+
+Known limitations (not covered by the guard; code review must catch these)
+-------------------------------------------------------------------------
+- Joins that *start* from an unguarded model, e.g.
+  `Account.objects.filter(product__sku=...)` or `Account.objects.values("product__name")`.
+- Raw SQL (`.raw()`, `connection.cursor()`) and `Model._base_manager`.
 """
 
 from contextlib import contextmanager
@@ -29,6 +52,7 @@ from contextvars import ContextVar
 
 from django.conf import settings
 from django.db import models
+from django.db.models.sql import Query
 
 # --- Scope states -----------------------------------------------------------------------
 SCOPE_UNSET = "unset"
@@ -83,50 +107,76 @@ class UnscopedQueryError(RuntimeError):
     """Raised when an AccountOwned query would run without choosing an account."""
 
 
+def _raise_unscoped(model, operation):
+    raise UnscopedQueryError(
+        f"{model.__name__}.objects.{operation}() ran without an account scope. "
+        f"Use .for_account(account) (views) or .unscoped() (admin/commands only)."
+    )
+
+
+class AccountScopedQuery(Query):
+    """Django's SQL query object, plus the scope.
+
+    `scope` is a pair: (state, account id). The account id is only set for
+    SCOPE_ACCOUNT; it lets us refuse combining two different accounts' querysets.
+    Query.clone() copies every attribute, so the scope travels with each copy.
+    """
+
+    scope = (SCOPE_UNSET, None)
+
+    def as_sql(self, compiler, connection):
+        # Django calls Query.as_sql only when this query is compiled *inside another
+        # query*: Subquery(qs), Exists(qs) or filter(x__in=qs). (A top-level query is
+        # compiled by its own compiler instead, and is checked by the queryset.)
+        if self.scope[0] not in _ALLOWED_SCOPES and not _in_model_validation.get():
+            _raise_unscoped(self.model, "subquery")
+        return super().as_sql(compiler, connection)
+
+
 class AccountScopedQuerySet(models.QuerySet):
     """A QuerySet that refuses to run SQL until it has been scoped (see module docstring)."""
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._scope = SCOPE_UNSET
+    def __init__(self, model=None, query=None, using=None, hints=None):
+        if query is None:
+            query = AccountScopedQuery(model)
+        super().__init__(model=model, query=query, using=using, hints=hints)
+
+    # The scope is read from and written to the SQL query object (see AccountScopedQuery).
+    # getattr with a default: a plain Query (never ours in practice) counts as UNSET.
+    @property
+    def _scope_key(self):
+        return getattr(self._query, "scope", (SCOPE_UNSET, None))
+
+    @property
+    def _scope(self):
+        return self._scope_key[0]
+
+    def _with_scope(self, state, account_id=None):
+        clone = self._chain()
+        clone._query.scope = (state, account_id)
+        return clone
 
     # --- Choosing a scope ----------------------------------------------------------------
 
     def for_account(self, account):
         """Only this account's rows. The normal way to read seller data."""
-        if account is None:
+        if account is None or account.pk is None:
             # Never let `filter(account=None)` stand in for a real scope.
-            raise ValueError("for_account() needs an Account, got None.")
-        clone = self.filter(account=account)
-        clone._scope = SCOPE_ACCOUNT
-        return clone
+            raise ValueError("for_account() needs a saved Account.")
+        return self.filter(account=account)._with_scope(SCOPE_ACCOUNT, account.pk)
 
     def unscoped(self):
         """All accounts' rows, on purpose. Admin and management commands only."""
-        clone = self._chain()
-        clone._scope = SCOPE_UNSCOPED
-        return clone
-
-    # --- Keeping the scope when Django copies the queryset ---------------------------------
-
-    def _clone(self):
-        # Every chained call (filter, exclude, order_by, values, slicing, ...) goes
-        # through _clone. Without this line the copy would fall back to SCOPE_UNSET.
-        clone = super()._clone()
-        clone._scope = self._scope
-        return clone
+        return self._with_scope(SCOPE_UNSCOPED)
 
     # --- The check itself ----------------------------------------------------------------
 
     def _check_scope(self, operation):
         if self._scope in _ALLOWED_SCOPES or _in_model_validation.get():
             return
-        raise UnscopedQueryError(
-            f"{self.model.__name__}.objects.{operation}() ran without an account scope. "
-            f"Use .for_account(account) (views) or .unscoped() (admin/commands only)."
-        )
+        _raise_unscoped(self.model, operation)
 
-    # --- Every place where a QuerySet actually runs SQL ------------------------------------
+    # --- 1. Every place where a QuerySet actually runs SQL ---------------------------------
     # _fetch_all covers: for-loops, list(), len(), bool(), indexing/slicing results,
     # repr(), first()/last()/earliest()/latest() (they evaluate a sliced copy), and
     # values()/values_list() results. The other methods below run SQL without going
@@ -186,6 +236,61 @@ class AccountScopedQuerySet(models.QuerySet):
     # create() and bulk_create() are not guarded: they insert rows the caller supplies
     # (with an account set by the caller) and read nothing back from other accounts.
 
+    # --- 2. Used inside another query: filter(x__in=qs) -----------------------------------
+
+    def resolve_expression(self, *args, **kwargs):
+        # Django calls this when the queryset is a filter value, e.g. filter(pk__in=qs).
+        # Checking here gives the error where the filter is written. Subquery(qs) and
+        # Exists(qs) skip this method; AccountScopedQuery.as_sql catches those.
+        self._check_scope("subquery")
+        return super().resolve_expression(*args, **kwargs)
+
+    # Keep Django's marker: without it the manager would copy this method and look like
+    # an expression itself.
+    resolve_expression.queryset_only = True
+
+    # --- 3. Combining querysets -------------------------------------------------------------
+
+    def _check_combinable(self, operation, others, refuse_slices=False):
+        """All operands must be scoped, with one and the same scope."""
+        self._check_scope(operation)
+        for other in (self, *others):
+            if isinstance(other, AccountScopedQuerySet):
+                other._check_scope(operation)
+                if other._scope_key != self._scope_key:
+                    raise UnscopedQueryError(
+                        f"{operation}: cannot combine querysets with different scopes "
+                        f"({self._scope_key} and {other._scope_key})."
+                    )
+                if refuse_slices and not other.query.can_filter():
+                    raise UnscopedQueryError(
+                        f"{operation}: a sliced queryset cannot be combined; Django would "
+                        f"rebuild it without the account guard. Slice after combining."
+                    )
+            elif isinstance(other, models.QuerySet) and issubclass(other.model, AccountOwned):
+                # e.g. a queryset from Model._base_manager: owned rows with no guard.
+                _raise_unscoped(other.model, operation)
+            # Querysets of non-owned models (e.g. a public Channel list) carry no seller
+            # data, so union() with them is allowed.
+
+    def __and__(self, other):
+        self._check_combinable("&", [other])
+        return super().__and__(other)
+
+    def __or__(self, other):
+        self._check_combinable("|", [other], refuse_slices=True)
+        return super().__or__(other)
+
+    def __xor__(self, other):
+        self._check_combinable("^", [other], refuse_slices=True)
+        return super().__xor__(other)
+
+    def _combinator_query(self, combinator, *other_qs, all=False):
+        # union(), intersection() and difference() all go through here. The result is a
+        # copy of self, so it keeps self's scope (which every operand now shares).
+        self._check_combinable(combinator, other_qs)
+        return super()._combinator_query(combinator, *other_qs, all=all)
+
     @classmethod
     def as_manager(cls):
         """Like QuerySet.as_manager(), but built on AccountScopedManager (see below)."""
@@ -209,7 +314,7 @@ class AccountScopedManager(models.Manager):
     def get_queryset(self):
         queryset = super().get_queryset()
         if getattr(self, "instance", None) is not None:
-            queryset._scope = SCOPE_RELATED
+            queryset._query.scope = (SCOPE_RELATED, None)
         return queryset
 
 
