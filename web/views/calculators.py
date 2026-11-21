@@ -18,6 +18,7 @@ so another seller's listing id answers 404, like a missing one.
 """
 
 from django.shortcuts import render
+from django.utils import timezone
 from django.views import View
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
@@ -38,8 +39,10 @@ def target_result(listing, form):
         "price": price,  # None = no price up to 100,000 SAR reaches the target
         # Compared with the listing's current price: positive = raise the price.
         "difference": price - listing.price if price is not None else None,
-        # Unknown fees make the suggested price too low; the result says so.
+        # Unknown fees or a missing cost make the suggested price too low; the result
+        # says so.
         "fees_incomplete": "fees_incomplete" in listing_breakdown(listing).warnings,
+        "no_cost": listing.product.cost_on(timezone.localdate()) is None,
     }
 
 

@@ -161,7 +161,7 @@ def test_fee_source_precedence(two_accounts):
 
     rule, _ = resolve_fees(a, channel(), "", "", ON, product=product)
     assert rule.sources == {"referral": "actual", "fixed": "seller", "payment": "table",
-                            "fulfilment": "table"}
+                            "fulfilment": "none"}  # self-ship, no bands: not charged
 
     b = listing_breakdown(make_listing(product, price="99"), on=ON)
     assert b.referral_fee == D("9.50")  # the actual amount, not 10% or 15% of 99
@@ -315,3 +315,13 @@ def test_target_search_ignores_actuals_when_listing_price_is_zero(two_accounts):
     make_actual(listing.product, referral_per_unit=D("0.01"))
     # Falls back to the 15% table, so the worked-example answer.
     assert listing_target_price(listing, Target("margin_pct", D("20"))) == D("113.62")
+
+
+def test_self_ship_without_bands_is_not_charged_not_table(two_accounts):
+    """Self-ship with no size bands: fulfilment 0 with source "none", and no warning."""
+    a, _ = two_accounts
+    make_schedule()  # referral only, no bands anywhere
+    b = listing_breakdown(make_listing(make_product(a), price="99"), on=ON)
+    assert b.fulfilment_fee == D("0")
+    assert b.fee_sources["fulfilment"] == "none"
+    assert "fees_incomplete" not in b.warnings

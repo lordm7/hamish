@@ -213,6 +213,10 @@ def test_not_registered_shows_no_output_vat_and_fee_vat_cost(seller):
     assert "VAT 15%" not in rows
     # 15% of (14.85 + 0 + 0 + 12.00) = 4.03, a real cost when VAT is not reclaimable.
     assert rows["VAT on fees (not reclaimable)"] == "−4.03"
+    # 99.00 - 14.85 - 12.00 - 4.03 - 50.00 = 18.12; margin 18.12 / 99.00; ROI 18.12 / 50.00
+    assert rows["Profit per sale"] == "18.12"
+    assert "18.30%" in html
+    assert "36.24%" in html
 
 
 def test_fixed_fee_shown_when_not_zero(seller):
@@ -295,7 +299,7 @@ def test_target_profit_sar(seller):
 def test_target_invalid_input_inline_error(seller):
     client, account, _ = seller
     listing = worked_example(account)
-    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "abc"}, **HX)
+    response = client.post(target_url(listing), {"kind": "profit_sar", "value": "abc"}, **HX)
     assert response.status_code == 200
     html = response.content.decode()
     assert "Enter an amount like 99.50" in html
@@ -332,7 +336,7 @@ def test_target_without_htmx_renders_full_detail_page(seller):
     html = response.content.decode()
     assert "<html" in html  # the whole product page, not a bare partial
     assert "Where you sell it" in html
-    assert "113.62" in card(html, listing) or "113.62" in html
+    assert "113.62" in card(html, listing)  # inside this listing's card
 
 
 def test_target_result_flags_incomplete_fees(seller):
@@ -390,3 +394,98 @@ def test_detail_renders_in_arabic(seller):
     html = detail_html(client, listing.product, lang="ar")
     assert 'dir="rtl"' in html
     assert "9.24" in card(html, listing)
+
+
+# --- Fix round 1: honest upper bounds, missing cost, self-ship ---------------------------
+
+
+def incomplete_listing(account):
+    """A noon listing with a cost but no noon fee table: fees_incomplete."""
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    return make_listing(product, channel_code="noon", price="99")
+
+
+def test_incomplete_card_shows_upper_bounds(seller):
+    client, account, _ = seller
+    listing = incomplete_listing(account)
+    html = card(detail_html(client, listing.product), listing)
+    assert html.count("at most") == 3  # profit, margin and ROI
+    assert "before unknown fees" in html
+    assert "is-upper" in html  # the profit row is muted
+    assert "split-bar" not in html  # no "complete" picture of the price
+
+
+def test_complete_card_has_no_upper_bound(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = card(detail_html(client, listing.product), listing)
+    assert "at most" not in html
+    assert "is-upper" not in html
+    assert "split-bar" in html
+
+
+def test_no_cost_is_not_profitable(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_schedule()
+    listing = make_listing(product, price="99")
+    html = card(detail_html(client, product), listing)
+    assert "Cost missing" in html
+    assert "Profitable" not in html
+    assert "badge-ok" not in html
+    assert "text-ok" not in html  # tiles are muted, not green
+    assert "at most" in html
+    assert "before the missing product cost" in html
+
+
+def test_target_result_notes_missing_cost(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_schedule()
+    listing = make_listing(product, price="99")
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "20"}, **HX)
+    assert "No product cost entered, so this price ignores it." in response.content.decode()
+
+
+def test_target_result_without_note_when_cost_known(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "20"}, **HX)
+    html = response.content.decode()
+    assert "No product cost entered" not in html
+    assert "Some fees are unknown" not in html
+
+
+def test_self_ship_fulfilment_says_not_charged(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    make_schedule()  # referral only, no size bands: self-ship pays no fulfilment fee
+    listing = make_listing(product, price="99")
+    html = card(detail_html(client, product), listing)
+    row = html.split("Fulfilment fee · Self-ship")[1].split('<div class="waterfall-row')[0]
+    assert "Not charged: you ship it yourself" in row
+    assert "verified on" not in row  # it is not a fee-table value
+    assert waterfall_rows(html)["Fulfilment fee · Self-ship"] == "0.00"
+    assert "Fees unknown" not in html
+    assert "Some fees are unknown" not in html
+
+
+@pytest.mark.parametrize("value", ["abc", "-5"])
+def test_target_margin_error_talks_about_margins(seller, value):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": value}, **HX)
+    html = response.content.decode()
+    assert "Enter a margin like 20" in html
+    assert "Enter an amount like 99.50" not in html
+
+
+def test_target_negative_profit_is_refused(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "profit_sar", "value": "-5"}, **HX)
+    html = response.content.decode()
+    assert "Enter an amount like 99.50" in html
+    assert 'aria-invalid="true"' in html

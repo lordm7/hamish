@@ -43,6 +43,8 @@ much to trust it:
     "seller"  - typed in by the seller (a fulfilment_fee_override, or an account override)
     "table"   - from our verified fee table
     "unknown" - we do not know it; the number shown may be too optimistic
+    "none"    - the channel does not charge it (e.g. no fulfilment fee when the seller
+                ships the order themselves); set by the adapter, never a warning
 Priority when choosing: actual, then seller, then table, then unknown.
 If a FeeRule does not say (sources=None), we infer: referral is "table" if we have a
 referral/payment percentage, else "unknown"; fixed is "table". Fulfilment is always
@@ -66,7 +68,7 @@ from pricing.money import VAT_RATE, q
 ZERO = Decimal("0")
 ONE_PLUS_VAT = Decimal("1") + VAT_RATE  # 1.15
 
-FeeSource = Literal["actual", "table", "seller", "unknown"]
+FeeSource = Literal["actual", "table", "seller", "unknown", "none"]
 FulfilmentMethod = Literal["actual", "manual", "band", "none", "missing"]
 
 

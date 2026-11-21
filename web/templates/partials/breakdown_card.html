@@ -16,17 +16,18 @@ The HTML comment at the end marks where the card stops (tests slice the page the
   </div>
 
   <div class="flex flex-col gap-5">
-    {# Margin and ROI, coloured like the profit's status (unknown stays neutral). #}
+    {# Margin and ROI, coloured like the profit's status. When fees or the cost are   #}
+    {# unknown they are only a ceiling: "at most", muted, with the reason underneath. #}
     <dl class="grid grid-cols-2 gap-3">
       <div class="stat">
         <dt class="stat-label">{% translate "Margin" %}</dt>
-        <dd class="stat-value text-xl text-{% if card.status == 'unknown' %}ink{% else %}{{ card.status }}{% endif %}">{% if card.margin_pct is not None %}<span class="money">{{ card.margin_pct|stringformat:".2f" }}%</span>{% else %}—{% endif %}</dd>
-        <dd class="stat-note">{% translate "of net revenue (without VAT)" %}</dd>
+        <dd class="{% if card.upper_bound %}text-lg font-semibold{% else %}stat-value text-xl{% endif %} {{ card.tone_class }}">{% if card.margin_pct is not None %}{% if card.upper_bound %}<span class="text-sm font-medium">{% translate "at most" %}</span> {% endif %}<span class="money">{{ card.margin_pct|stringformat:".2f" }}%</span>{% else %}—{% endif %}</dd>
+        <dd class="stat-note">{% translate "of net revenue (without VAT)" %}{% if card.upper_bound %}, {{ card.upper_note }}{% endif %}</dd>
       </div>
       <div class="stat">
         <dt class="stat-label">{% translate "Return on cost" %}</dt>
-        <dd class="stat-value text-xl text-{% if card.status == 'unknown' %}ink{% else %}{{ card.status }}{% endif %}">{% if card.roi_pct is not None %}<span class="money">{{ card.roi_pct|stringformat:".2f" }}%</span>{% else %}—{% endif %}</dd>
-        <dd class="stat-note">{% translate "profit ÷ product cost" %}</dd>
+        <dd class="{% if card.upper_bound %}text-lg font-semibold{% else %}stat-value text-xl{% endif %} {{ card.tone_class }}">{% if card.roi_pct is not None %}{% if card.upper_bound %}<span class="text-sm font-medium">{% translate "at most" %}</span> {% endif %}<span class="money">{{ card.roi_pct|stringformat:".2f" }}%</span>{% else %}—{% endif %}</dd>
+        <dd class="stat-note">{% translate "profit ÷ product cost" %}{% if card.upper_bound and card.roi_pct is not None %}, {{ card.upper_note }}{% endif %}</dd>
       </div>
     </dl>
 

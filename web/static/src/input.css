@@ -387,6 +387,7 @@
   .source-seller { color: var(--color-petrol); }
   .source-actual { color: var(--color-ok); }
   .source-unknown { color: var(--color-unknown); font-weight: 600; }
+  .source-none { color: var(--color-ink-faint); }
 
   /* ---- Waterfall: price -> VAT -> fees -> costs -> ads -> returns -> profit. */
   .waterfall { display: flex; flex-direction: column; }
@@ -423,6 +424,9 @@
   .waterfall-row.is-total.is-ok .waterfall-amount { color: var(--color-ok); }
   .waterfall-row.is-total.is-thin .waterfall-amount { color: var(--color-thin); }
   .waterfall-row.is-total.is-loss .waterfall-amount { color: var(--color-loss); }
+  /* A profit that is only a ceiling (unknown fees or no cost): "at most", muted. */
+  .waterfall-row.is-total.is-upper .waterfall-amount { color: var(--color-ink-soft); font-weight: 600; font-size: var(--text-lg); }
+  .waterfall-qualifier { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink-soft); }
   /* A fee or cost we do not know: says "not counted" instead of a silent 0.00. */
   .waterfall-row.is-missing {
     background: var(--color-unknown-wash);

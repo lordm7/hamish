@@ -5,6 +5,7 @@ The answer of the target-price calculator. Context: listing, target with
   price       the lowest price that reaches it, or None (not reachable)
   difference  price - the listing's current price (None when not reachable)
   fees_incomplete  True when some fees are unknown (the real price needed is higher)
+  no_cost     True when the product has no cost yet (the price ignores it)
 {% endcomment %}<div class="target-result mt-4" role="status" tabindex="-1" autofocus>
   {% if target.price is not None %}
     <p class="text-2xl font-semibold">{% include "partials/amount.html" with value=target.price %}</p>
@@ -19,5 +20,8 @@ The answer of the target-price calculator. Context: listing, target with
   {% endif %}
   {% if target.fees_incomplete %}
     <p class="mt-2 text-xs text-ink-soft">{% translate "Some fees are unknown, so the real price needed is probably higher." %}</p>
+  {% endif %}
+  {% if target.no_cost %}
+    <p class="mt-2 text-xs text-ink-soft">{% translate "No product cost entered, so this price ignores it." %}</p>
   {% endif %}
 </div>

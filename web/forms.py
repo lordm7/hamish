@@ -423,6 +423,9 @@ TARGET_KIND_CHOICES = [
 ]
 
 
+MARGIN_INVALID = _("Enter a margin like 20")
+
+
 class TargetForm(forms.Form):
     """"What price do I need?": a target margin (%) or a profit per sale (SAR).
 
@@ -436,3 +439,11 @@ class TargetForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         _style_widgets(self)
+
+    def clean(self):
+        cleaned = super().clean()
+        # MoneyField's error talks about money ("Enter an amount like 99.50"); for a
+        # margin target say what a margin looks like instead.
+        if cleaned.get("kind") == "margin_pct" and "value" in self.errors:
+            self.errors["value"] = self.error_class([MARGIN_INVALID])
+        return cleaned

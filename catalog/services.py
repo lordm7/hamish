@@ -173,6 +173,13 @@ def resolve_fees(
             # A method such as "fba" was asked for but no table has its fees: never a
             # silent 0. "unknown" makes the engine warn "fees_incomplete".
             sources["fulfilment"] = "unknown"
+        elif schedule is not None:
+            # Self-ship (no method), the channel's fees are known, and it has no size
+            # bands: the marketplace charges no fulfilment fee at all. That 0 is not a
+            # number read from a fee table, so it gets its own honest source "none"
+            # (not "table", and not "unknown": it is no reason to warn). Without any
+            # schedule we know nothing about the channel, so it stays "unknown".
+            sources["fulfilment"] = "none"
 
     # --- Step 2: the seller's override replaces non-null fields ------------------------
     actuals = {}

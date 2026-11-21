@@ -55,21 +55,30 @@ WARNING_MESSAGES = {
 
 UNKNOWN_FEE_HINT = _("Unknown: enter it in Settings or on the listing")
 NO_COST_HINT = _("No cost entered yet: add it under Costs")
+NOT_CHARGED_HINT = _("Not charged: you ship it yourself")
 
 
-def profit_status(result: Breakdown, thin_margin_pct: Decimal) -> str:
-    """The badge for a breakdown: loss, thin, unknown or ok (checked in that order).
+def profit_status(result: Breakdown, thin_margin_pct: Decimal, has_cost=True) -> str:
+    """The badge for a breakdown: loss, thin, nocost, unknown or ok (checked in that order).
 
-    Unknown fees can only make the profit lower, so a loss or a thin margin is still
-    true; only an "ok" result becomes "unknown" when some fees are missing.
+    A missing cost or unknown fees can only make the profit lower, so a loss or a thin
+    margin is still true; only an "ok" result becomes "nocost" (no product cost entered)
+    or "unknown" (some fees missing), because we cannot call it profitable.
     """
     if result.profit < 0:
         return "loss"
     if result.margin_pct is None or result.margin_pct < thin_margin_pct:
         return "thin"
+    if not has_cost:
+        return "nocost"
     if "fees_incomplete" in result.warnings:
         return "unknown"
     return "ok"
+
+
+# Text colour of the margin/ROI tiles per status. Literal class names, so Tailwind
+# finds them in this file (a class built in the template would need a safelist).
+STATUS_TEXT_CLASS = {"ok": "text-ok", "thin": "text-thin", "loss": "text-loss"}
 
 
 def _row(key, label, amount, source="", source_label="", unknown=False, detail=""):
@@ -91,6 +100,8 @@ def _fee_row(key, label, amount, source):
     if source == "unknown" and amount == ZERO:
         return _row(key, label, amount, source="unknown", source_label=UNKNOWN_FEE_HINT,
                     unknown=True)
+    if source == "none":  # the channel does not charge it (self-ship fulfilment)
+        return _row(key, label, amount, source="none", source_label=NOT_CHARGED_HINT)
     return _row(key, label, amount, source=source)
 
 
@@ -151,10 +162,22 @@ def card_context(listing, result: Breakdown, account, has_cost) -> dict:
         return_detail=return_detail,
     )
 
+    # Unknown fees or a missing cost can only lower the profit, so the figures shown
+    # are an upper bound: the card says "at most" and tones them down.
+    fees_incomplete = "fees_incomplete" in result.warnings
+    upper_bound = fees_incomplete or not has_cost
+    if fees_incomplete and not has_cost:
+        upper_note = _("before unknown fees and the missing cost")
+    elif fees_incomplete:
+        upper_note = _("before unknown fees")
+    else:
+        upper_note = _("before the missing product cost")
+
     # The split bar: what share of the price each deduction takes, and the profit.
-    # Only drawn when there is a profit; with a loss the parts add up to more than 100%.
+    # Only drawn for a profit we fully know; with a loss the parts add up to more than
+    # 100%, and with unknown parts the picture would look complete when it is not.
     price = result.price
-    show_split = result.profit > 0 and price > 0
+    show_split = result.profit > 0 and price > 0 and not upper_bound
     if show_split:
         for row in rows:
             row["share"] = float(-row["amount"] / price * 100)
@@ -163,13 +186,18 @@ def card_context(listing, result: Breakdown, account, has_cost) -> dict:
     warnings = list(result.warnings)
     if not has_cost:
         warnings.append("no_cost")
+    status = profit_status(result, account.thin_margin_pct, has_cost)
     return {
         "price": price,
         "rows": rows,
         "profit": result.profit,
         "margin_pct": result.margin_pct,
         "roi_pct": result.roi_pct,
-        "status": profit_status(result, account.thin_margin_pct),
+        "status": status,
+        # Upper bound: the template shows "at most" and the note, in muted colours.
+        "upper_bound": upper_bound,
+        "upper_note": upper_note if upper_bound else "",
+        "tone_class": "text-ink-soft" if upper_bound else STATUS_TEXT_CLASS.get(status, ""),
         "warnings": [WARNING_MESSAGES.get(code, code) for code in warnings],
         "verified_on": result.verified_on,
         "show_split": show_split,
