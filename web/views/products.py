@@ -41,7 +41,8 @@ from django_htmx.http import reswap, retarget
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
 from catalog.models import FeeSchedule, Listing, Product, ProductCost
-from catalog.services import landed_cost_sar
+from catalog.services import landed_cost_sar, listing_breakdown
+from web.breakdown import card_context
 from web.forms import (
     DUPLICATE_CHANNEL,
     DUPLICATE_SKU,
@@ -49,6 +50,7 @@ from web.forms import (
     ListingForm,
     ProductCostForm,
     ProductForm,
+    TargetForm,
     category_label,
 )
 
@@ -153,18 +155,41 @@ def costs_context(request, product, form=None):
     }
 
 
+def target_form(request, listing, data=None):
+    """The inline "what price do I need?" form of one listing card.
+
+    It starts at the seller's own target margin (Account.target_margin_pct, default 20%).
+    """
+    initial = {"kind": "margin_pct", "value": request.account.target_margin_pct}
+    return TargetForm(data=data, initial=initial, auto_id=f"target-{listing.pk}-%s")
+
+
 def listings_context(request, product, form=None):
-    """Everything partials/listing_section.html needs."""
-    listings = list(product.listings.select_related("channel").order_by("channel_id"))
+    """Everything partials/listing_section.html needs, including each profit card.
+
+    Each listing's fees are resolved ONCE (inside listing_breakdown), and the card is
+    built from that single Breakdown, so the query count grows per listing, never per
+    fee row.
+    """
+    listings = list(
+        product.listings.select_related("channel", "account").order_by("channel_id")
+    )
     # Readable names for each listing's fulfilment method and category.
     fulfilment_names = dict(FULFILMENT_CHOICES)
     category_names = category_labels({listing.channel_id for listing in listings})
+    today = timezone.localdate()
+    has_cost = product.cost_on(today) is not None
     for listing in listings:
         listing.fulfilment_label = fulfilment_names.get(
             listing.fulfilment_method, listing.fulfilment_method
         )
         code = listing.category_code
         listing.category_label = category_names.get((listing.channel_id, code), code)
+        # The profit card (partials/breakdown_card.html) and its target-price form.
+        result = listing_breakdown(listing, on=today)
+        listing.card = card_context(listing, result, request.account, has_cost)
+        listing.target_form = target_form(request, listing)
+        listing.target = None  # filled in by the target view when it renders the page
     return {
         "product": product,
         "listings": listings,

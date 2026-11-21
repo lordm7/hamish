@@ -11,7 +11,7 @@ confirmation page. The card's id ("listing-<pk>") is the swap target.
         {{ listing.fulfilment_label }}{% if listing.category_code %} · {{ listing.category_label }}{% endif %}
       </p>
     </div>
-    <div class="text-end">
+    <div class="ms-auto text-end">
       <p class="stat-label">{% translate "Price incl. VAT" %}</p>
       <p class="text-xl font-semibold">{% include "partials/amount.html" with value=listing.price %}</p>
     </div>
@@ -28,7 +28,8 @@ confirmation page. The card's id ("listing-<pk>") is the swap target.
     </dl>
   {% endif %}
 
-  {# BREAKDOWN SLOT: Task 9 renders this listing's profit breakdown card here. #}
+  {# The profit of one sale on this channel, line by line, plus the target-price calculator. #}
+  {% include "partials/breakdown_card.html" %}
 
   <div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
     {% url 'listing_edit' listing.pk as edit_url %}

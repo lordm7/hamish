@@ -1,0 +1,18 @@
+{% load i18n %}{% comment %}
+"What price do I need?": the target-price calculator on a listing's profit card.
+Context: listing, form (web/forms.py TargetForm), target (None, or the result dict from
+web/views/calculators.py target_result()).
+With HTMX the form posts in place and the answer replaces this whole block
+(id="target-<pk>"); without JS it is a normal POST that re-renders the product page.
+The result (or the first invalid field) has autofocus, so after the swap focus moves
+there and screen readers read it out.
+{% endcomment %}{% url 'listing_target' listing.pk as action %}<div id="target-{{ listing.pk }}" class="target-calc">
+  <h5 class="font-semibold">{% translate "What price do I need?" %}</h5>
+  <form class="mt-3 grid grid-cols-2 items-start gap-3" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#target-{{ listing.pk }}" hx-swap="outerHTML" hx-disabled-elt="find button" novalidate>
+    {% csrf_token %}
+    {% include "partials/field.html" with field=form.kind %}
+    {% include "partials/field.html" with field=form.value %}
+    <button type="submit" class="btn btn-secondary btn-sm col-span-2 justify-self-start">{% translate "Find the price" %}</button>
+  </form>
+  {% if target %}{% include "partials/target_result.html" %}{% endif %}
+</div>

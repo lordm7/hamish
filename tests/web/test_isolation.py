@@ -22,6 +22,7 @@ URLS_WITH_PK = [
     ("listing_create", "product"),
     ("listing_edit", "listing"),
     ("listing_delete", "listing"),
+    ("listing_target", "listing"),
 ]
 
 
@@ -40,17 +41,20 @@ def setup(client, two_accounts):
 VALID_POST = {
     "name_en": "Hijacked", "sku": "HACK", "purchase": "1", "currency": "SAR",
     "effective_from": "2026-01-01", "channel": "", "price": "1", "own_shipping": "0",
+    "kind": "margin_pct", "value": "20",
 }
 
 
 def expected_status(name, method):
-    """404 everywhere, except POST to the read-only product page.
+    """404 everywhere, except the wrong method on a one-method page.
 
-    That page only answers GET, so a POST gets 405 Method Not Allowed for EVERY id
-    (own, foreign or missing; see test_detail_post_is_405_for_own_product_too), which
-    reveals nothing about whether another seller's id exists.
+    The product page only answers GET and the target calculator only POST, so the other
+    method gets 405 Method Not Allowed for EVERY id (own, foreign or missing; see
+    test_detail_post_is_405_for_own_product_too), which reveals nothing about whether
+    another seller's id exists.
     """
-    return 405 if (name, method) == ("product_detail", "post") else 404
+    wrong_method = {("product_detail", "post"), ("listing_target", "get")}
+    return 405 if (name, method) in wrong_method else 404
 
 
 @pytest.mark.parametrize("method", ["get", "post"])

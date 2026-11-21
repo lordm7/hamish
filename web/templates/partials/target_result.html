@@ -1,0 +1,23 @@
+{% load i18n money %}{% comment %}
+The answer of the target-price calculator. Context: listing, target with
+  kind        "margin_pct" | "profit_sar"
+  value       the seller's target (Decimal)
+  price       the lowest price that reaches it, or None (not reachable)
+  difference  price - the listing's current price (None when not reachable)
+  fees_incomplete  True when some fees are unknown (the real price needed is higher)
+{% endcomment %}<div class="target-result mt-4" role="status" tabindex="-1" autofocus>
+  {% if target.price is not None %}
+    <p class="text-2xl font-semibold">{% include "partials/amount.html" with value=target.price %}</p>
+    <p class="mt-1 text-sm text-ink-soft">
+      {% if target.kind == "margin_pct" %}{% blocktranslate with pct=target.value|plain_number %}to reach <span class="money">{{ pct }}%</span> margin{% endblocktranslate %}{% else %}{% blocktranslate with amount=target.value|money %}to make <span class="money">{{ amount }}</span> SAR profit per sale{% endblocktranslate %}{% endif %}
+    </p>
+    <p class="mt-2 text-sm font-medium">
+      {% if target.difference > 0 %}{% blocktranslate with amount=target.difference|money %}<span class="money">+{{ amount }}</span> SAR vs your price{% endblocktranslate %}{% elif target.difference < 0 %}{% blocktranslate with amount=target.difference|money %}<span class="money">{{ amount }}</span> SAR vs your price{% endblocktranslate %}{% else %}{% translate "Same as your price" %}{% endif %}
+    </p>
+  {% else %}
+    <p class="flex items-center gap-2 font-semibold text-loss">{% include "partials/icon.html" with name="x" %}{% translate "Not reachable with these fees and costs" %}</p>
+  {% endif %}
+  {% if target.fees_incomplete %}
+    <p class="mt-2 text-xs text-ink-soft">{% translate "Some fees are unknown, so the real price needed is probably higher." %}</p>
+  {% endif %}
+</div>

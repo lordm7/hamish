@@ -79,6 +79,7 @@ def example_breakdown():
         "price": price,
         "rows": rows,
         "profit": result.profit,
+        "status": "ok",  # the profit badge on the total row
         "verified_on": result.verified_on,
         # Margin as the engine defines it: profit / net revenue (17.00 / 100.00).
         "margin_pct": result.margin_pct,

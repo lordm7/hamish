@@ -20,7 +20,8 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - Design spec (source of truth): `docs/superpowers/specs/2026-11-21-profit-core-design.md`
 - Overview PDF for the user: `docs/Hamish-Project-Overview.pdf` (also on the Desktop)
 - Design system: tokens + components in `web/static/src/input.css`; partials in `web/templates/partials/` (amount, badge, source_tag, waterfall_row, field, estimate_note, icon); form widgets via `{% field_widget %}` (`web/templatetags/formfields.py`); live gallery at `/en/_styleguide/` (DEBUG only); screenshots in `docs/screenshots/`
-- Products/costs/listings: `web/forms.py` (MoneyField parses Arabic digits), `web/views/products.py` (HTMX pattern documented in its docstring), `web/urls.py`; product page partials `partials/{cost_section,cost_form,listing_section,listing_row,listing_form}.html`; Task 9's breakdown slot is marked in `listing_row.html`
+- Products/costs/listings: `web/forms.py` (MoneyField parses Arabic digits), `web/views/products.py` (HTMX pattern documented in its docstring), `web/urls.py`; product page partials `partials/{cost_section,cost_form,listing_section,listing_row,listing_form}.html`
+- Profit card: `web/breakdown.py` (Breakdown -> waterfall rows, status, warning texts; no DB), `partials/breakdown_card.html` built from the shared `partials/waterfall.html` + `split_bar.html` (also used by the landing hero); target calculator `web/views/calculators.py` (`POST listings/<pk>/target/`, POST-only) + `partials/target_{calc,result}.html`; cards are computed in `products.listings_context()` (fees resolved once per listing, ~5 queries each)
 - Planned: `pricing/engine.py` (pure-Python profit engine, no Django imports), `ai/` (swappable AI provider)
 
 ## Conventions

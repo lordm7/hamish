@@ -413,3 +413,26 @@ class ListingForm(forms.ModelForm):
                                _("This category is not in the %(channel)s fee table.")
                                % {"channel": channel.display_name})
         return cleaned
+
+
+# --- Target price -----------------------------------------------------------------------
+
+TARGET_KIND_CHOICES = [
+    ("margin_pct", _("Margin %")),
+    ("profit_sar", _("Profit in SAR")),
+]
+
+
+class TargetForm(forms.Form):
+    """"What price do I need?": a target margin (%) or a profit per sale (SAR).
+
+    Not a ModelForm: nothing is saved. The view hands the cleaned values to
+    catalog.services.listing_target_price(). MoneyField accepts Arabic digits here too.
+    """
+
+    kind = forms.ChoiceField(label=_("Target"), choices=TARGET_KIND_CHOICES)
+    value = MoneyField(label=_("Value"), max_digits=12, decimal_places=2)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        _style_widgets(self)

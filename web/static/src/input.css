@@ -133,6 +133,11 @@
     --color-split-cost: #56676d;
     --color-split-ads: #94a6aa;
     --color-split-returns: #cdd5d3;
+    /* Extra deductions that only real listings have (the landing example has none). */
+    --color-split-fixed: #2f6f78;
+    --color-split-payment: #84aeb3;
+    --color-split-feevat: #a7b3b0;
+    --color-split-shipping: #6f8287;
   }
 
   ::selection { background: var(--color-petrol-wash); }
@@ -381,6 +386,7 @@
   .source-table { color: var(--color-ink-faint); }
   .source-seller { color: var(--color-petrol); }
   .source-actual { color: var(--color-ok); }
+  .source-unknown { color: var(--color-unknown); font-weight: 600; }
 
   /* ---- Waterfall: price -> VAT -> fees -> costs -> ads -> returns -> profit. */
   .waterfall { display: flex; flex-direction: column; }
@@ -412,11 +418,47 @@
     margin-block-start: 0.25rem;
     padding-block-start: 0.875rem;
   }
-  .waterfall-row.is-total .waterfall-label { font-weight: 700; font-size: var(--text-lg); }
+  .waterfall-row.is-total .waterfall-label { font-weight: 700; font-size: var(--text-lg); flex-wrap: wrap; row-gap: 0.25rem; }
   .waterfall-row.is-total .waterfall-amount { font-weight: 700; font-size: var(--text-xl); }
   .waterfall-row.is-total.is-ok .waterfall-amount { color: var(--color-ok); }
   .waterfall-row.is-total.is-thin .waterfall-amount { color: var(--color-thin); }
   .waterfall-row.is-total.is-loss .waterfall-amount { color: var(--color-loss); }
+  /* A fee or cost we do not know: says "not counted" instead of a silent 0.00. */
+  .waterfall-row.is-missing {
+    background: var(--color-unknown-wash);
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-sm);
+  }
+  .waterfall-unknown {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-style: italic;
+    color: var(--color-unknown);
+  }
+  .waterfall-detail { grid-column: 1; font-size: var(--text-xs); color: var(--color-ink-soft); }
+
+  /* The ledger's double margin rule without the panel around it, for money blocks that
+     already sit inside a card (e.g. the profit breakdown in a listing card). */
+  .ledger-rule { position: relative; padding-inline-start: 1.25rem; }
+  .ledger-rule::before,
+  .ledger-rule::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    border-inline-start: 2px solid var(--color-petrol);
+  }
+  .ledger-rule::before { inset-inline-start: 0; opacity: 0.85; }
+  .ledger-rule::after { inset-inline-start: 5px; border-inline-start-width: 1px; opacity: 0.35; }
+
+  /* Target-price calculator on a profit card. */
+  .target-calc {
+    background: var(--color-paper);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.125rem;
+  }
+  .target-result { outline: none; border-block-start: 1px solid var(--color-line); padding-block-start: 0.875rem; }
 
   /* Price split bar under a waterfall: where each riyal of the price goes. */
   .split-bar {

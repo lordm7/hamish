@@ -147,6 +147,7 @@ Later pages copy markup from here. Strings are translatable like any page.
       <h2 class="text-xl mb-4">{% translate "Loss total and alerts" %}</h2>
       <div class="ledger">
         <div class="waterfall">
+          {% include "partials/waterfall_row.html" with label=_("Referral fee") amount=0 source="unknown" source_label=_("Unknown: enter it in Settings or on the listing") unknown=True %}
           {% include "partials/waterfall_row.html" with label=_("Profit") amount=loss_example kind="total" status="loss" %}
         </div>
       </div>

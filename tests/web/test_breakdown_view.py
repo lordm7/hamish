@@ -1,0 +1,392 @@
+"""Task 9: the profit breakdown card per listing and the inline target-price calculator.
+
+The worked example (Task 2) runs through every layer here: price 99, referral 15%,
+fulfilment 12 (entered by the seller), costs 40/5/3/2, VAT-registered seller
+-> profit 9.24, margin 10.73%; target 20% margin -> 113.62; with ads 5 and
+returns 8% x 25 -> profit 2.24.
+"""
+
+import re
+from decimal import Decimal
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
+
+from catalog.services import listing_target_price
+from pricing.engine import Target
+from tests.factories import make_cost, make_listing, make_product, make_schedule
+
+pytestmark = pytest.mark.django_db
+
+HX = {"HTTP_HX_REQUEST": "true"}
+UNREACHABLE = "Not reachable with these fees and costs"
+
+
+@pytest.fixture
+def seller(client, two_accounts):
+    """A logged-in client for seller A. Returns (client, account A, account B)."""
+    account_a, account_b = two_accounts
+    client.force_login(account_a.memberships.get().user)
+    return client, account_a, account_b
+
+
+def worked_example(account, **listing_fields):
+    """The worked example built from database rows (same as tests/catalog/test_services)."""
+    account.vat_registered = True
+    account.save()
+    make_schedule(referral_pct=Decimal("0.15"))  # amazon_sa, verified on 1 Nov 2026
+    product = make_product(account)
+    make_cost(product, purchase="40", inbound="5", customs="3", packaging="2")
+    fields = {"fulfilment_fee_override": Decimal("12"), **listing_fields}
+    return make_listing(product, price="99", **fields)
+
+
+def detail_html(client, product, lang="en"):
+    url = reverse("product_detail", args=[product.pk])
+    if lang != "en":
+        url = url.replace("/en/", f"/{lang}/", 1)
+    response = client.get(url)
+    assert response.status_code == 200
+    return response.content.decode()
+
+
+def card(html, listing):
+    """Only the breakdown card of one listing (between its id and its end marker)."""
+    start = html.index(f'id="breakdown-{listing.pk}"')
+    end = html.index(f"<!-- /breakdown-{listing.pk} -->", start)
+    return html[start:end]
+
+
+def text(html):
+    """The page text without tags (amounts sit in <span class="money"> inside sentences)."""
+    return re.sub(r"<[^>]+>", "", html)
+
+
+def target_url(listing):
+    return reverse("listing_target", args=[listing.pk])
+
+
+# --- The brief's tests ------------------------------------------------------------------
+
+
+def test_detail_shows_worked_example_numbers(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = card(detail_html(client, listing.product), listing)
+    assert "9.24" in html
+    assert "10.73" in html
+
+
+def test_ads_and_returns_lines_shown(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    product = listing.product
+    product.ad_cost_per_unit = Decimal("5")
+    product.return_rate_pct = Decimal("8")
+    product.cost_per_return = Decimal("25")
+    product.save()
+    html = card(detail_html(client, product), listing)
+    assert "2.24" in html
+    rows = waterfall_rows(html)
+    assert rows["Ads per unit sold"] == "−5.00"
+    assert rows["Returns allowance"] == "−2.00"
+
+
+def test_fee_source_labels_shown(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = card(detail_html(client, listing.product), listing)
+    assert "fee table (verified on <bdi>1 Nov 2026</bdi>)" in html  # referral
+    assert "entered by seller" in html  # the listing's own fulfilment fee
+
+
+def test_detail_shows_estimate_and_verified_date(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = card(detail_html(client, listing.product), listing)
+    assert "Estimate · fees verified on <bdi>1 Nov 2026</bdi>" in html
+
+
+def test_fees_missing_warning_rendered(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    listing = make_listing(product, channel_code="noon", price="99")  # noon: no schedule
+    html = card(detail_html(client, product), listing)
+    assert "badge-unknown" in html
+    assert "Fees unknown" in html
+    assert "Some fees are unknown, so the real profit is probably lower." in html
+    # Unknown fee rows say so, never a silent 0.00.
+    assert "Unknown: enter it in Settings or on the listing" in html
+    assert "not counted" in html
+
+
+def test_target_endpoint_returns_113_62(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "20"}, **HX)
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "113.62" in html
+    assert "to reach 20% margin" in text(html)
+    assert "+14.62" in html  # 113.62 - 99.00, compared with the current price
+    assert "<html" not in html  # an HTMX partial, not a full page
+
+
+def test_target_unreachable_message(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "100"}, **HX)
+    assert response.status_code == 200
+    assert UNREACHABLE in response.content.decode()
+
+
+def test_target_endpoint_isolation_404(seller):
+    client, _, account_b = seller
+    other = worked_example(account_b)
+    data = {"kind": "margin_pct", "value": "20"}
+    assert client.post(target_url(other), data, **HX).status_code == 404
+    assert client.post(target_url(other), data).status_code == 404
+
+
+# --- Ruling tests -----------------------------------------------------------------------
+
+
+def waterfall_rows(html):
+    """{row label: amount text} for the waterfall rows in `html` ("not counted" if unknown)."""
+    rows = {}
+    for chunk in html.split('<div class="waterfall-row')[1:]:
+        label_html = re.search(r'<span class="waterfall-label[^"]*">(.*?)</span>\s*'
+                               r'<span class="waterfall-amount">', chunk, re.S).group(1)
+        label_html = label_html.split('<span class="badge')[0]  # drop the status badge
+        label = re.sub(r"<[^>]+>", "", label_html).strip()
+        if "waterfall-unknown" in chunk:
+            rows[label] = "not counted"
+        else:
+            rows[label] = re.search(r'<span class="money">(.*?)</span>', chunk).group(1)
+    return rows
+
+
+def test_waterfall_order_and_amounts_registered(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = card(detail_html(client, listing.product), listing)
+    rows = waterfall_rows(html)
+    assert list(rows) == [
+        "Sale price, VAT included",
+        "VAT 15%",
+        "Referral fee",
+        "Payment fee",
+        "Fulfilment fee · Self-ship",
+        "Product cost (landed)",
+        "Ads per unit sold",
+        "Returns allowance",
+        "Profit per sale",
+    ]
+    assert rows["Sale price, VAT included"] == "99.00"
+    assert rows["VAT 15%"] == "−12.91"
+    assert rows["Referral fee"] == "−14.85"
+    assert rows["Fulfilment fee · Self-ship"] == "−12.00"
+    assert rows["Product cost (landed)"] == "−50.00"
+    assert rows["Profit per sale"] == "9.24"
+    assert "Fixed fee" not in html  # 0 and from the table: hidden
+
+
+def test_margin_and_roi_shown(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = card(detail_html(client, listing.product), listing)
+    assert "10.73%" in html  # 9.24 / 86.09
+    assert "18.48%" in html  # ROI: 9.24 / 50.00
+
+
+def test_not_registered_shows_no_output_vat_and_fee_vat_cost(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    account.vat_registered = False
+    account.save()
+    html = card(detail_html(client, listing.product), listing)
+    rows = waterfall_rows(html)
+    assert "No VAT registration: no output VAT" in rows
+    assert "VAT 15%" not in rows
+    # 15% of (14.85 + 0 + 0 + 12.00) = 4.03, a real cost when VAT is not reclaimable.
+    assert rows["VAT on fees (not reclaimable)"] == "−4.03"
+
+
+def test_fixed_fee_shown_when_not_zero(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_schedule(fixed_fee=Decimal("2.50"))
+    listing = make_listing(product, price="99")
+    rows = waterfall_rows(card(detail_html(client, product), listing))
+    assert rows["Fixed fee"] == "−2.50"
+
+
+def test_own_shipping_row_and_fulfilment_method_label(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_schedule()
+    listing = make_listing(product, price="99", fulfilment_method="fba",
+                           fulfilment_fee_override=Decimal("9"), own_shipping=Decimal("4"))
+    rows = waterfall_rows(card(detail_html(client, product), listing))
+    assert rows["Product cost (landed)"] == "not counted"  # no cost entered
+    assert rows["Fulfilment fee · FBA"] == "−9.00"
+    assert rows["Your shipping"] == "−4.00"
+
+
+@pytest.mark.parametrize(
+    ("price", "thin_pct", "badge", "word"),
+    [
+        ("99", "10", "badge-ok", "Profitable"),  # margin 10.73% >= 10
+        ("99", "15", "badge-thin", "Thin margin"),  # 10.73% < 15
+        ("80", "10", "badge-loss", "Loss"),  # profit < 0
+    ],
+)
+def test_status_badge(seller, price, thin_pct, badge, word):
+    client, account, _ = seller
+    listing = worked_example(account)
+    listing.price = Decimal(price)
+    listing.save()
+    account.thin_margin_pct = Decimal(thin_pct)
+    account.save()
+    html = card(detail_html(client, listing.product), listing)
+    assert badge in html
+    assert word in html
+
+
+def test_fulfilment_missing_warning_text(seller):
+    client, account, _ = seller
+    product = make_product(account)  # no weight or size, so no band can match
+    make_schedule(fulfilment_method="", bands=[(500, 30, 8)])
+    listing = make_listing(product, price="99")
+    html = card(detail_html(client, product), listing)
+    assert "No size band matches this product" in html
+    assert "badge-unknown" in html
+
+
+def test_no_cost_warning(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_schedule()
+    listing = make_listing(product, price="99")
+    html = card(detail_html(client, product), listing)
+    assert "No product cost entered yet" in html
+
+
+def test_target_accepts_arabic_digits(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "٢٠"}, **HX)
+    assert "113.62" in response.content.decode()
+
+
+def test_target_profit_sar(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    expected = listing_target_price(listing, Target("profit_sar", Decimal("20")))
+    response = client.post(target_url(listing), {"kind": "profit_sar", "value": "20"}, **HX)
+    html = response.content.decode()
+    assert f"{expected:,.2f}" in html
+    assert "to make 20.00 SAR profit per sale" in text(html)
+
+
+def test_target_invalid_input_inline_error(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "abc"}, **HX)
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "Enter an amount like 99.50" in html
+    assert 'aria-invalid="true"' in html
+    assert UNREACHABLE not in html
+
+
+def test_target_invalid_kind_inline_error(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "nonsense", "value": "20"}, **HX)
+    assert response.status_code == 200
+    assert "113.62" not in response.content.decode()
+
+
+def test_target_get_is_405(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    assert client.get(target_url(listing)).status_code == 405
+
+
+def test_target_anonymous_redirects_to_login(client, two_accounts):
+    listing = worked_example(two_accounts[0])
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "20"})
+    assert response.status_code == 302
+    assert "login" in response.url
+
+
+def test_target_without_htmx_renders_full_detail_page(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "20"})
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert "<html" in html  # the whole product page, not a bare partial
+    assert "Where you sell it" in html
+    assert "113.62" in card(html, listing) or "113.62" in html
+
+
+def test_target_result_flags_incomplete_fees(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    listing = make_listing(product, channel_code="noon", price="99")
+    response = client.post(target_url(listing), {"kind": "margin_pct", "value": "20"}, **HX)
+    assert "Some fees are unknown" in response.content.decode()
+
+
+def test_listing_section_htmx_response_keeps_breakdown(seller):
+    """After an inline listing edit, the swapped-in section still has the cards."""
+    client, account, _ = seller
+    listing = worked_example(account)
+    data = {"channel": str(listing.channel_id), "price": "99.00", "fulfilment_method": "",
+            "category_code": "", "fulfilment_fee_override": "12", "own_shipping": "0"}
+    response = client.post(reverse("listing_edit", args=[listing.pk]), data, **HX)
+    html = response.content.decode()
+    assert f'id="breakdown-{listing.pk}"' in html
+    assert "9.24" in html
+
+
+def count_detail_queries(client, product):
+    with CaptureQueriesContext(connection) as queries:
+        detail_html(client, product)
+    return len(queries)
+
+
+def test_detail_query_count_does_not_grow_per_fee_row(seller, django_assert_max_num_queries):
+    """Fees are resolved once per listing: a small, fixed number of queries per card.
+
+    Per listing: fee schedule, band schedule (+ its bands when it has some), seller
+    override, actual fees, cost in effect = 5 or 6. Never one per waterfall row.
+    """
+    client, account, _ = seller
+    listing = worked_example(account)
+    product = listing.product
+    one_listing = count_detail_queries(client, product)
+
+    make_schedule(channel_code="noon", bands=[(500, 30, 8)])
+    make_listing(product, channel_code="noon", price="89")
+    make_listing(product, channel_code="salla", price="95")
+    three_listings = count_detail_queries(client, product)
+    assert three_listings - one_listing <= 2 * 6
+
+    with django_assert_max_num_queries(32):
+        html = detail_html(client, product)
+    assert html.count('class="breakdown') == 3
+
+
+def test_detail_renders_in_arabic(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = detail_html(client, listing.product, lang="ar")
+    assert 'dir="rtl"' in html
+    assert "9.24" in card(html, listing)

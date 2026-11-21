@@ -5,7 +5,7 @@ Every view here requires a logged-in seller and only ever loads that seller's ro
 
 from django.urls import path
 
-from web.views import products
+from web.views import calculators, products
 
 urlpatterns = [
     path("products/", products.ProductListView.as_view(), name="product_list"),
@@ -22,4 +22,6 @@ urlpatterns = [
     path("listings/<int:pk>/edit/", products.ListingEditView.as_view(), name="listing_edit"),
     path("listings/<int:pk>/delete/", products.ListingDeleteView.as_view(),
          name="listing_delete"),
+    # The target-price calculator on each listing's profit card (POST only).
+    path("listings/<int:pk>/target/", calculators.target_for_listing, name="listing_target"),
 ]

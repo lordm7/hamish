@@ -26,17 +26,10 @@
         <span class="font-semibold text-lg">{% translate "One sale, line by line" %}</span>
         <span class="text-xs text-ink-faint">{% translate "Illustrative example, not real seller data" %}</span>
       </figcaption>
-      <div class="waterfall">
-        {% include "partials/waterfall_row.html" with label=_("Sale price, VAT included") amount=example.price kind="start" %}
-        {% for row in example.rows %}
-          {% include "partials/waterfall_row.html" with label=row.label amount=row.amount swatch=row.swatch source=row.source verified_on=example.verified_on kind="" status="" %}
-        {% endfor %}
-        {% include "partials/waterfall_row.html" with label=_("Profit you keep") amount=example.profit kind="total" status="ok" swatch="var(--color-ok)" %}
-      </div>
+      {% include "partials/waterfall.html" with bd=example start_label=_("Sale price, VAT included") total_label=_("Profit you keep") %}
       <div class="mt-5">
-        <div class="split-bar" role="img" aria-label="{% blocktranslate with price=example.price|money profit=example.profit|money %}Of the {{ price }} SAR price, {{ profit }} SAR is profit{% endblocktranslate %}">
-          {% for row in example.rows %}<span style="width: {{ row.share|stringformat:'.2f' }}%; background: {{ row.swatch }}"></span>{% endfor %}<span style="width: {{ example.profit_share|stringformat:'.2f' }}%; background: var(--color-ok)"></span>
-        </div>
+        {% blocktranslate asvar bar_label with price=example.price|money profit=example.profit|money %}Of the {{ price }} SAR price, {{ profit }} SAR is profit{% endblocktranslate %}
+        {% include "partials/split_bar.html" with rows=example.rows profit_share=example.profit_share label=bar_label %}
         <p class="mt-2 flex items-center justify-between text-sm text-ink-soft">
           <span>{% translate "Where the price goes" %}</span>
           {# Margin as the engine defines it: profit / net revenue (price without VAT). #}

@@ -1,5 +1,6 @@
-{% comment %}
+{% load i18n %}{% comment %}
 One row of a profit breakdown (price -> VAT -> fees -> costs -> ads -> returns -> profit).
+Usually rendered for you by partials/waterfall.html; use this directly for a single row.
 Usage:
   {% include "partials/waterfall_row.html" with label=row.label amount=row.amount source=row.source verified_on=example.verified_on %}
 Params:
@@ -11,8 +12,13 @@ Params:
   kind          start | total | (empty)
   status        ok | thin | loss | unknown  (total rows only: colours the amount, adds a badge)
   swatch        CSS colour for a small key matching the split bar (optional)
-{% endcomment %}<div class="waterfall-row{% if kind %} is-{{ kind }}{% endif %}{% if amount < 0 and kind != 'total' %} is-negative{% endif %}{% if status %} is-{{ status }}{% endif %}">
-  <span class="waterfall-label flex items-center gap-2">{% if swatch %}<span class="inline-block size-2.5 rounded-sm flex-none" style="background: {{ swatch }}"></span>{% endif %}{{ label }}{% if kind == "total" and status %} {% include "partials/badge.html" with status=status %}{% endif %}</span>
-  <span class="waterfall-amount">{% include "partials/amount.html" with value=amount %}</span>
+  unknown       True = we do not know this amount: the amount column says "not counted"
+                instead of a silent 0.00 (pair it with source="unknown" and a source_label
+                that says where to enter it)
+  detail        optional small line under the label (e.g. how the returns allowance is worked out)
+{% endcomment %}<div class="waterfall-row{% if kind %} is-{{ kind }}{% endif %}{% if amount < 0 and kind != 'total' %} is-negative{% endif %}{% if status %} is-{{ status }}{% endif %}{% if unknown %} is-missing{% endif %}">
+  <span class="waterfall-label flex items-center gap-2">{% if swatch %}<span class="inline-block size-2.5 rounded-sm flex-none" style="background: {{ swatch }}"></span>{% endif %}{% if kind == "total" %}<span class="whitespace-nowrap">{{ label }}</span>{% else %}{{ label }}{% endif %}{% if kind == "total" and status %} {% include "partials/badge.html" with status=status %}{% endif %}</span>
+  <span class="waterfall-amount">{% if unknown %}<span class="waterfall-unknown">{% translate "not counted" %}</span>{% else %}{% include "partials/amount.html" with value=amount %}{% endif %}</span>
+  {% if detail %}<span class="waterfall-detail">{{ detail }}</span>{% endif %}
   {% if source or source_label %}{% include "partials/source_tag.html" with source=source label=source_label verified_on=verified_on %}{% endif %}
 </div>

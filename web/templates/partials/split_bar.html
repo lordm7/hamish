@@ -1,0 +1,8 @@
+{% comment %}
+"Where the price goes": a bar split into each deduction's share of the price, then the
+profit (in the "ok" colour). Shared by the landing example and the profit cards.
+Usage:
+  {% include "partials/split_bar.html" with rows=card.rows profit_share=card.profit_share label=bar_label %}
+Each row needs `share` (percent of the price) and `swatch`; `label` is the bar's text
+for screen readers (the bar itself is only a picture).
+{% endcomment %}<div class="split-bar" role="img" aria-label="{{ label }}">{% for row in rows %}{% if row.share %}<span style="width: {{ row.share|stringformat:'.2f' }}%; background: {{ row.swatch }}"></span>{% endif %}{% endfor %}<span style="width: {{ profit_share|stringformat:'.2f' }}%; background: var(--color-ok)"></span></div>

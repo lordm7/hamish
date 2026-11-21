@@ -1,0 +1,47 @@
+{% load i18n money %}{% comment %}
+The profit of ONE sale of a listing, line by line, inside its listing card.
+Context: listing, with listing.card from web/breakdown.py card_context() (rows, profit,
+margin_pct, roi_pct, status, warnings, verified_on, show_split, profit_share) and
+listing.target_form / listing.target for the target-price calculator.
+Same building blocks as the landing page example (partials/waterfall.html and
+partials/split_bar.html), so both read as one system.
+The HTML comment at the end marks where the card stops (tests slice the page there).
+{% endcomment %}{% with card=listing.card %}<section id="breakdown-{{ listing.pk }}" class="breakdown mt-5 grid gap-x-8 gap-y-6 border-t border-line pt-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" aria-labelledby="breakdown-{{ listing.pk }}-title">
+  <div class="ledger-rule">
+    <h4 id="breakdown-{{ listing.pk }}-title" class="font-semibold">{% translate "One sale, line by line" %}</h4>
+    <div class="mt-2">
+      {% include "partials/waterfall.html" with bd=card start_label=_("Sale price, VAT included") total_label=_("Profit per sale") %}
+    </div>
+    <div class="mt-4">{% include "partials/estimate_note.html" with verified_on=card.verified_on %}</div>
+  </div>
+
+  <div class="flex flex-col gap-5">
+    {# Margin and ROI, coloured like the profit's status (unknown stays neutral). #}
+    <dl class="grid grid-cols-2 gap-3">
+      <div class="stat">
+        <dt class="stat-label">{% translate "Margin" %}</dt>
+        <dd class="stat-value text-xl text-{% if card.status == 'unknown' %}ink{% else %}{{ card.status }}{% endif %}">{% if card.margin_pct is not None %}<span class="money">{{ card.margin_pct|stringformat:".2f" }}%</span>{% else %}—{% endif %}</dd>
+        <dd class="stat-note">{% translate "of net revenue (without VAT)" %}</dd>
+      </div>
+      <div class="stat">
+        <dt class="stat-label">{% translate "Return on cost" %}</dt>
+        <dd class="stat-value text-xl text-{% if card.status == 'unknown' %}ink{% else %}{{ card.status }}{% endif %}">{% if card.roi_pct is not None %}<span class="money">{{ card.roi_pct|stringformat:".2f" }}%</span>{% else %}—{% endif %}</dd>
+        <dd class="stat-note">{% translate "profit ÷ product cost" %}</dd>
+      </div>
+    </dl>
+
+    {% if card.show_split %}
+      <div>
+        {% blocktranslate asvar bar_label with price=card.price|money profit=card.profit|money %}Of the {{ price }} SAR price, {{ profit }} SAR is profit{% endblocktranslate %}
+        {% include "partials/split_bar.html" with rows=card.rows profit_share=card.profit_share label=bar_label %}
+        <p class="mt-2 text-sm text-ink-soft">{% translate "Where the price goes" %}</p>
+      </div>
+    {% endif %}
+
+    {% for message in card.warnings %}
+      <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" %}<p>{{ message }}</p></div>
+    {% endfor %}
+
+    {% include "partials/target_calc.html" with form=listing.target_form target=listing.target %}
+  </div>
+</section><!-- /breakdown-{{ listing.pk }} -->{% endwith %}
