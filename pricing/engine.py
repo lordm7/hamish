@@ -1,0 +1,266 @@
+"""The profit engine: how much money does the seller really keep from ONE sale?
+
+This file is plain Python on purpose: no Django, no database. You give it numbers,
+it gives numbers back, which makes it easy to test and to explain.
+
+THE FORMULA
+-----------
+    profit = net_revenue
+             - referral_fee - fixed_fee - payment_fee - fulfilment_fee   (marketplace fees)
+             - fee_vat_cost        (VAT on those fees, only if NOT VAT-registered)
+             - landed_cost         (what the product cost us to get in hand)
+             - own_shipping        (shipping the seller pays themselves)
+             - ad_cost             (advertising per unit sold)
+             - returns_cost        (expected cost of returns per unit sold)
+
+VAT RULES (ZATCA, Saudi VAT = 15%)
+----------------------------------
+The shelf price the customer sees already includes 15% VAT. Whether that VAT is the
+seller's money depends on whether the seller is VAT-registered with ZATCA.
+
+* VAT-registered seller:
+    - Part of the shelf price is VAT owed to ZATCA, not income:
+      output_vat = price - price / 1.15, and net_revenue = price - output_vat.
+    - VAT paid on purchases and on marketplace fees can be claimed back (input VAT),
+      so fees cost only their ex-VAT amount (fee_vat_cost = 0).
+    - If the seller's costs were entered VAT-inclusive, the recoverable VAT is taken
+      out: landed_cost = sum(costs) / 1.15.
+* Not VAT-registered seller:
+    - Nothing is owed to ZATCA, so net_revenue = price and output_vat = 0.
+    - VAT cannot be claimed back, so VAT charged on marketplace fees is a real cost:
+      fee_vat_cost = 15% of (referral + fixed + payment + fulfilment).
+    - Costs are taken as paid: landed_cost = sum(costs).
+
+Fee amounts are stored WITHOUT VAT. Referral and payment fees are percentages of the
+VAT-inclusive shelf price. Ad cost is used as given (a final cost, no VAT adjustment).
+Every money line is rounded to the halala (0.01), halves up.
+
+WHERE EACH FEE COMES FROM ("fee sources")
+-----------------------------------------
+Every fee component (referral, fixed, payment, fulfilment) carries a source saying how
+much to trust it:
+    "actual"  - read from a real order/invoice of the seller
+    "seller"  - typed in by the seller (a fulfilment_fee_override)
+    "table"   - from our verified fee table
+    "unknown" - we do not know it; the number shown may be too optimistic
+Priority when choosing: actual, then seller, then table, then unknown.
+If a FeeRule does not say (sources=None), we infer: referral is "table" if we have a
+referral percentage, else "unknown"; fixed and payment are "table". Fulfilment is always
+decided here: override -> "seller"; a matching band -> "table"; no bands at all -> "table"
+(nothing to charge); bands exist but none matched -> "unknown".
+Any "unknown" source (or an incomplete rule) adds the warning "fees_incomplete" once.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+from pricing.money import VAT_RATE, q
+
+ZERO = Decimal("0")
+ONE_PLUS_VAT = Decimal("1") + VAT_RATE  # 1.15
+
+FeeSource = Literal["actual", "table", "seller", "unknown"]
+FulfilmentMethod = Literal["manual", "band", "none", "missing"]
+
+
+@dataclass(frozen=True)
+class CostInputs:
+    """What the product cost the seller, in SAR, per unit."""
+
+    purchase: Decimal
+    inbound_shipping: Decimal
+    customs: Decimal
+    packaging: Decimal
+    other: Decimal
+    # True means the amounts above already include 15% VAT (which a registered seller recovers).
+    vat_inclusive: bool
+
+
+@dataclass(frozen=True)
+class FulfilmentBand:
+    """One row of a marketplace fulfilment price table: up to this weight and size, this fee."""
+
+    max_weight_g: int
+    max_longest_cm: Decimal
+    fee: Decimal  # ex-VAT
+
+
+@dataclass(frozen=True)
+class FeeRule:
+    """The marketplace fee schedule for one category. All amounts are ex-VAT."""
+
+    referral_pct: Decimal | None  # a fraction, e.g. 0.15 for 15%; None = unknown
+    min_referral_fee: Decimal
+    fixed_fee: Decimal
+    payment_pct: Decimal  # a fraction, e.g. 0.02
+    bands: tuple[FulfilmentBand, ...]
+    verified_on: date | None
+    complete: bool  # False means some values are unknown
+    # Optional per-component sources: keys "referral", "fixed", "payment", "fulfilment".
+    sources: dict[str, FeeSource] | None = None
+
+
+@dataclass(frozen=True)
+class ListingInputs:
+    """One product on one channel."""
+
+    price: Decimal  # VAT-inclusive shelf price
+    weight_g: int | None
+    longest_cm: Decimal | None
+    fulfilment_fee_override: Decimal | None
+    own_shipping: Decimal
+    ad_cost_per_unit: Decimal = ZERO
+    return_rate_pct: Decimal = ZERO  # 0 to 100
+    cost_per_return: Decimal = ZERO
+
+
+@dataclass(frozen=True)
+class Breakdown:
+    """The full result: every line of the calculation, plus how far to trust it."""
+
+    price: Decimal
+    output_vat: Decimal
+    net_revenue: Decimal
+    referral_fee: Decimal
+    fixed_fee: Decimal
+    payment_fee: Decimal
+    fulfilment_fee: Decimal
+    fee_vat_cost: Decimal
+    landed_cost: Decimal
+    own_shipping: Decimal
+    ad_cost: Decimal
+    returns_cost: Decimal
+    profit: Decimal
+    margin_pct: Decimal | None  # profit as % of net revenue; None if revenue is 0
+    roi_pct: Decimal | None  # profit as % of landed cost; None if cost is 0
+    fulfilment_method: FulfilmentMethod
+    fee_sources: dict[str, FeeSource]
+    warnings: tuple[str, ...]
+    verified_on: date | None
+
+
+def _pick_fulfilment(listing: ListingInputs, fees: FeeRule) -> tuple[Decimal, FulfilmentMethod]:
+    """Work out the fulfilment fee and how we got it."""
+    if listing.fulfilment_fee_override is not None:
+        return listing.fulfilment_fee_override, "manual"
+    if not fees.bands:
+        return ZERO, "none"
+    if listing.weight_g is not None and listing.longest_cm is not None:
+        # Cheapest band first; the first one that fits both weight and longest side wins.
+        for band in sorted(fees.bands, key=lambda b: b.fee):
+            if listing.weight_g <= band.max_weight_g and listing.longest_cm <= band.max_longest_cm:
+                return band.fee, "band"
+    return ZERO, "missing"
+
+
+def _fee_sources(fees: FeeRule, method: FulfilmentMethod) -> dict[str, FeeSource]:
+    """Decide the source of each of the four fee components (see module docstring)."""
+    given = fees.sources or {}
+    default_referral: FeeSource = "table" if fees.referral_pct is not None else "unknown"
+    sources: dict[str, FeeSource] = {
+        "referral": given.get("referral", default_referral),
+        "fixed": given.get("fixed", "table"),
+        "payment": given.get("payment", "table"),
+    }
+    if method == "manual":
+        sources["fulfilment"] = "seller"
+    elif method == "missing":
+        sources["fulfilment"] = "unknown"
+    else:  # "band" or "none"
+        sources["fulfilment"] = given.get("fulfilment", "table")
+    return sources
+
+
+def breakdown(
+    listing: ListingInputs, costs: CostInputs, fees: FeeRule, vat_registered: bool
+) -> Breakdown:
+    """Calculate the profit of one sale. See the module docstring for the rules."""
+    if not (ZERO <= listing.return_rate_pct <= Decimal("100")):
+        raise ValueError("return_rate_pct must be between 0 and 100")
+
+    price = listing.price
+
+    # --- Revenue -----------------------------------------------------------
+    if vat_registered:
+        output_vat = q(price - price / ONE_PLUS_VAT)
+    else:
+        output_vat = ZERO
+    net_revenue = price - output_vat
+
+    # --- Marketplace fees (ex-VAT; percentages apply to the VAT-inclusive price) ---
+    if fees.referral_pct is None:
+        referral_fee = ZERO  # unknown; flagged with a warning below
+    else:
+        referral_fee = max(q(price * fees.referral_pct), fees.min_referral_fee)
+    fixed_fee = fees.fixed_fee
+    payment_fee = q(price * fees.payment_pct)
+    fulfilment_fee, method = _pick_fulfilment(listing, fees)
+    fee_total = referral_fee + fixed_fee + payment_fee + fulfilment_fee
+
+    # A registered seller reclaims VAT on fees; an unregistered one pays it.
+    fee_vat_cost = ZERO if vat_registered else q(VAT_RATE * fee_total)
+
+    # --- Product cost ------------------------------------------------------
+    cost_sum = (
+        costs.purchase + costs.inbound_shipping + costs.customs + costs.packaging + costs.other
+    )
+    if vat_registered and costs.vat_inclusive:
+        landed_cost = q(cost_sum / ONE_PLUS_VAT)  # take out the recoverable input VAT
+    else:
+        landed_cost = q(cost_sum)
+
+    # --- Ads and returns ---------------------------------------------------
+    ad_cost = listing.ad_cost_per_unit
+    returns_cost = q(listing.return_rate_pct / Decimal("100") * listing.cost_per_return)
+
+    profit = (
+        net_revenue
+        - referral_fee
+        - fixed_fee
+        - payment_fee
+        - fulfilment_fee
+        - fee_vat_cost
+        - landed_cost
+        - listing.own_shipping
+        - ad_cost
+        - returns_cost
+    )
+
+    margin_pct = q(profit / net_revenue * 100) if net_revenue != 0 else None
+    roi_pct = q(profit / landed_cost * 100) if landed_cost != 0 else None
+
+    # --- Warnings ----------------------------------------------------------
+    sources = _fee_sources(fees, method)
+    warnings: list[str] = []
+    if method == "missing":
+        warnings.append("fulfilment_fee_missing")
+    if (
+        not fees.complete
+        or fees.referral_pct is None
+        or any(s == "unknown" for s in sources.values())
+    ):
+        warnings.append("fees_incomplete")  # added once, however many reasons there are
+
+    return Breakdown(
+        price=price,
+        output_vat=output_vat,
+        net_revenue=net_revenue,
+        referral_fee=referral_fee,
+        fixed_fee=fixed_fee,
+        payment_fee=payment_fee,
+        fulfilment_fee=fulfilment_fee,
+        fee_vat_cost=fee_vat_cost,
+        landed_cost=landed_cost,
+        own_shipping=listing.own_shipping,
+        ad_cost=ad_cost,
+        returns_cost=returns_cost,
+        profit=profit,
+        margin_pct=margin_pct,
+        roi_pct=roi_pct,
+        fulfilment_method=method,
+        fee_sources=sources,
+        warnings=tuple(warnings),
+        verified_on=fees.verified_on,
+    )
