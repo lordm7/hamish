@@ -11,7 +11,7 @@ import pytest
 from django.contrib import admin
 from django.core import serializers
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Exists, OuterRef, Subquery
+from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.http import Http404
 from django.test import RequestFactory
 
@@ -193,6 +193,71 @@ def test_scoped_subqueries_work(widgets):
         widget=OuterRef("pk"))))) == [wa]
     # a related manager's queryset counts as scoped inside a subquery too
     assert list(own.filter(pk__in=a.widget_set.values("pk"))) == [wa]
+
+
+def test_union_with_unguarded_left_operand_is_refused(widgets):
+    """An owned query hidden inside a union started from a non-owned model."""
+    pooled = Account.objects.values_list("name").union(W.values_list("name"))
+    with pytest.raises(UnscopedQueryError):
+        list(pooled)
+
+
+def test_union_with_unguarded_left_and_scoped_operand_works(widgets):
+    a, _b, _wa, _wb = widgets
+    combined = Account.objects.values_list("name").union(W.for_account(a).values_list("name"))
+    assert sorted(name for (name,) in combined) == ["Shop A", "Shop B", "mine"]
+
+
+def test_any_compile_of_unscoped_query_raises(widgets):
+    with pytest.raises(UnscopedQueryError):
+        str(W.all().query)
+    assert "scoping_app_widget" in str(W.for_account(widgets[0]).query)
+
+
+# --- exclude() across a multi-valued relation (Django builds an inner subquery) ----------------
+
+
+@pytest.fixture
+def parts(widgets):
+    """a: 'mine' (parts bolt+nut), 'mine2' (bolt). b: 'theirs' (bolt)."""
+    a, b, wa, wb = widgets
+    wa2 = Widget.objects.create(account=a, name="mine2")
+    WidgetPart.objects.create(account=a, widget=wa, label="bolt")
+    WidgetPart.objects.create(account=a, widget=wa, label="nut")
+    WidgetPart.objects.create(account=a, widget=wa2, label="bolt")
+    WidgetPart.objects.create(account=b, widget=wb, label="bolt")
+    return a, b
+
+
+def _names(qs):
+    return sorted(w.name for w in qs)
+
+
+def test_scoped_exclude_across_relation(parts):
+    a, _b = parts
+    assert _names(W.for_account(a).exclude(parts__label="nut")) == ["mine2"]
+
+
+def test_scoped_negated_q_across_relation(parts):
+    a, _b = parts
+    assert _names(W.for_account(a).filter(~Q(parts__label="nut"))) == ["mine2"]
+
+
+def test_related_manager_exclude_across_relation(parts):
+    a, _b = parts
+    assert _names(a.widget_set.exclude(parts__label="nut")) == ["mine2"]
+
+
+def test_unscoped_exclude_across_relation(parts):
+    assert _names(W.unscoped().exclude(parts__label="nut")) == ["mine2", "theirs"]
+    request = RequestFactory().get("/")
+    admin_qs = AccountOwnedAdmin(Widget, admin.site).get_queryset(request)
+    assert _names(admin_qs.exclude(parts__label="nut")) == ["mine2", "theirs"]
+
+
+def test_unset_exclude_across_relation_still_raises(parts):
+    with pytest.raises(UnscopedQueryError):
+        list(W.exclude(parts__label="nut"))
 
 
 def test_chaining_keeps_queryset_unscoped(widgets):
@@ -384,3 +449,10 @@ def test_production_settings_do_not_install_test_app():
     from config import settings as production_settings
 
     assert "tests.scoping_app" not in production_settings.INSTALLED_APPS
+
+
+def test_combination_error_names_the_operator(widgets):
+    a, _b, _wa, _wb = widgets
+    with pytest.raises(UnscopedQueryError, match=r"combining with \|") as excinfo:
+        W.for_account(a) | W.all()
+    assert ".|()" not in str(excinfo.value)

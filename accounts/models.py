@@ -27,24 +27,39 @@ The scope lives on the queryset's SQL object (`queryset.query`, our
 values, slicing, ...) and also when a queryset is put inside `Subquery()` or
 `Exists()`. Each copy keeps the scope, so `for_account(a).filter(...)` stays scoped.
 
-Three kinds of use are checked
-------------------------------
+Where the checks happen
+-----------------------
+The backstop: `AccountScopedQuery.get_compiler()`. Django must get a compiler to turn
+*any* query into SQL (a top-level query, a subquery, each part of a union), so an
+UNSET query can never become SQL, wherever it is hidden. On top of that, the queryset
+checks early, so the error points at the line that made the mistake:
+
 1. Running the queryset (iterate, len, get, count, exists, update, delete, ...).
-2. Using it inside another query: `filter(x__in=qs)` (checked when the filter is
-   built, in `resolve_expression`), `Subquery(qs)` and `Exists(qs)` (checked when the
-   outer query is compiled, in `AccountScopedQuery.as_sql`). Rule: a subquery over
-   an owned model must start from `for_account(...)` (or a related manager), even a
-   correlated one with `OuterRef`.
-3. Combining querysets (`|`, `&`, `^`, `union`, `intersection`, `difference`): every
-   operand must be scoped, and all operands must have the *same* scope (same account,
-   or all unscoped, or all related). A sliced operand is refused for `|` and `^`,
-   because Django would rebuild it through the plain, unguarded base manager.
+2. Using it inside another query: `filter(x__in=qs)` raises when the filter is built
+   (`resolve_expression`); `Subquery(qs)` and `Exists(qs)` raise when the outer query
+   is compiled. Rule: a subquery over an owned model must start from
+   `for_account(...)` (or a related manager), even a correlated one with `OuterRef`.
+3. Combining querysets (`|`, `&`, `^`, `union`, `intersection`, `difference`) started
+   from an owned queryset: every owned operand must be scoped, and all must have the
+   *same* scope (same account, or all unscoped, or all related). A sliced operand is
+   refused for `|` and `^`, because Django would rebuild it through the plain,
+   unguarded base manager.
+
+One Django detail: `exclude()` across a multi-valued relation (e.g.
+`exclude(parts__label="nut")`) makes Django build a brand-new inner query
+(`Query.split_exclude`). That inner query is tied to the outer row, so it inherits the
+outer query's scope (see `AccountScopedQuery.split_exclude`).
 
 Known limitations (not covered by the guard; code review must catch these)
 -------------------------------------------------------------------------
 - Joins that *start* from an unguarded model, e.g.
   `Account.objects.filter(product__sku=...)` or `Account.objects.values("product__name")`.
+- A union *started from a non-owned model* only gets the compile-time check (each owned
+  operand must be scoped); the same-account rule is not applied there, so
+  `Account.objects.values_list("name").union(P.for_account(a)..., P.for_account(b)...)`
+  would mix two accounts. Start unions from an owned queryset.
 - Raw SQL (`.raw()`, `connection.cursor()`) and `Model._base_manager`.
+- Side effect: `str(qs.query)` on an UNSET queryset also raises (it compiles SQL).
 """
 
 from contextlib import contextmanager
@@ -62,6 +77,10 @@ SCOPE_RELATED = "related"
 
 # The states that may run SQL. Everything else (only SCOPE_UNSET) is refused.
 _ALLOWED_SCOPES = {SCOPE_ACCOUNT, SCOPE_UNSCOPED, SCOPE_RELATED}
+
+# Used only inside AccountScopedQuery.split_exclude: the scope that a freshly built
+# inner query should start with.
+_inherited_scope: ContextVar[tuple | None] = ContextVar("inherited_scope", default=None)
 
 # Set to True only while Django validates a model instance (unique checks and
 # constraints, see AccountOwned below). Django runs those queries itself through
@@ -109,7 +128,7 @@ class UnscopedQueryError(RuntimeError):
 
 def _raise_unscoped(model, operation):
     raise UnscopedQueryError(
-        f"{model.__name__}.objects.{operation}() ran without an account scope. "
+        f"Refused an unscoped {model.__name__} query ({operation}). "
         f"Use .for_account(account) (views) or .unscoped() (admin/commands only)."
     )
 
@@ -124,13 +143,31 @@ class AccountScopedQuery(Query):
 
     scope = (SCOPE_UNSET, None)
 
-    def as_sql(self, compiler, connection):
-        # Django calls Query.as_sql only when this query is compiled *inside another
-        # query*: Subquery(qs), Exists(qs) or filter(x__in=qs). (A top-level query is
-        # compiled by its own compiler instead, and is checked by the queryset.)
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        inherited = _inherited_scope.get()
+        if inherited is not None:  # only while split_exclude is building its inner query
+            self.scope = inherited
+
+    def get_compiler(self, *args, **kwargs):
+        # The backstop. Every way of turning this query into SQL asks for a compiler
+        # first: top-level queries, subqueries (Query.as_sql calls this) and each part
+        # of a union. So an UNSET query never reaches the database.
+        # (Django's update/delete/cascade code switches to other Query classes or the
+        # plain base manager; the queryset has already checked those operations.)
         if self.scope[0] not in _ALLOWED_SCOPES and not _in_model_validation.get():
-            _raise_unscoped(self.model, "subquery")
-        return super().as_sql(compiler, connection)
+            _raise_unscoped(self.model, "compile")
+        return super().get_compiler(*args, **kwargs)
+
+    def split_exclude(self, *args, **kwargs):
+        # For exclude() across a multi-valued relation Django builds a NEW inner query
+        # with `self.__class__(self.model)`, which would start UNSET. That inner query
+        # only checks rows linked to the outer row, so it gets the outer query's scope.
+        token = _inherited_scope.set(self.scope)
+        try:
+            return super().split_exclude(*args, **kwargs)
+        finally:
+            _inherited_scope.reset(token)
 
 
 class AccountScopedQuerySet(models.QuerySet):
@@ -241,7 +278,7 @@ class AccountScopedQuerySet(models.QuerySet):
     def resolve_expression(self, *args, **kwargs):
         # Django calls this when the queryset is a filter value, e.g. filter(pk__in=qs).
         # Checking here gives the error where the filter is written. Subquery(qs) and
-        # Exists(qs) skip this method; AccountScopedQuery.as_sql catches those.
+        # Exists(qs) skip this method; AccountScopedQuery.get_compiler catches those.
         self._check_scope("subquery")
         return super().resolve_expression(*args, **kwargs)
 
@@ -251,9 +288,9 @@ class AccountScopedQuerySet(models.QuerySet):
 
     # --- 3. Combining querysets -------------------------------------------------------------
 
-    def _check_combinable(self, operation, others, refuse_slices=False):
-        """All operands must be scoped, with one and the same scope."""
-        self._check_scope(operation)
+    def _check_combinable(self, operator, others, refuse_slices=False):
+        """All operands (self included, checked once) must share one valid scope."""
+        operation = f"combining with {operator}"
         for other in (self, *others):
             if isinstance(other, AccountScopedQuerySet):
                 other._check_scope(operation)
