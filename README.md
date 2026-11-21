@@ -29,7 +29,8 @@ Then open http://127.0.0.1:8000/ (English at `/en/`, Arabic at `/ar/`).
   `--minify` while editing templates or `web/static/src/input.css`. The built CSS
   (`web/static/dist/`) is gitignored; tests do not need it.
 - `.env` sets `DEBUG=true`. Without it, `DEBUG` is off: `runserver` does not serve the
-  CSS, sign-up needs email verification, and `seed_demo` needs `DEMO_PASSWORD` (below).
+  CSS, sign-up needs email verification, and `seed_demo` needs both `--force` and
+  `DEMO_PASSWORD` (below).
 - `seed_demo --reset` deletes the two demo sellers' products, costs, listings and fee
   overrides and creates them again. It never touches any other account.
 - HTMX is vendored at `web/static/vendor/htmx.min.js`: htmx 2.0.11, downloaded from
@@ -51,16 +52,19 @@ CI (`.github/workflows/ci.yml`) runs the same three on every push.
 | `demo-home@hamish.local` | Home goods, not VAT-registered. Salla, Zid, noon and a physical shop. |
 
 Password: the value of the `DEMO_PASSWORD` environment variable when you ran `seed_demo`.
-If it is not set, the password is `demo12345`, but only when `DEBUG` is on; with `DEBUG`
-off and no `DEMO_PASSWORD`, `seed_demo` stops with an error.
+If it is not set, the password is `demo12345`, but only when `DEBUG` is on. With `DEBUG`
+off, `seed_demo` runs only with `--force` and a `DEMO_PASSWORD`; otherwise it stops with an
+error. It also refuses, changing nothing, if a demo email already belongs to a real
+(non-demo) account.
 
 Each demo seller has 9 or 10 products. Their dashboards show, computed by the real
 engine (not forced): listings that lose money (e.g. a cheap cable on Amazon FBA, a power
 bank on noon after the supplier raised the price), thin margins (a big-ticket SSD on a
 low commission), profitable ones, a noon FBN listing with "Fees unknown" (the seller has
 not entered noon's fulfilment fee) and a new product with "Cost missing". Prices and
-costs are illustrative. The only fee values in the demo data are the sellers' own Salla
-and Zid gateway rates (fee overrides), marked as demo values in
+costs are illustrative. Fee tables come only from the official sources in
+`catalog/fees`. The demo sellers' own entries (gateway rates, fulfilment fees per
+listing) are illustrative demo values, marked as such in
 `catalog/management/commands/seed_demo.py`.
 
 ## Feature tour

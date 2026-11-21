@@ -9,16 +9,19 @@ The story (what an interviewer sees on each dashboard):
   selling on Amazon.sa, noon and their own Salla store. Costs are paid in USD or CNY.
   The same product can be profitable on Salla and lose money on a marketplace.
 * demo-home@hamish.local: a home-goods seller, NOT VAT-registered, selling on Salla,
-  Zid, noon and in a physical shop. Fees cost them 15% more (they cannot reclaim VAT).
+  Zid, noon and in a physical shop. Not being VAT-registered, they cannot reclaim the
+  15% VAT charged on marketplace fees, so that VAT is a real cost to them.
 
 Every status (loss, thin, fees unknown, cost missing, profitable) is computed by the
 real engine from the data below; nothing is forced. Prices and costs are illustrative
 values for the Saudi market, not real sellers' figures.
 
-Fees: this command runs `load_fees` first, so it never invents a fee and always uses
-our verified tables (catalog/fees/*.json). The only fee values written here are the
-sellers' own AccountFeeOverride rows (their payment-gateway rates), which a real seller
-types in from their own statement; they are DEMO values, not official data.
+Fees: this command runs `load_fees` first, so the fee tables come only from the
+official sources in catalog/fees (*.json, see SOURCES.md); nothing here changes them.
+The demo sellers' own entries, i.e. their payment-gateway rates (AccountFeeOverride)
+and the fulfilment fee typed on some listings (fulfilment_fee_override, as a seller
+copies it from their own FBA/FBN fee page), are illustrative DEMO values, not official
+data. Each one is marked "DEMO VALUE" below.
 
 Safe to run again: users match on email, products on (account, SKU), costs on
 (product, effective_from), listings on (product, channel), overrides on
@@ -26,7 +29,12 @@ Safe to run again: users match on email, products on (account, SKU), costs on
 overrides and actual fees (scoped with for_account), then recreates them.
 
 Password: the env var DEMO_PASSWORD; if it is unset, "demo12345" but only when
-settings.DEBUG is True. In production without DEMO_PASSWORD the command refuses.
+settings.DEBUG is True. With DEBUG off the command also needs --force (and refuses
+without DEMO_PASSWORD), so nobody seeds a production database by accident.
+
+Safety: the demo emails must belong to demo accounts. If a user with one of those
+emails already exists and is not a demo account (name starting with "Demo:"), the
+command refuses and changes nothing: it never takes over a real seller's login.
 """
 
 import os
@@ -39,6 +47,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.db.models import Q
 
 from accounts.models import Account, Membership
 from catalog.models import (
@@ -51,6 +60,8 @@ from catalog.models import (
 )
 
 DEBUG_DEFAULT_PASSWORD = "demo12345"
+# Every demo Account name starts with this; used to recognise our own demo accounts.
+DEMO_NAME_PREFIX = "Demo:"
 
 # Fixed dates (not "today minus N days"), so a second run on another day matches the
 # same cost rows instead of adding new ones.
@@ -137,6 +148,7 @@ ELECTRONICS = {
             "costs": [cost("6.50", shipping="1.50", currency=CNY)],
             # Cheap item on FBA: the fulfilment fee alone eats most of the price.
             "listings": [
+                # DEMO VALUE: seller-entered fulfilment fee, not official data
                 listing("amazon_sa", "24.00", fulfilment="fba", fulfilment_fee="11.50"),
                 listing("salla", "35.00", own_shipping="10.00"),
             ],
@@ -153,6 +165,7 @@ ELECTRONICS = {
                      effective_from=NEWER_COST_DATE),
             ],
             "listings": [
+                # DEMO VALUE: seller-entered fulfilment fee, not official data
                 listing("amazon_sa", "99.00", fulfilment="fba", fulfilment_fee="13.00"),
                 listing("noon", "79.00", category="other_audio_video_accessories",
                         own_shipping="15.00"),
@@ -193,6 +206,7 @@ ELECTRONICS = {
             "costs": [cost("11.00", shipping="1.00", customs="0.50", currency=USD)],
             "listings": [
                 listing("amazon_sa", "139.00", own_shipping="15.00"),
+                # DEMO VALUE: seller-entered fulfilment fee, not official data
                 listing("noon", "135.00", category="other_pc_accessories", fulfilment="fbn",
                         fulfilment_fee="9.00"),
                 listing("salla", "149.00", own_shipping="12.00"),
@@ -207,6 +221,7 @@ ELECTRONICS = {
             # A big-ticket item on a low commission: the margin is still thin.
             "listings": [
                 listing("amazon_sa", "319.00", own_shipping="15.00"),
+                # DEMO VALUE: seller-entered fulfilment fee, not official data
                 listing("noon", "309.00", category="other_storage", fulfilment="fbn",
                         fulfilment_fee="10.00"),
             ],
@@ -375,7 +390,7 @@ HOME = {
             "costs": [],
             "listings": [
                 listing("salla", "129.00", own_shipping="22.00"),
-                listing("physical", "119.00"),
+                listing("noon", "119.00", category="home_kitchen_decor", own_shipping="25.00"),
             ],
         },
     ],
@@ -396,9 +411,15 @@ class Command(BaseCommand):
             "--reset", action="store_true",
             help="delete the demo accounts' products, overrides and actual fees first",
         )
+        parser.add_argument(
+            "--force", action="store_true",
+            help="required when DEBUG is off (e.g. a staging server), with DEMO_PASSWORD",
+        )
 
     def handle(self, *args, **options):
-        password = self._password()  # checked before anything is written
+        # All checks run before anything is written.
+        password = self._password(options["force"])
+        self._check_demo_users_are_ours()
         with transaction.atomic():
             # Our verified fee tables: never invented here (idempotent, safe to repeat).
             call_command("load_fees", stdout=self.stdout)
@@ -410,7 +431,11 @@ class Command(BaseCommand):
                 self.stdout.write(f"Demo seller {seller['email']} ready.")
         self.stdout.write(self.style.SUCCESS("Demo data seeded."))
 
-    def _password(self):
+    def _password(self, force):
+        if not settings.DEBUG and not force:
+            raise CommandError(
+                "DEBUG is off: seeding demo users here needs --force (and DEMO_PASSWORD)."
+            )
         password = os.environ.get("DEMO_PASSWORD")
         if password:
             return password
@@ -420,6 +445,32 @@ class Command(BaseCommand):
             "Set the DEMO_PASSWORD environment variable. The default demo password is "
             "only allowed when DEBUG is True."
         )
+
+    def _check_demo_users_are_ours(self):
+        """Refuse if a demo email already belongs to a user who is not a demo seller.
+
+        A user counts as ours only if their email is one of the two demo emails AND
+        their account's name starts with "Demo:". Anything else (no membership, or a
+        real shop's account) is someone else's login, which we must never take over.
+        """
+        User = get_user_model()
+        for email in DEMO_EMAILS:
+            # By username (how we create them) or by email (an allauth signup with the
+            # same address gets a generated username).
+            users = User.objects.filter(
+                Q(username=email) | Q(email__iexact=email) | Q(emailaddress__email__iexact=email)
+            ).distinct()
+            for user in users:
+                membership = (
+                    Membership.objects.select_related("account").filter(user=user).first()
+                )
+                if membership is None or not membership.account.name.startswith(
+                    DEMO_NAME_PREFIX
+                ):
+                    raise CommandError(
+                        f"The user {email} already exists and is not a demo account. "
+                        "Nothing was changed."
+                    )
 
     def _seller(self, seller, password):
         """The demo user (verified email, so allauth lets them log in) and their Account."""

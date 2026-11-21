@@ -24,9 +24,10 @@ DEMO_EMAILS = ["demo-electronics@hamish.local", "demo-home@hamish.local"]
 
 
 @pytest.fixture(autouse=True)
-def demo_password(monkeypatch):
-    """A known password for every test (the password rules have their own tests)."""
+def demo_password(monkeypatch, settings):
+    """A known password and DEBUG on for every test (the rules have their own tests)."""
     monkeypatch.setenv("DEMO_PASSWORD", "a-demo-Pass-42")
+    settings.DEBUG = True
 
 
 def demo_account(email):
@@ -101,10 +102,14 @@ def test_reset_recreates_demo_data_and_never_touches_other_accounts():
     assert owned_counts(electronics) == seeded
     assert not Product.objects.for_account(electronics).filter(sku="HAND-MADE").exists()
     assert owned_counts(other) == (1, 1, 1, 0)  # the other seller is untouched
+    assert Account.objects.filter(pk=other.pk, name="Real Shop").exists()
+    assert Membership.objects.filter(account=other, user__email="real@example.com").exists()
+    assert get_user_model().objects.filter(email="real@example.com").exists()
 
 
-def test_password_comes_from_env(client):
-    call_command("seed_demo")
+def test_password_comes_from_env(client, settings):
+    settings.DEBUG = False  # production-like: needs --force and DEMO_PASSWORD
+    call_command("seed_demo", force=True)
     for email in DEMO_EMAILS:
         response = client.post(
             reverse("account_login"), {"login": email, "password": "a-demo-Pass-42"}
@@ -131,5 +136,39 @@ def test_no_password_outside_debug_is_refused(monkeypatch, settings):
     monkeypatch.delenv("DEMO_PASSWORD")
     settings.DEBUG = False
     with pytest.raises(CommandError, match="DEMO_PASSWORD"):
-        call_command("seed_demo")
+        call_command("seed_demo", force=True)
     assert Account.objects.count() == 0  # nothing half-made
+
+
+def test_debug_off_needs_force(settings):
+    settings.DEBUG = False  # DEMO_PASSWORD is set by the fixture
+    with pytest.raises(CommandError, match="--force"):
+        call_command("seed_demo")
+    assert Account.objects.count() == 0
+
+
+def test_refuses_to_take_over_a_real_user_with_a_demo_email():
+    """A real seller who signed up with a demo email keeps their login and their data."""
+    user = make_user(DEMO_EMAILS[1])
+    real = make_account("Nora's Home Shop", user=user)
+    make_product(real, sku="NORA-1")
+    old_password_hash = user.password
+
+    with pytest.raises(CommandError, match="not a demo account"):
+        call_command("seed_demo", reset=True)
+
+    user.refresh_from_db()
+    assert user.password == old_password_hash
+    assert Product.objects.for_account(real).filter(sku="NORA-1").exists()
+    assert Account.objects.count() == 1  # nothing was created for the other demo email
+
+
+def test_refuses_a_user_found_only_by_email():
+    """An allauth signup gets a generated username, so the email must be checked too."""
+    user = get_user_model().objects.create_user(
+        username="someone", email=DEMO_EMAILS[0], password="x-Strong-pass-9"
+    )
+    make_account("Someone's Shop", user=user)
+    with pytest.raises(CommandError, match="not a demo account"):
+        call_command("seed_demo")
+    assert get_user_model().objects.count() == 1
