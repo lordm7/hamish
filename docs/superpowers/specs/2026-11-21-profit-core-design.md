@@ -93,6 +93,8 @@ VAT on fees is a cost). Margin % is of net revenue; ROI % is of landed cost.
 Resolution per fee component: actual → seller override → table. If a component has none, it is **unknown**: the
 result shows "fees incomplete" and asks the seller to enter it. Never 0 without a warning. Fee tables never contain invented
 values; unknown official values are left empty.
+In the target-price search only, an actual referral or payment amount per unit becomes a rate (actual ÷ listing price) so it
+grows with each candidate price, still labelled `actual`. If the listing price is 0, that actual is ignored and the next source applies.
 
 **Salla note (Confirmed absence):** Salla's API exposes no payment-gateway fee, commission or payout data, so Salla
 fees come from the table or the seller. Salla orders do give actual realised prices, discounts, COD fees and refunds,

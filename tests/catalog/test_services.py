@@ -135,8 +135,7 @@ def test_listing_breakdown_matches_engine_worked_example(two_accounts):
 def test_listing_target_price_meets_target(two_accounts):
     a, _ = two_accounts
     listing = _worked_example_listing(a)
-    price = listing_target_price(listing, Target("profit_sar", D("9.24")))
-    assert price is not None and price <= D("99")
+    assert listing_target_price(listing, Target("margin_pct", D("20"))) == D("113.62")
 
 
 def test_listing_uses_product_ads_and_returns(two_accounts):
@@ -240,3 +239,79 @@ def test_actual_fees_never_cross_accounts(two_accounts):
     assert after == before
     assert after.profit == D("9.24")
     assert "actual" not in after.fee_sources.values()
+
+
+# --- Fix round 1 ---------------------------------------------------------------------
+
+
+def test_fba_bands_come_from_the_fba_schedule(two_accounts):
+    """Per-category referral rows (any method) must not hide the channel's FBA size bands."""
+    a, _ = two_accounts
+    make_schedule(category_code="kitchen", referral_pct=D("0.12"))
+    make_schedule(category_code="", fulfilment_method="fba", bands=[(1000, 40, 8)])
+    product = make_product(a, category_code="kitchen", weight_g=500, longest_cm=D("20"))
+    b = listing_breakdown(make_listing(product, fulfilment_method="fba"), on=ON)
+    assert b.referral_fee == D("11.88")  # 12% from the kitchen row
+    assert (b.fulfilment_fee, b.fulfilment_method) == (D("8.00"), "band")
+    assert b.fee_sources["fulfilment"] == "table"
+    assert "fees_incomplete" not in b.warnings
+
+
+def test_category_fba_bands_beat_default_fba_bands(two_accounts):
+    make_schedule(category_code="", fulfilment_method="fba", bands=[(1000, 40, 8)])
+    make_schedule(category_code="kitchen", fulfilment_method="fba", bands=[(1000, 40, 9)])
+    rule, _ = resolve_fees(None, channel(), "kitchen", "fba", ON)
+    assert [band.fee for band in rule.bands] == [D("9")]
+
+
+def test_requested_method_without_bands_is_unknown(two_accounts):
+    a, _ = two_accounts
+    make_schedule(category_code="kitchen")  # referral only, no bands anywhere
+    product = make_product(a, category_code="kitchen", weight_g=500, longest_cm=D("20"))
+    b = listing_breakdown(make_listing(product, fulfilment_method="fba"), on=ON)
+    assert b.fulfilment_fee == D("0")
+    assert b.fee_sources["fulfilment"] == "unknown"
+    assert "fees_incomplete" in b.warnings
+
+
+def test_breakdown_uses_cost_in_effect_on_the_date(two_accounts):
+    a, _ = two_accounts
+    make_schedule()
+    product = make_product(a)
+    make_cost(product, purchase="40", effective_from=date(2026, 1, 1))
+    make_cost(product, purchase="80", effective_from=date(2027, 6, 1))
+    listing = make_listing(product, fulfilment_fee_override=D("0"))
+    assert listing_breakdown(listing, on=date(2026, 11, 21)).landed_cost == D("40.00")
+    assert listing_breakdown(listing, on=date(2027, 7, 1)).landed_cost == D("80.00")
+    assert listing_breakdown(listing, on=date(2025, 12, 31)).landed_cost == D("0.00")
+
+
+def test_target_search_scales_actual_referral_with_price(two_accounts):
+    """An actual 14.85 on a 99.00 listing acts as 15% while searching for a price."""
+    a, _ = two_accounts
+    listing = _worked_example_listing(a)
+    make_actual(listing.product, referral_per_unit=D("14.85"))
+    # The normal breakdown uses the amount as is.
+    b = listing_breakdown(listing, on=ON)
+    assert (b.referral_fee, b.fee_sources["referral"]) == (D("14.85"), "actual")
+    # Searching: 15% of each candidate price, so the same answer as the 15% table.
+    assert listing_target_price(listing, Target("margin_pct", D("20"))) == D("113.62")
+
+
+def test_target_search_actual_payment_scales_too(two_accounts):
+    a, _ = two_accounts
+    listing = _worked_example_listing(a)  # table: 15% referral, 0% payment
+    make_actual(listing.product, referral_per_unit=D("14.85"), payment_per_unit=D("1.98"))
+    with_payment = listing_target_price(listing, Target("margin_pct", D("20")))
+    assert with_payment > D("113.62")  # 2% payment now grows with the price
+
+
+def test_target_search_ignores_actuals_when_listing_price_is_zero(two_accounts):
+    a, _ = two_accounts
+    listing = _worked_example_listing(a)
+    listing.price = D("0")
+    listing.save()
+    # A tiny actual referral would give a much lower price if it were (wrongly) used.
+    make_actual(listing.product, referral_per_unit=D("0.01"))
+    # Falls back to the 15% table, so the worked-example answer.
+    assert listing_target_price(listing, Target("margin_pct", D("20"))) == D("113.62")

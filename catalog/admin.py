@@ -7,6 +7,7 @@ seller's rows and bypass the account guard.
 """
 
 from django.contrib import admin
+from django.db import models
 
 from accounts.admin import AccountOwnedAdmin
 
@@ -41,6 +42,10 @@ class FeeScheduleAdmin(admin.ModelAdmin):
     list_filter = ("channel", "complete")
     search_fields = ("category_code", "category_name_en", "category_name_ar")
     inlines = [FulfilmentBandInline]
+    # Fee sources are https pages. Saying so silences Django 5.2's warning about the
+    # default scheme changing in 6.0. (The FORMS_URLFIELD_ASSUME_HTTPS setting would
+    # also work, but that setting is itself deprecated.)
+    formfield_overrides = {models.URLField: {"assume_scheme": "https"}}
 
 
 @admin.register(AccountFeeOverride)

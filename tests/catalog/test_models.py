@@ -58,6 +58,18 @@ def test_current_cost_is_latest_effective(two_accounts):
     assert product.current_cost == newest
 
 
+def test_cost_on_date(two_accounts):
+    a, _ = two_accounts
+    product = make_product(a)
+    old = make_cost(product, purchase="40", effective_from=date(2026, 1, 1))
+    future = make_cost(product, purchase="80", effective_from=date(2027, 6, 1))
+    assert product.cost_on(date(2025, 12, 31)) is None
+    assert product.cost_on(date(2026, 1, 1)) == old
+    assert product.cost_on(date(2026, 11, 21)) == old
+    assert product.cost_on(date(2027, 7, 1)) == future
+    assert product.current_cost == future  # unchanged: newest, whatever the date
+
+
 # --- Invariant (a): an owned row may only point at a product of the same account -------
 
 

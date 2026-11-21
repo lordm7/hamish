@@ -27,6 +27,7 @@ read them ONLY with `.for_account(account)`. With account=None (the public calcu
 we skip them completely, so no seller data is ever used.
 """
 
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -68,6 +69,31 @@ def _find_schedule(channel, category_code, fulfilment_method, on):
         exact_category = category_code != "" and schedule.category_code == category_code
         exact_method = fulfilment_method != "" and schedule.fulfilment_method == fulfilment_method
         return (exact_category, exact_method, schedule.effective_from, schedule.id)
+
+    return max(candidates, key=rank, default=None)
+
+
+def _find_band_schedule(channel, category_code, fulfilment_method, on):
+    """The FeeSchedule whose fulfilment size bands apply, or None.
+
+    Bands are looked up on their own, because marketplaces publish them separately from
+    referral fees: e.g. Amazon has one referral row per category (method blank) and ONE
+    channel-wide "fba" row with the size bands. Only schedules that HAVE bands count.
+    Best first: our method + our category, our method + default category, then rows
+    with a blank method ("any"): our category, then default. Within a tier: newest.
+    """
+    candidates = FeeSchedule.objects.filter(
+        channel=channel,
+        effective_from__lte=on,
+        category_code__in={category_code, ""},
+        fulfilment_method__in={fulfilment_method, ""},
+        bands__isnull=False,
+    ).distinct()
+
+    def rank(schedule):
+        exact_method = fulfilment_method != "" and schedule.fulfilment_method == fulfilment_method
+        exact_category = category_code != "" and schedule.category_code == category_code
+        return (exact_method, exact_category, schedule.effective_from, schedule.id)
 
     return max(candidates, key=rank, default=None)
 
@@ -122,9 +148,6 @@ def resolve_fees(
         min_referral_fee = schedule.min_referral_fee
         fixed_fee = schedule.fixed_fee
         payment_pct = schedule.payment_pct
-        bands = tuple(
-            FulfilmentBand(b.max_weight_g, b.max_longest_cm, b.fee) for b in schedule.bands.all()
-        )
         sources = {
             "referral": "table" if referral_pct is not None else "unknown",
             "fixed": "table",
@@ -132,8 +155,23 @@ def resolve_fees(
             "fulfilment": "table",
         }
     else:
-        referral_pct, min_referral_fee, fixed_fee, payment_pct, bands = None, ZERO, ZERO, ZERO, ()
+        referral_pct, min_referral_fee, fixed_fee, payment_pct = None, ZERO, ZERO, ZERO
         sources = dict.fromkeys(("referral", "fixed", "payment", "fulfilment"), "unknown")
+
+    # --- Step 1b: fulfilment bands, found separately (see _find_band_schedule) ----------
+    band_schedule = _find_band_schedule(channel, category_code or "", fulfilment_method or "", on)
+    if band_schedule is not None:
+        bands = tuple(
+            FulfilmentBand(b.max_weight_g, b.max_longest_cm, b.fee)
+            for b in band_schedule.bands.all()
+        )
+        sources["fulfilment"] = "table"
+    else:
+        bands = ()
+        if fulfilment_method:
+            # A method such as "fba" was asked for but no table has its fees: never a
+            # silent 0. "unknown" makes the engine warn "fees_incomplete".
+            sources["fulfilment"] = "unknown"
 
     # --- Step 2: the seller's override replaces non-null fields ------------------------
     actuals = {}
@@ -190,15 +228,26 @@ def to_cost_inputs(cost: ProductCost | None) -> CostInputs:
     )
 
 
-def _engine_inputs(listing: Listing, on: date):
-    """Everything the engine needs for one listing: (listing inputs, costs, fees, vat flag)."""
+def _resolve_listing_fees(listing: Listing, on: date, with_actuals=True) -> FeeRule:
+    """resolve_fees() for a listing. with_actuals=False leaves out the seller's real fees."""
     product = listing.product
-    account = listing.account
     # A listing may set its own category; blank means "use the product's category".
     category_code = listing.category_code or product.category_code
     fees, _schedule = resolve_fees(
-        account, listing.channel, category_code, listing.fulfilment_method, on, product=product
+        listing.account,
+        listing.channel,
+        category_code,
+        listing.fulfilment_method,
+        on,
+        product=product if with_actuals else None,
     )
+    return fees
+
+
+def _engine_inputs(listing: Listing, on: date):
+    """Everything the engine needs for one listing: (listing inputs, costs, fees, vat flag)."""
+    product = listing.product
+    fees = _resolve_listing_fees(listing, on)
     inputs = ListingInputs(
         price=listing.price,
         weight_g=product.weight_g,
@@ -209,8 +258,9 @@ def _engine_inputs(listing: Listing, on: date):
         return_rate_pct=product.return_rate_pct,
         cost_per_return=product.cost_per_return,
     )
-    costs = to_cost_inputs(product.current_cost)
-    return inputs, costs, fees, account.vat_registered
+    # The cost in effect on that date (a future-dated cost must not count yet).
+    costs = to_cost_inputs(product.cost_on(on))
+    return inputs, costs, fees, listing.account.vat_registered
 
 
 def listing_breakdown(listing: Listing, on: date | None = None) -> Breakdown:
@@ -219,8 +269,44 @@ def listing_breakdown(listing: Listing, on: date | None = None) -> Breakdown:
     return breakdown(inputs, costs, fees, vat_registered)
 
 
+def _actuals_as_rates(fees: FeeRule, listing: Listing, on: date) -> FeeRule:
+    """For the target-price search only: turn actual referral/payment amounts into rates.
+
+    An actual referral of 14.85 SAR seen at a 99.00 price is really 15% of the price. If
+    we kept 14.85 fixed, every candidate price would pay the same fee and the suggested
+    price would be wrong. So the search uses rate = actual / listing.price, which grows
+    with each candidate price. The source stays "actual".
+    If the listing price is 0 we cannot work out a rate: that actual is ignored and the
+    component falls back to the next source (seller -> table -> unknown).
+    Actual fixed and fulfilment fees do not depend on the price, so they stay amounts.
+    """
+    price = listing.price
+    sources = dict(fees.sources or {})
+    changes = {}
+    fallback = None  # the same fees without actuals; only fetched if needed
+    components = [
+        ("referral", "actual_referral_fee", "referral_pct"),
+        ("payment", "actual_payment_fee", "payment_pct"),
+    ]
+    for component, actual_field, rate_field in components:
+        actual = getattr(fees, actual_field)
+        if actual is None:
+            continue
+        changes[actual_field] = None  # the engine must use the rate, not the fixed amount
+        if price > 0:
+            changes[rate_field] = actual / price
+        else:
+            if fallback is None:
+                fallback = _resolve_listing_fees(listing, on, with_actuals=False)
+            changes[rate_field] = getattr(fallback, rate_field)
+            sources[component] = fallback.sources[component]
+    return replace(fees, sources=sources, **changes)
+
+
 def listing_target_price(listing: Listing, target: Target) -> Decimal | None:
     """The lowest price that reaches `target` with today's fees, or None if none does."""
-    inputs, costs, fees, vat_registered = _engine_inputs(listing, timezone.localdate())
+    on = timezone.localdate()
+    inputs, costs, fees, vat_registered = _engine_inputs(listing, on)
+    fees = _actuals_as_rates(fees, listing, on)
     # target_price tries many prices itself; the listing's current price is ignored.
     return target_price(inputs, costs, fees, vat_registered, target)

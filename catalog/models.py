@@ -217,6 +217,13 @@ class Product(AccountOwned):
         """
         return self.costs.order_by("-effective_from", "-id").first()
 
+    def cost_on(self, on):
+        """The ProductCost in effect on date `on` (newest effective_from <= on), or None.
+
+        Profit for a sale must use the cost that applied on that day, never a future one.
+        """
+        return self.costs.filter(effective_from__lte=on).order_by("-effective_from", "-id").first()
+
 
 class ProductCost(SameAccountProductMixin, AccountOwned):
     """What one unit cost, in the currency it was paid in. A new price = a new row."""
