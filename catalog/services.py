@@ -6,6 +6,8 @@ The engine knows nothing about Django. This module is the adapter in between:
     to_cost_inputs()      ProductCost (any currency) -> engine CostInputs in SAR
     listing_breakdown()   a Listing -> the engine's full Breakdown
     listing_target_price() a Listing + a target -> the price that reaches it
+    dashboard_rows()      every listing of a seller with its breakdown and status
+    dashboard_summary()   the dashboard's tiles (counts and the average margin)
 
 WHERE EACH FEE COMES FROM (per component: referral, fixed, payment, fulfilment)
 ------------------------------------------------------------------------------
@@ -27,10 +29,12 @@ read them ONLY with `.for_account(account)`. With account=None (the public calcu
 we skip them completely, so no seller data is ever used.
 """
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 
+from django.db.models import Prefetch
 from django.utils import timezone
 
 from pricing.engine import (
@@ -45,6 +49,7 @@ from pricing.engine import (
     target_price,
 )
 from pricing.money import q
+from web.breakdown import profit_status
 
 from .models import AccountFeeOverride, ActualFeeSummary, FeeSchedule, Listing, ProductCost
 
@@ -331,3 +336,122 @@ def listing_target_price(listing: Listing, target: Target) -> Decimal | None:
     fees = _actuals_as_rates(fees, listing, on)
     # target_price tries many prices itself; the listing's current price is ignored.
     return target_price(inputs, costs, fees, vat_registered, target)
+
+
+# --- Dashboard ----------------------------------------------------------------------------
+
+# The status of a row, the same five values (and the same rules) as the profit cards.
+Status = Literal["loss", "thin", "nocost", "unknown", "ok"]
+STATUSES = ("loss", "thin", "nocost", "unknown", "ok")
+
+
+@dataclass
+class DashboardRow:
+    """One listing on the dashboard: its breakdown, its status badge and whether the
+    profit is only an upper bound (unknown fees or no cost: shown as "at most")."""
+
+    listing: Listing
+    breakdown: Breakdown
+    status: Status
+    upper_bound: bool = False
+
+    @property
+    def product_name(self):
+        return self.listing.product.display_name
+
+
+def all_dashboard_rows(account, on: date) -> list[DashboardRow]:
+    """Every listing of `account` with its breakdown. Each listing is resolved ONCE.
+
+    select_related loads product, channel and account in the same query, and the
+    prefetch loads every product's costs in one more query, so product.cost_on() needs
+    no query of its own. What is left is the fee lookup: 4 queries per listing (fee
+    table, size-band table, the seller's override, actual fees), plus 1 when bands apply.
+    """
+    costs = ProductCost.objects.for_account(account)
+    listings = (
+        Listing.objects.for_account(account)
+        .select_related("product", "channel", "account")
+        .prefetch_related(Prefetch("product__costs", queryset=costs))
+    )
+    rows = []
+    for listing in listings:
+        result = listing_breakdown(listing, on=on)
+        has_cost = listing.product.cost_on(on) is not None
+        rows.append(DashboardRow(
+            listing=listing,
+            breakdown=result,
+            # Same helper as the profit cards, so the two never disagree.
+            status=profit_status(result, account.thin_margin_pct, has_cost),
+            upper_bound="fees_incomplete" in result.warnings or not has_cost,
+        ))
+    return rows
+
+
+def _by_name(row):
+    """Sort key by product name (current language), then listing id.
+
+    Also the tie-breaker of the other sorts, so the order is always the same.
+    """
+    return (row.product_name.casefold(), row.listing.id)
+
+
+def _by_profit(row):
+    return (row.breakdown.profit, *_by_name(row))
+
+
+def _by_margin(row):
+    """Margin, worst first. A margin of None (no revenue) cannot be compared, so those
+    rows go last: the key starts with True for them, and False sorts before True."""
+    margin = row.breakdown.margin_pct
+    return (margin is None, margin or ZERO, *_by_name(row))
+
+
+# The ways the dashboard table can be sorted (all ascending: worst or A first).
+SORT_KEYS = {"margin": _by_margin, "profit": _by_profit, "name": _by_name}
+
+
+def filter_and_sort(rows, channel_code=None, status=None, sort="margin"):
+    """Keep the rows that match the filters and sort them.
+
+    An unknown status or sort is ignored (all statuses, margin sort); an unknown channel
+    simply matches no row, so the view only passes codes the seller really uses.
+    """
+    if channel_code:
+        rows = [row for row in rows if row.listing.channel.code == channel_code]
+    if status in STATUSES:
+        rows = [row for row in rows if row.status == status]
+    return sorted(rows, key=SORT_KEYS.get(sort, _by_margin))
+
+
+def dashboard_rows(account, channel_code: str | None = None, status: str | None = None,
+                   sort: str = "margin", on: date | None = None) -> list[DashboardRow]:
+    """The dashboard table: every listing of `account`, filtered and sorted.
+
+    Default sort: margin ascending (worst first). Filters: channel code and status.
+    """
+    rows = all_dashboard_rows(account, on or timezone.localdate())
+    return filter_and_sort(rows, channel_code, status, sort)
+
+
+def dashboard_summary(rows) -> dict:
+    """The tiles above the table, for a list of DashboardRow.
+
+    The average margin only uses rows whose figures are complete: an upper bound
+    ("at most") would make the average look better than it is, so those rows are
+    left out and counted in "excluded" (the page says so).
+    """
+    complete = [
+        row.breakdown.margin_pct for row in rows
+        if not row.upper_bound and row.breakdown.margin_pct is not None
+    ]
+    average = q(sum(complete) / len(complete)) if complete else None
+    return {
+        "products": len({row.listing.product_id for row in rows}),
+        "listings": len(rows),
+        "loss": sum(1 for row in rows if row.status == "loss"),
+        "thin": sum(1 for row in rows if row.status == "thin"),
+        "average_margin": average,
+        "average_count": len(complete),
+        "excluded": len(rows) - len(complete),
+    }

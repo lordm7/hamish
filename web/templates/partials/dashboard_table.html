@@ -1,0 +1,51 @@
+{% load i18n money %}{% comment %}
+The dashboard table; htmx swaps this whole block (outerHTML) when a filter or a sort
+header changes. Context: rows (catalog.services.DashboardRow, each with tone_class),
+total_rows, filtered, sort, sort_urls {margin, profit, name}, clear_url.
+The hidden "sort" input sits here (not in the form) so it follows the latest sort; the
+form="" attribute still makes it part of the filter form, with or without htmx.
+"Clear filters" is a normal link (full page), so the filter selects are reset too.
+{% endcomment %}<div id="dashboard-table">
+  {# Empty for the default (margin) sort, so the pushed URL stays short. #}
+  <input type="hidden" name="sort" value="{% if sort != "margin" %}{{ sort }}{% endif %}" form="dashboard-filters">
+  <p class="sr-only" role="status">{% blocktranslate count shown=rows|length with total=total_rows %}Showing {{ shown }} of {{ total }} listing{% plural %}Showing {{ shown }} of {{ total }} listings{% endblocktranslate %}</p>
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr-only">{% translate "Profit per listing" %}</caption>
+        <thead><tr>
+          <th scope="col"{% if sort == "name" %} aria-sort="ascending"{% endif %}>
+            <a class="sort-link" href="{{ sort_urls.name }}" hx-get="{{ sort_urls.name }}" hx-target="#dashboard-table" hx-swap="outerHTML" hx-push-url="true">{% translate "Product" %}{% if sort == "name" %} <span aria-hidden="true">↑</span>{% endif %}</a>
+          </th>
+          <th scope="col">{% translate "Channel" %}</th>
+          <th scope="col" class="num">{% translate "Price (SAR, VAT incl.)" %}</th>
+          <th scope="col" class="num"{% if sort == "profit" %} aria-sort="ascending"{% endif %}>
+            <a class="sort-link" href="{{ sort_urls.profit }}" hx-get="{{ sort_urls.profit }}" hx-target="#dashboard-table" hx-swap="outerHTML" hx-push-url="true">{% translate "Profit (SAR)" %}{% if sort == "profit" %} <span aria-hidden="true">↑</span>{% endif %}</a>
+          </th>
+          <th scope="col" class="num"{% if sort == "margin" %} aria-sort="ascending"{% endif %}>
+            <a class="sort-link" href="{{ sort_urls.margin }}" hx-get="{{ sort_urls.margin }}" hx-target="#dashboard-table" hx-swap="outerHTML" hx-push-url="true">{% translate "Margin" %}{% if sort == "margin" %} <span aria-hidden="true">↑</span>{% endif %}</a>
+          </th>
+          <th scope="col">{% translate "Status" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a class="font-semibold" href="{% url 'product_detail' row.listing.product_id %}">{{ row.product_name }}</a></td>
+              <td>{{ row.listing.channel.display_name }}</td>
+              <td class="num">{% include "partials/amount.html" with value=row.breakdown.price hide_unit=True %}</td>
+              <td class="num {{ row.tone_class }}">{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="font-semibold">{% include "partials/amount.html" with value=row.breakdown.profit hide_unit=True %}</span></td>
+              <td class="num {{ row.tone_class }}">{% if row.breakdown.margin_pct is not None %}{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="money">{{ row.breakdown.margin_pct|money }}%</span>{% else %}<span class="text-ink-faint" aria-hidden="true">—</span><span class="sr-only">{% translate "No margin: no revenue" %}</span>{% endif %}</td>
+              <td>{% include "partials/badge.html" with status=row.status %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h2 class="text-lg">{% translate "No listings match these filters" %}</h2>
+      <p class="mt-1.5">{% translate "Try another channel or status, or show every listing again." %}</p>
+      <div class="mt-5"><a class="btn btn-secondary" href="{{ clear_url }}">{% translate "Clear filters" %}</a></div>
+    </div>
+  {% endif %}
+</div>

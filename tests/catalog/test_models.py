@@ -70,6 +70,23 @@ def test_cost_on_date(two_accounts):
     assert product.current_cost == future  # unchanged: newest, whatever the date
 
 
+def test_cost_on_uses_prefetched_costs(two_accounts, django_assert_num_queries):
+    """With prefetched costs, cost_on() gives the same answer without a query."""
+    from django.db.models import Prefetch
+
+    a, _ = two_accounts
+    product = make_product(a)
+    make_cost(product, purchase="40", effective_from=date(2026, 1, 1))
+    same_day_newer = make_cost(product, purchase="45", effective_from=date(2026, 1, 1))
+    future = make_cost(product, purchase="80", effective_from=date(2027, 6, 1))
+    costs = Prefetch("costs", queryset=ProductCost.objects.for_account(a))
+    (loaded,) = Product.objects.for_account(a).prefetch_related(costs)
+    with django_assert_num_queries(0):
+        assert loaded.cost_on(date(2025, 12, 31)) is None
+        assert loaded.cost_on(date(2026, 11, 21)) == same_day_newer  # same date: newest id
+        assert loaded.cost_on(date(2027, 7, 1)) == future
+
+
 # --- Invariant (a): an owned row may only point at a product of the same account -------
 
 

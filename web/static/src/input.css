@@ -500,6 +500,10 @@
   .table tbody tr:last-child td { border-block-end: none; }
   .table tbody tr:hover td { background: color-mix(in srgb, var(--color-paper) 60%, white); }
   .table .num { text-align: end; }
+  /* A sortable column header (the dashboard): looks like the header, underlines on hover. */
+  .table th .sort-link { color: inherit; text-decoration: none; }
+  .table th .sort-link:hover { color: var(--color-ink); text-decoration: underline; }
+  .table th[aria-sort] { color: var(--color-ink); }
 
   /* ---- Alerts and notes */
   .alert {

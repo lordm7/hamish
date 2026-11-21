@@ -243,7 +243,13 @@ class Product(AccountOwned):
         """The ProductCost in effect on date `on` (newest effective_from <= on), or None.
 
         Profit for a sale must use the cost that applied on that day, never a future one.
+        If the costs were prefetched (prefetch_related("costs"), as the dashboard does for
+        many products at once), they are searched in Python instead of with a new query.
         """
+        prefetched = getattr(self, "_prefetched_objects_cache", {}).get("costs")
+        if prefetched is not None:
+            in_effect = [cost for cost in prefetched if cost.effective_from <= on]
+            return max(in_effect, key=lambda c: (c.effective_from, c.id), default=None)
         return self.costs.filter(effective_from__lte=on).order_by("-effective_from", "-id").first()
 
 
