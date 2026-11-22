@@ -38,6 +38,8 @@ urlpatterns += i18n_patterns(
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     # Shop connections (Salla OAuth).
     path("integrations/", include("integrations.urls")),
+    # Privacy page, data export and account deletion.
+    path("", include("privacy.urls")),
     # Products, costs, listings and settings (web/urls.py).
     path("", include("web.urls")),
 )

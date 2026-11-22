@@ -38,6 +38,17 @@ override_form, can_edit (False for members who are not owners: read-only), inlin
     <div class="flex min-w-0 flex-col gap-8">
       {% include "partials/store_connection.html" %}
       {% include "partials/override_section.html" %}
+      <section id="your-data" class="card flex flex-col gap-4" aria-labelledby="data-heading">
+        <h2 id="data-heading" class="card-title">{% translate "Your data" %}</h2>
+        <p class="text-sm text-ink-soft">{% translate "Download a copy of everything Hamish holds about your account, or delete your account and all its data for good." %}</p>
+        <div class="flex flex-wrap gap-3">
+          <a class="btn btn-secondary" href="{% url 'privacy' %}">{% translate "Privacy" %}</a>
+          {% if can_edit %}
+            <a class="btn btn-secondary" href="{% url 'data_export' %}">{% translate "Download my data" %}</a>
+            <a class="btn btn-danger" href="{% url 'data_delete' %}">{% translate "Delete my account" %}</a>
+          {% endif %}
+        </div>
+      </section>
     </div>
   </div>
 </section>

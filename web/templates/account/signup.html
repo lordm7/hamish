@@ -20,5 +20,6 @@
     {{ redirect_field }}
     <button class="btn btn-primary btn-block" type="submit">{% translate "Create account" %}</button>
     <p class="text-sm text-ink-faint">{% translate "Hamish shows estimates, not financial advice." %}</p>
+    <p class="text-sm text-ink-faint">{% url 'privacy' as privacy_url %}{% blocktranslate %}By creating an account you agree to how we handle your data, described on our <a href="{{ privacy_url }}">privacy page</a>.{% endblocktranslate %}</p>
   </form>
 {% endblock content %}

@@ -107,6 +107,7 @@ INSTALLED_APPS = [
     "accounts",
     "catalog",
     "integrations",  # shop connections (Salla) and synced orders
+    "privacy",  # privacy page, data export, account deletion (PDPL)
     "web",  # templates, static files and the `money` template filter
 ]
 

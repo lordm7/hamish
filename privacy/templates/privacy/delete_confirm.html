@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}Delete my account (privacy/views.py DeleteView). Context: form (email + password).{% endcomment %}
+{% block title %}{% translate "Delete my account" %} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="container-page py-10">
+  <div class="card max-w-xl">
+    <h1 class="text-2xl">{% translate "Delete my account" %}</h1>
+    <div class="alert alert-warning mt-4">{% include "partials/icon.html" with name="alert" %}<p>{% translate "This permanently deletes your account, login, products, costs, listings, fee rates and store connections. It cannot be undone. Download your data first if you want a copy." %}</p></div>
+    <form class="mt-6 flex flex-col gap-5" method="post" novalidate>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}
+        <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>
+      {% endfor %}
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.password %}
+      <div class="flex flex-wrap gap-3">
+        <button class="btn btn-danger" type="submit">{% translate "Delete everything" %}</button>
+        <a class="btn btn-secondary" href="{% url 'settings' %}">{% translate "Cancel" %}</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock content %}

@@ -1704,3 +1704,108 @@ msgstr "اكتملت المزامنة."
 
 msgid "The sync failed. See the details under Your stores."
 msgstr "فشلت المزامنة. راجع التفاصيل تحت «متاجرك»."
+
+msgid "Privacy"
+msgstr "الخصوصية"
+
+msgid "Your data"
+msgstr "بياناتك"
+
+msgid "Download a copy of everything Hamish holds about your account, or delete your account and all its data for good."
+msgstr "نزّل نسخة من كل ما يحتفظ به هامش عن حسابك، أو احذف حسابك وكل بياناته نهائيًا."
+
+msgid "Download my data"
+msgstr "تنزيل بياناتي"
+
+msgid "Delete my account"
+msgstr "حذف حسابي"
+
+msgid "Download ZIP"
+msgstr "تنزيل ملف ZIP"
+
+msgid "You get one ZIP file with your account details and every product, cost, listing, fee rate, store connection and synced sale line in JSON format."
+msgstr "ستحصل على ملف ZIP واحد يضم بيانات حسابك وكل منتج وتكلفة وعرض ونسبة رسوم وربط متجر وسطر مبيعات مُزامَن بصيغة JSON."
+
+msgid "It does not contain your password or your stores' access tokens."
+msgstr "لا يحتوي على كلمة مرورك ولا على رموز وصول متاجرك."
+
+msgid "This permanently deletes your account, login, products, costs, listings, fee rates and store connections. It cannot be undone. Download your data first if you want a copy."
+msgstr "سيؤدي هذا إلى حذف حسابك وتسجيل دخولك ومنتجاتك وتكاليفك وعروضك ونسب رسومك وروابط متاجرك نهائيًا، ولا يمكن التراجع عنه. نزّل بياناتك أولاً إن أردت نسخة."
+
+msgid "Delete everything"
+msgstr "احذف كل شيء"
+
+msgid "Your account email"
+msgstr "البريد الإلكتروني لحسابك"
+
+msgid "Your password"
+msgstr "كلمة مرورك"
+
+msgid "The email or password does not match your account."
+msgstr "البريد الإلكتروني أو كلمة المرور لا يطابق حسابك."
+
+msgid "Your account and all its data were deleted."
+msgstr "تم حذف حسابك وكل بياناته."
+
+msgid "Draft — pending legal review. This page describes what Hamish does today; the final wording will be confirmed by a lawyer before real launch."
+msgstr "مسودة — بانتظار المراجعة القانونية. تصف هذه الصفحة ما يفعله هامش اليوم، وسيؤكد محامٍ الصياغة النهائية قبل الإطلاق الفعلي."
+
+msgid "Your data and Hamish"
+msgstr "بياناتك وهامش"
+
+msgid "We collect as little as we can. Hamish needs your login and your own business numbers to show your profit. It does not need, and does not keep, personal data about your shop's customers."
+msgstr "نجمع أقل قدر ممكن. يحتاج هامش إلى بيانات دخولك وأرقام عملك لعرض ربحك، ولا يحتاج إلى بيانات عملاء متجرك الشخصية ولا يحتفظ بها."
+
+msgid "What we keep, why and for how long"
+msgstr "ما نحتفظ به ولماذا ولكم من الوقت"
+
+msgid "Your email, name and password"
+msgstr "بريدك الإلكتروني واسمك وكلمة مرورك"
+
+msgid "To let you sign in and to send you notices about your account. We store only a one-way hash of your password. Kept while your account is active and deleted when you delete it."
+msgstr "لتمكينك من تسجيل الدخول وإرسال إشعارات عن حسابك. نخزّن فقط بصمة أحادية الاتجاه لكلمة مرورك. نحتفظ بها ما دام حسابك نشطًا ونحذفها عند حذفك الحساب."
+
+msgid "Security logs"
+msgstr "سجلات الأمان"
+
+msgid "Sign-in and security records (such as IP address and browser) to protect your account. Kept for 90 days."
+msgstr "سجلات الدخول والأمان (مثل عنوان IP والمتصفح) لحماية حسابك. تُحفظ 90 يومًا."
+
+msgid "Store connection tokens"
+msgstr "رموز ربط المتجر"
+
+msgid "The read-only keys that let Hamish read your Salla products and orders. They are stored encrypted and deleted when you disconnect the store or delete your account."
+msgstr "مفاتيح القراءة فقط التي تتيح لهامش قراءة منتجاتك وطلباتك في سلة. تُخزَّن مشفّرة وتُحذف عند فصل المتجر أو حذف حسابك."
+
+msgid "Products, costs, listings and sales figures"
+msgstr "المنتجات والتكاليف والعروض وأرقام المبيعات"
+
+msgid "Your business data, used to calculate your profit. Kept while your account is active."
+msgstr "بيانات عملك المستخدمة لحساب ربحك. تُحفظ ما دام حسابك نشطًا."
+
+msgid "Your shop customers' orders"
+msgstr "طلبات عملاء متجرك"
+
+msgid "Never stored. When we read an order from your store, the customer's details are dropped from memory before anything is saved. We keep only the product, quantity and price of each order line, and we do not log raw order data."
+msgstr "لا تُخزَّن أبدًا. عندما نقرأ طلبًا من متجرك تُسقَط بيانات العميل من الذاكرة قبل حفظ أي شيء. نحتفظ فقط بالمنتج والكمية والسعر لكل سطر في الطلب، ولا نسجّل بيانات الطلب الخام."
+
+msgid "Uploaded invoices (planned)"
+msgstr "الفواتير المرفوعة (مخطط لها)"
+
+msgid "If invoice reading is added, an uploaded invoice is deleted once its costs are applied or discarded, and in any case within 30 days."
+msgstr "إذا أُضيفت قراءة الفواتير، تُحذف الفاتورة المرفوعة بمجرد تطبيق تكاليفها أو تجاهلها، وفي كل الأحوال خلال 30 يومًا."
+
+msgid "Where your data is processed"
+msgstr "أين تُعالَج بياناتك"
+
+msgid "Our hosting and email providers may be outside Saudi Arabia. Before real users join, we will apply the safeguards the Saudi data protection rules require for such transfers, and we will list the providers here."
+msgstr "قد يكون مزوّدا الاستضافة والبريد الإلكتروني خارج المملكة العربية السعودية. قبل انضمام مستخدمين حقيقيين سنطبّق الضمانات التي تشترطها قواعد حماية البيانات السعودية لمثل هذا النقل، وسنذكر المزوّدين هنا."
+
+msgid "Your rights"
+msgstr "حقوقك"
+
+msgid "You can download everything we hold about your account, and you can delete your account and all its data, at any time from Settings. Deletion is permanent; we keep only an anonymous count that a deletion happened."
+msgstr "يمكنك في أي وقت من الإعدادات تنزيل كل ما نحتفظ به عن حسابك، وحذف حسابك وكل بياناته. الحذف نهائي، ونحتفظ فقط بعدّاد مجهول يفيد بحدوث حذف."
+
+msgid "By creating an account you agree to how we handle your data, described on our <a href=\"%(privacy_url)s\">privacy page</a>."
+msgstr "بإنشاء حساب فأنت توافق على طريقة تعاملنا مع بياناتك الموضحة في <a href=\"%(privacy_url)s\">صفحة الخصوصية</a>."
