@@ -7,20 +7,28 @@
 Owner-only: only the account owner may connect or disconnect a shop.
 """
 
+import json
+import logging
 import secrets
 
+from django.conf import settings
 from django.contrib import messages
 from django.db import IntegrityError, transaction
+from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 from django.views import View
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from accounts.mixins import AccountRequiredMixin
-from integrations.models import StoreConnection
+from integrations.models import StoreConnection, WebhookDelivery
 from integrations.salla import oauth
 from integrations.salla.sync import run_first_sync
+from integrations.salla.webhooks import handle, verify_signature
 from web.views.settings import owner_only
 
+logger = logging.getLogger(__name__)
 STATE_SESSION_KEY = "salla_oauth_state"
 
 
@@ -89,3 +97,38 @@ class SallaDisconnectView(AccountRequiredMixin, View):
             oauth.disconnect(connection)
             messages.success(request, _("Salla disconnected. Your products are kept."))
         return redirect("settings")
+
+
+# --- Salla webhook (machine endpoint; routed in config/urls.py outside the language prefix)
+
+@csrf_exempt
+@require_POST
+def salla_webhook(request):
+    """Salla calls this, not a logged-in seller: no login, no CSRF, the HMAC is the auth.
+    Nothing from the body is logged or stored; only event, merchant and resource ids."""
+    body = request.body
+    if not verify_signature(body, request.headers.get("X-Salla-Signature"),
+                            settings.SALLA_WEBHOOK_SECRET):
+        return HttpResponse(status=401)
+    try:
+        payload = json.loads(body)
+        event = str(payload["event"])
+        merchant_id = str(payload.get("merchant", ""))
+        data = payload.get("data") or {}
+        if not isinstance(data, dict):
+            data = {}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return HttpResponse(status=400)
+    delivery = WebhookDelivery.objects.create(
+        provider="salla", event=event[:100], merchant_id=merchant_id[:64],
+        resource_id=str(data.get("id", ""))[:64], status="failed")
+    try:
+        outcome = handle(event, merchant_id, data)
+    except Exception as error:  # noqa: BLE001 - any failure must become a 500 so Salla retries
+        delivery.error = f"{type(error).__name__}"
+        delivery.save(update_fields=["error"])
+        logger.error("Salla webhook %s failed: %s", event, type(error).__name__)
+        return HttpResponse(status=500)
+    delivery.status = outcome
+    delivery.save(update_fields=["status"])
+    return HttpResponse(outcome, content_type="text/plain")

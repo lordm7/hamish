@@ -9,6 +9,7 @@ from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.urls import include, path
 
+from integrations.views import salla_webhook
 from web.views.calculators import public_calculator
 from web.views.dashboard import DashboardView
 from web.views.health import healthz
@@ -16,6 +17,8 @@ from web.views.pages import LandingView, StyleguideView
 
 urlpatterns = [
     path("healthz", healthz, name="healthz"),
+    # Salla calls this server-to-server: no language prefix, no login (HMAC-signed).
+    path("integrations/salla/webhook/", salla_webhook, name="salla_webhook"),
     # Language switch: the form POSTs to set_language, which redirects to the same
     # page under the new language prefix (/en/... <-> /ar/...).
     path("i18n/", include("django.conf.urls.i18n")),
