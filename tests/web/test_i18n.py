@@ -218,8 +218,17 @@ LATIN_ALLOWLIST_LOWER = {w.lower() for w in LATIN_ALLOWLIST}
 
 
 def _strip_to_visible_text(html):
-    """Remove HTML tags, then digits and common punctuation."""
+    """Remove HTML tags, then digits and common punctuation.
+
+    Also extracts text from aria-label, placeholder, title and alt
+    attributes so untranslated accessibility strings are caught.
+    """
+    # Pull out accessibility-relevant attribute values before stripping tags.
+    attr_texts = re.findall(
+        r'(?:aria-label|placeholder|title|alt)="([^"]*)"', html,
+    )
     text = re.sub(r"<[^>]+>", " ", html)             # strip all tags
+    text += " " + " ".join(attr_texts)                # append attribute text
     text = re.sub(r"&\w+;", " ", text)                # strip HTML entities
     text = re.sub(r"[0-9%.,:;!?/·()@#\-+=\"'×÷]+", " ", text)
     return text
@@ -230,9 +239,20 @@ def _latin_words(text):
     return {w for w in re.findall(r"[A-Za-z]{4,}", text)}
 
 
+def _check_stray(html, label, collector):
+    """Extract visible + attribute text, find stray Latin words, add to collector."""
+    text = _strip_to_visible_text(html)
+    words = _latin_words(text)
+    stray = {w for w in words if w.lower() not in LATIN_ALLOWLIST_LOWER}
+    # Ignore user-supplied English product names that naturally appear on some pages.
+    stray -= {"Test", "Widget", "Kettle", "Lamp"}
+    if stray:
+        collector[label] = sorted(stray)
+
+
 @pytest.mark.django_db
-def test_arabic_pages_have_no_english_ui_words():
-    """GET Arabic pages and check that no untranslated English UI word leaks through."""
+def test_arabic_pages_have_no_english_ui_words(settings):
+    """Every Arabic page — authenticated, anonymous, POST result, 404 — shows Arabic UI."""
     user = make_user("ar-test@example.com")
     account = make_account("متجر اختبار", user=user)
     make_schedule("amazon_sa")
@@ -241,10 +261,11 @@ def test_arabic_pages_have_no_english_ui_words():
     make_cost(product, purchase="40")
     make_listing(product, "amazon_sa", price="99")
 
-    client = Client()
-    client.login(email="ar-test@example.com", password=DEFAULT_PASSWORD)
+    # --- Authenticated pages ---
+    auth_client = Client()
+    auth_client.login(email="ar-test@example.com", password=DEFAULT_PASSWORD)
 
-    urls = [
+    auth_urls = [
         "/ar/",
         "/ar/calculator/",
         "/ar/dashboard/",
@@ -253,18 +274,38 @@ def test_arabic_pages_have_no_english_ui_words():
     ]
 
     all_stray = {}
-    for url in urls:
-        response = client.get(url)
+    for url in auth_urls:
+        response = auth_client.get(url)
         assert response.status_code == 200, f"{url} returned {response.status_code}"
-        html = response.content.decode()
-        text = _strip_to_visible_text(html)
-        words = _latin_words(text)
-        # Remove allowed words (case-insensitive comparison)
-        stray = {w for w in words if w.lower() not in LATIN_ALLOWLIST_LOWER}
-        # Also remove the product's English name fragments
-        stray -= {"Test", "Widget", "Kettle"}
-        if stray:
-            all_stray[url] = sorted(stray)
+        _check_stray(response.content.decode(), url, all_stray)
+
+    # --- Anonymous pages ---
+    anon_client = Client()
+
+    # Anonymous landing page (the public home / hero).
+    resp = anon_client.get("/ar/")
+    assert resp.status_code == 200
+    _check_stray(resp.content.decode(), "/ar/ (anon)", all_stray)
+
+    # Calculator POST result (non-HTMX: full page with the profit breakdown).
+    calc_data = {
+        "purchase": "40", "currency": "SAR", "fx_rate": "",
+        "inbound_shipping": "5", "customs": "3", "packaging": "2",
+        "channel": "amazon_sa", "category_channel": "amazon_sa",
+        "category": "", "fulfilment": "self", "fulfilment_fee": "",
+        "price": "99", "vat_registered": "on",
+        "own_shipping": "", "ad_cost_per_unit": "",
+        "return_rate_pct": "", "cost_per_return": "", "target_margin": "",
+    }
+    resp = anon_client.post("/ar/calculator/", calc_data)
+    assert resp.status_code == 200
+    _check_stray(resp.content.decode(), "/ar/calculator/ (POST)", all_stray)
+
+    # 404 error page (needs DEBUG off for the custom template).
+    settings.DEBUG = False
+    resp = anon_client.get("/ar/no-such-page/")
+    assert resp.status_code == 404
+    _check_stray(resp.content.decode(), "/ar/no-such-page/ (404)", all_stray)
 
     assert not all_stray, (
         "Untranslated English words found on Arabic pages:\n"
@@ -279,8 +320,8 @@ def test_arabic_pages_have_no_english_ui_words():
 
 @pytest.mark.django_db
 def test_mixed_direction_amounts_wrapped():
-    """In Arabic, every amount/percentage in the waterfall, stats and dashboard
-    sits inside a .money span or a <bdi> tag."""
+    """In Arabic, every amount/percentage in the waterfall, stats, dashboard and
+    calculator result sits inside a .money span or a <bdi> tag."""
     user = make_user("bidi-test@example.com")
     account = make_account("متجر RTL", user=user)
     make_schedule("amazon_sa")
@@ -302,20 +343,35 @@ def test_mixed_direction_amounts_wrapped():
     assert dash.status_code == 200
     html += dash.content.decode()
 
-    # Find SAR amounts (like "12.34" that are NOT inside <bdi> or .money)
-    # Strategy: find all numbers that look like amounts or percentages,
-    # then check they are inside <bdi> or class="money".
-    #
-    # We look for patterns like >12.34< or >12.34 (not inside a bdi/money context).
-    # A simple check: every number-with-decimal in the visible text should be inside
-    # either a <bdi> tag or a <span class="money"> tag.
+    # Calculator result page (anonymous POST with a full profit breakdown).
+    calc_data = {
+        "purchase": "30", "currency": "SAR", "fx_rate": "",
+        "inbound_shipping": "", "customs": "", "packaging": "",
+        "channel": "amazon_sa", "category_channel": "amazon_sa",
+        "category": "", "fulfilment": "self", "fulfilment_fee": "",
+        "price": "99", "vat_registered": "on",
+        "own_shipping": "", "ad_cost_per_unit": "",
+        "return_rate_pct": "", "cost_per_return": "", "target_margin": "",
+    }
+    calc_resp = Client().post("/ar/calculator/", calc_data)
+    assert calc_resp.status_code == 200
+    html += calc_resp.content.decode()
 
-    # Find all amount-like patterns with their surrounding context
-    # Match: >NUMBER< where NUMBER has a decimal point or percent sign nearby
+    # Find amount-like patterns between HTML tags (>NUMBER<) and check
+    # each one is inside a <bdi> or class="money" wrapper.
+    #
+    # What counts as an amount:
+    #   - decimal numbers:        12.34, -1,234.56
+    #   - percentages (int/dec):  15%, 10.73%
+    #   - currency-suffixed:      99 SAR, 12.34 ر.س
     amount_pattern = re.compile(
-        r'(?P<prefix>[^>]{0,200})>'           # up to 200 chars before the >
-        r'(?P<num>-?\d[\d,]*\.\d+%?)'         # the amount
-        r'<(?P<suffix>[^>]*>)',                # the closing tag
+        r'(?P<prefix>[^>]{0,200})>'
+        r'(?P<num>'
+        r'-?\d[\d,]*\.\d+%?'                       # decimal (optionally %)
+        r'|-?\d[\d,]*%'                             # integer percentage
+        r'|-?\d[\d,]*(?:\.\d+)?\s*(?:SAR|ر\.س)'    # currency-suffixed
+        r')'
+        r'<(?P<suffix>[^>]*>)',
         re.DOTALL,
     )
 
@@ -323,21 +379,17 @@ def test_mixed_direction_amounts_wrapped():
     for m in amount_pattern.finditer(html):
         num = m.group("num")
         prefix = m.group("prefix")
-        # Check if this number is inside a <bdi> or <span class="money">
-        # by looking at the prefix for the opening tag
+        # Inside a <bdi> or <span class="money"> → correctly wrapped.
         if 'class="money"' in prefix or "<bdi" in prefix:
             continue
-        # Also OK if it's inside an element with class="money"
         if 'class="money"' in m.group(0):
             continue
-        # Skip if it's inside an attribute value (e.g. data-value="12.34")
+        # Inside an attribute value (e.g. data-value="12.34") → not visible.
         if '="' in prefix[-20:]:
             continue
         unwrapped.append(num)
 
-    # Allow a few false positives from non-visible contexts
-    # but the key amounts should all be wrapped
-    assert len(unwrapped) <= 2, (
-        f"Found {len(unwrapped)} potentially unwrapped amounts on Arabic pages: "
+    assert not unwrapped, (
+        f"Found {len(unwrapped)} unwrapped amounts on Arabic pages: "
         f"{unwrapped[:10]}"
     )
