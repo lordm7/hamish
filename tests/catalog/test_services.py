@@ -482,3 +482,36 @@ def test_physical_shop_card_terminal_fee_override_wins(two_accounts):
     assert rule.sources["payment"] == "seller"
     assert rule.payment_pct == D("0.015")
     assert rule.sources["referral"] == "none"
+
+
+# --- Task 4: price-split bands and noon FBP. Band numbers are EXAMPLE VALUES, not real fees. ---
+
+
+def test_price_split_bands_reach_the_engine():
+    from pricing.engine import CostInputs, ListingInputs, breakdown
+
+    make_schedule(fulfilment_method="fba", bands=[
+        (1000, 50, "5", None, "25"),      # example: price <= 25
+        (1000, 50, "7", "25", None),      # example: price > 25
+    ])
+    rule, _ = resolve_fees(None, channel(), "", "fba", ON)
+    costs = CostInputs(D("1"), D("0"), D("0"), D("0"), D("0"), False)
+
+    def fee(price):
+        return breakdown(ListingInputs(D(price), 300, D("20"), None, D("0")),
+                         costs, rule, True).fulfilment_fee
+
+    assert (fee("20"), fee("30")) == (D("5"), D("7"))
+
+
+def test_fbp_choice_unknown_without_data():
+    """noon FBP with no fulfilment table: unknown, with the usual warning (never a silent 0)."""
+    from pricing.engine import CostInputs, ListingInputs, breakdown
+
+    make_schedule(channel_code="noon", fulfilment_method="fbp")  # referral row, no bands
+    rule, _ = resolve_fees(None, channel("noon"), "", "fbp", ON)
+    assert rule.sources["fulfilment"] == "unknown"
+    b = breakdown(ListingInputs(D("100"), None, None, None, D("0")),
+                  CostInputs(D("10"), D("0"), D("0"), D("0"), D("0"), False), rule, True)
+    assert b.fee_sources["fulfilment"] == "unknown"
+    assert "fees_incomplete" in b.warnings

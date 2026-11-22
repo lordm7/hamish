@@ -49,7 +49,8 @@ Priority when choosing: actual, then seller, then table, then unknown.
 If a FeeRule does not say (sources=None), we infer: referral is "table" if we have a
 referral/payment percentage, else "unknown"; fixed is "table". Fulfilment is always
 decided here: an actual amount -> "actual"; else override -> "seller"; a matching band ->
-"table"; no bands at all -> "table" (nothing to charge); bands exist but none matched -> "unknown".
+"table"; no bands at all -> "table" (nothing to charge); bands exist but none matched
+(size, weight or price range) -> "unknown".
 
 ACTUAL AMOUNTS: a FeeRule may carry per-unit amounts read from the seller's real fee
 reports (actual_referral_fee, actual_payment_fee, actual_fulfilment_fee). When one is set,
@@ -89,11 +90,25 @@ class CostInputs:
 
 @dataclass(frozen=True)
 class FulfilmentBand:
-    """One row of a marketplace fulfilment price table: up to this weight and size, this fee."""
+    """One row of a marketplace fulfilment price table: up to this weight and size, this fee.
+
+    Some marketplaces charge a different fee below and above a selling price (e.g. one
+    fee up to 25 SAR, another above). Such a band carries a price range, VAT-inclusive
+    like the listing price: it applies when min_price < price <= max_price. So "up to
+    25" is max_price=25 and "above 25" is min_price=25. None = open-ended on that side;
+    a band with neither applies at every price.
+    """
 
     max_weight_g: int
     max_longest_cm: Decimal
     fee: Decimal  # ex-VAT
+    min_price: Decimal | None = None  # exclusive: the price must be ABOVE this
+    max_price: Decimal | None = None  # inclusive: the price must be at most this
+
+    def fits_price(self, price: Decimal) -> bool:
+        return (self.min_price is None or price > self.min_price) and (
+            self.max_price is None or price <= self.max_price
+        )
 
 
 @dataclass(frozen=True)
@@ -169,9 +184,15 @@ def _pick_fulfilment(listing: ListingInputs, fees: FeeRule) -> tuple[Decimal, Fu
     if not fees.bands:
         return ZERO, "none"
     if listing.weight_g is not None and listing.longest_cm is not None:
-        # Cheapest band first; the first one that fits both weight and longest side wins.
+        # Cheapest band first; the first one that fits weight, longest side AND the
+        # listing price wins. (target_price calls breakdown() once per candidate price,
+        # so the band follows each candidate price.)
         for band in sorted(fees.bands, key=lambda b: b.fee):
-            if listing.weight_g <= band.max_weight_g and listing.longest_cm <= band.max_longest_cm:
+            if (
+                listing.weight_g <= band.max_weight_g
+                and listing.longest_cm <= band.max_longest_cm
+                and band.fits_price(listing.price)
+            ):
                 return q(band.fee), "band"
     return ZERO, "missing"
 

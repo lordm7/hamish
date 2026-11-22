@@ -81,3 +81,24 @@ def test_target_already_met_at_price_zero_returns_zero():
 
 def test_unreachable_profit_target_returns_none():
     assert solve(Target("profit_sar", D("10")), fees=F(referral_pct=D("0.95"))) is None
+
+
+def test_target_price_crosses_price_split():
+    """EXAMPLE band values (not real fees). A band that costs more above 25 SAR means the
+    solver must use the band of each candidate price, and the result must meet the target."""
+    from tests.pricing.test_breakdown import EXAMPLE_SPLIT_BANDS
+
+    fees = F(referral_pct=D("0.15"), bands=EXAMPLE_SPLIT_BANDS)
+    costs = C(10, 0, 0, 0, 0)
+    listing = L(price="1", weight=300, longest="20")
+    # Profit target 5 SAR: needs a price above 25, so the dearer (7) band applies.
+    price = target_price(listing, costs, fees, True, Target("profit_sar", D("5")))
+    assert price > D("25")
+    at = breakdown(replace(listing, price=price), costs, fees, True)
+    assert at.fulfilment_fee == D("7") and at.profit >= D("5")
+    below = breakdown(replace(listing, price=price - D("0.01")), costs, fees, True)
+    assert below.profit < D("5")
+    # Profit target 1 SAR is met below the split, with the cheaper (5) band.
+    low = target_price(listing, costs, fees, True, Target("profit_sar", D("1")))
+    assert low <= D("25")
+    assert breakdown(replace(listing, price=low), costs, fees, True).fulfilment_fee == D("5")

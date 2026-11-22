@@ -79,4 +79,7 @@ class Command(BaseCommand):
                 max_weight_g=band["max_weight_g"],
                 max_longest_cm=_decimal(band["max_longest_cm"]),
                 fee=_decimal(band["fee"]),
+                # Optional price range (min exclusive, max inclusive); absent = open.
+                min_price=_decimal(band.get("min_price")),
+                max_price=_decimal(band.get("max_price")),
             )

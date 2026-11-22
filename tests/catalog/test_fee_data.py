@@ -211,3 +211,34 @@ def test_other_channel_declares_its_fees_as_gaps():
     assert entry["complete"] is False
     assert sorted(entry["gaps"]) == ["fixed", "payment", "referral"]
     assert "Settings" in entry["notes"]
+
+
+def test_loaded_bands_have_source_and_date():
+    """Any fulfilment band in the JSON needs a source URL and verified date on its row, and a
+    sane price range (min below max)."""
+    for code, entry in all_entries():
+        for band in entry.get("bands", []):
+            assert entry.get("source_url", "").startswith("https://"), code
+            assert entry.get("verified_on"), code
+            low, high = band.get("min_price"), band.get("max_price")
+            if low is not None and high is not None:
+                assert Decimal(str(low)) < Decimal(str(high)), code
+
+
+@pytest.mark.django_db
+def test_load_fees_reads_band_price_range(tmp_path):
+    """EXAMPLE values (not real fees): the price range of a band is stored; blank = open."""
+    entry = {
+        "fulfilment_method": "fba", "effective_from": "2026-01-01", "referral_pct": "0.10",
+        "source_url": "https://example.com/fees", "verified_on": "2026-11-21",
+        "notes": "test", "complete": True,
+        "bands": [
+            {"max_weight_g": 500, "max_longest_cm": "30", "fee": "5", "max_price": "25"},
+            {"max_weight_g": 500, "max_longest_cm": "30", "fee": "7", "min_price": "25"},
+        ],
+    }
+    (tmp_path / "amazon_sa.json").write_text(json.dumps([entry]), encoding="utf-8")
+    call_command("load_fees", dir=str(tmp_path))
+    low, high = FulfilmentBand.objects.order_by("fee")
+    assert (low.min_price, low.max_price) == (None, Decimal("25.00"))
+    assert (high.min_price, high.max_price) == (Decimal("25.00"), None)

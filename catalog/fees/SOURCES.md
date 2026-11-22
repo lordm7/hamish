@@ -36,6 +36,26 @@ fees) covers every gap. Rows:
 | physical | No platform fees; seller enters own costs. Its zero fees resolve as "none" ("Not charged"), not as a fee-table value; a card-terminal rate can be entered as the seller's own payment rate. | none (by design) | 2026-11-21 | none |
 | other | No fee table: Hamish does not know which marketplace this is. The zeros are placeholders; `complete=false`, gaps `["referral", "payment", "fixed"]`, so the fees show as unknown until the seller enters an "All categories" rate in Settings. | none (by design) | 2026-11-21 | `["referral", "payment", "fixed"]` |
 
+## Fulfilment bands and the price split (Task 4)
+The mechanism is built: a band in the JSON may carry `min_price` (exclusive) and
+`max_price` (inclusive), VAT-inclusive SAR, e.g. `"max_price": "25"` for "up to 25 SAR"
+and `"min_price": "25"` for "above 25 SAR". The engine picks the cheapest band that fits
+weight, longest side AND the listing price; the target-price solver re-picks per candidate
+price. `load_fees` reads both fields (absent = open-ended).
+
+**No fulfilment values were loaded in this task.** The official tables are not verified in
+our data, so nothing is invented:
+| Table | Status | Needs |
+|---|---|---|
+| Amazon.sa FBA fulfilment (2 prices per size band, split at 25 SAR) | NOT loaded: stays "unknown" | Official Seller Central / sell.amazon.sa fee table, read in full: size tiers (weight + longest side), both prices, source_url, verified date |
+| noon FBN outbound (2 prices per size band by ASP, split at 25 SAR) | NOT loaded: stays "unknown" | The official FBN fees page: every size tier with both prices |
+| noon FBP direct-ship | NOT loaded: stays "unknown" (FBP is a selectable fulfilment choice) | Official FBP fee page; fees are per shipment (pickup vs drop-off), so they may not fit a per-unit weight band |
+
+To add one: put the bands (with `min_price` / `max_price`) on the channel's `fba` / `fbn` /
+`fbp` row in the JSON together with `source_url` and `verified_on`, then run `load_fees`.
+`tests/catalog/test_fee_data.py` checks that every band row has a source and date. Any
+band numbers in tests are marked EXAMPLE values and are not fee data.
+
 Pages we tried that timed out or needed JavaScript/login: support.noon.partners and
 help.noon.partners (mirror at supportagent.noon.partners worked), zid.sa/en/pricing2,
 Seller Central (login-gated, not attempted).

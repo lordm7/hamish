@@ -202,7 +202,7 @@ def resolve_fees(
     band_schedule = _find_band_schedule(channel, category_code or "", fulfilment_method or "", on)
     if band_schedule is not None:
         bands = tuple(
-            FulfilmentBand(b.max_weight_g, b.max_longest_cm, b.fee)
+            FulfilmentBand(b.max_weight_g, b.max_longest_cm, b.fee, b.min_price, b.max_price)
             for b in band_schedule.bands.all()
         )
         sources["fulfilment"] = "table"

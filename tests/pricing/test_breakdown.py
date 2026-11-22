@@ -232,3 +232,40 @@ def test_actual_referral_without_pct_is_not_incomplete():
     b = breakdown(L(override="0"), C(0, 0, 0, 0, 0), fees, vat_registered=True)
     assert b.referral_fee == D("5.00")
     assert "fees_incomplete" not in b.warnings
+
+
+# --- Price-split bands (Task 4). The fee numbers below are EXAMPLE VALUES for the tests,
+# NOT real marketplace fees. Rule: min_price is exclusive ("above"), max_price inclusive. ---
+
+EXAMPLE_SPLIT_BANDS = (
+    FulfilmentBand(1000, D("50"), D("5"), max_price=D("25")),     # example: price <= 25
+    FulfilmentBand(1000, D("50"), D("7"), min_price=D("25")),     # example: price > 25
+)
+
+
+def fulfilment_at(price, bands=EXAMPLE_SPLIT_BANDS, weight=300, longest="20"):
+    return breakdown(L(price=price, weight=weight, longest=longest), C(0, 0, 0, 0, 0),
+                     F(referral_pct=D("0.15"), bands=bands), vat_registered=True)
+
+
+def test_band_picked_by_price_below_and_above_split():
+    assert fulfilment_at("25").fulfilment_fee == D("5")        # exactly 25 is "up to 25"
+    assert fulfilment_at("10").fulfilment_fee == D("5")
+    assert fulfilment_at("25.01").fulfilment_fee == D("7")
+    assert fulfilment_at("100").fulfilment_fee == D("7")
+    assert fulfilment_at("100").fulfilment_method == "band"
+
+
+def test_band_without_price_range_ignores_price():
+    bands = (FulfilmentBand(1000, D("50"), D("8")),)
+    assert fulfilment_at("1", bands=bands).fulfilment_fee == D("8")
+    assert fulfilment_at("5000", bands=bands).fulfilment_fee == D("8")
+
+
+def test_missing_band_still_unknown():
+    """Only a band for prices above 25: a 10 SAR listing has no band, so it is unknown."""
+    bands = (FulfilmentBand(1000, D("50"), D("7"), min_price=D("25")),)
+    b = fulfilment_at("10", bands=bands)
+    assert (b.fulfilment_fee, b.fulfilment_method) == (D("0"), "missing")
+    assert b.fee_sources["fulfilment"] == "unknown"
+    assert "fulfilment_fee_missing" in b.warnings and "fees_incomplete" in b.warnings

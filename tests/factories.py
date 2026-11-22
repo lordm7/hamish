@@ -37,7 +37,8 @@ def channel(code="amazon_sa"):
 
 def make_schedule(channel_code="amazon_sa", category_code="", fulfilment_method="",
                   effective_from=None, bands=(), **fields):
-    """A FeeSchedule (global, not owned). `bands` is a list of (max_g, max_cm, fee)."""
+    """A FeeSchedule (global, not owned). `bands` is a list of (max_g, max_cm, fee) or
+    (max_g, max_cm, fee, min_price, max_price) for a price-split band."""
     from datetime import date
     from decimal import Decimal
 
@@ -58,9 +59,13 @@ def make_schedule(channel_code="amazon_sa", category_code="", fulfilment_method=
         effective_from=effective_from or date(2026, 1, 1),
         **values,
     )
-    for max_g, max_cm, fee in bands:
-        schedule.bands.create(max_weight_g=max_g, max_longest_cm=Decimal(str(max_cm)),
-                              fee=Decimal(str(fee)))
+    for max_g, max_cm, fee, *price_range in bands:
+        min_price, max_price = price_range or (None, None)
+        schedule.bands.create(
+            max_weight_g=max_g, max_longest_cm=Decimal(str(max_cm)), fee=Decimal(str(fee)),
+            min_price=None if min_price is None else Decimal(str(min_price)),
+            max_price=None if max_price is None else Decimal(str(max_price)),
+        )
     return schedule
 
 

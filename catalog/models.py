@@ -129,12 +129,21 @@ class FulfilmentBand(models.Model):
     max_weight_g = models.PositiveIntegerField()
     max_longest_cm = models.DecimalField(max_digits=6, decimal_places=1)
     fee = _money()
+    # Optional selling-price range (SAR, VAT-inclusive) for marketplaces that charge a
+    # different fee below and above a price. The band applies when
+    # min_price < price <= max_price; null = open-ended on that side.
+    min_price = _money(null=True, blank=True)
+    max_price = _money(null=True, blank=True)
 
     class Meta:
         ordering = ["fee"]
 
     def __str__(self):
-        return f"<= {self.max_weight_g} g, <= {self.max_longest_cm} cm: {self.fee}"
+        price = ""
+        if self.min_price is not None or self.max_price is not None:
+            price = f", price > {self.min_price or 0}" if self.min_price is not None else ""
+            price += f", price <= {self.max_price}" if self.max_price is not None else ""
+        return f"<= {self.max_weight_g} g, <= {self.max_longest_cm} cm{price}: {self.fee}"
 
 
 # --- Seller-owned models ----------------------------------------------------------------
