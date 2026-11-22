@@ -12,6 +12,10 @@ from integrations.crypto import EncryptedTextField
 
 PROVIDER_CHOICES = [("salla", "Salla")]
 
+# The demo seller (seed_demo) gets a make-believe connection whose merchant id starts
+# with this. It has no real store behind it, so nothing may ever call Salla for it.
+DEMO_MERCHANT_PREFIX = "DEMO-"
+
 
 class StoreConnection(AccountOwned):
     """One seller's connection to one store (read-only access)."""
@@ -46,6 +50,11 @@ class StoreConnection(AccountOwned):
                 fields=["provider", "merchant_id"], name="uniq_connection_per_store"
             ),
         ]
+
+    @property
+    def is_demo(self):
+        """True for the seed_demo connection: it must never reach the network."""
+        return self.merchant_id.startswith(DEMO_MERCHANT_PREFIX)
 
     def __str__(self):
         return f"{self.provider}:{self.merchant_id}"

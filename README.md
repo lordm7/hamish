@@ -23,7 +23,8 @@ python scripts/get_tailwind.py        # once: the pinned Tailwind CLI (v4.3.3) i
 bin/tailwindcss -i web/static/src/input.css -o web/static/dist/app.css --minify
 uv run python manage.py runserver
 ```
-Then open http://127.0.0.1:8000/ (English at `/en/`, Arabic at `/ar/`).
+Then open http://127.0.0.1:8000/ (Arabic is the default language: `/` redirects to `/ar/`;
+English is at `/en/`).
 
 - On Windows the Tailwind binary is `bin/tailwindcss.exe`. Use `--watch` instead of
   `--minify` while editing templates or `web/static/src/input.css`. The built CSS
@@ -49,7 +50,7 @@ CI (`.github/workflows/ci.yml`) runs the same three on every push.
 ## Demo logins
 | Email | Seller |
 |---|---|
-| `demo-electronics@hamish.local` | Electronics accessories importer, VAT-registered. Amazon.sa, noon and a Salla store; costs in USD and CNY. |
+| `demo-electronics@hamish.local` | Electronics accessories importer, VAT-registered. Amazon.sa, noon and a Salla store; costs in USD and CNY. Has a make-believe Salla connection with 90 days of generated sales. |
 | `demo-home@hamish.local` | Home goods, not VAT-registered. Salla, Zid, noon and a physical shop. |
 
 Password: the value of the `DEMO_PASSWORD` environment variable when you ran `seed_demo`.
@@ -57,6 +58,12 @@ If it is not set, the password is `demo12345`, but only when `DEBUG` is on. With
 off, `seed_demo` runs only with `--force` and a `DEMO_PASSWORD`; otherwise it stops with an
 error. It also refuses, changing nothing, if a demo email already belongs to a real
 (non-demo) account.
+
+The electronics seller's Salla connection is a demo: its merchant id is `DEMO-0000`, the
+tokens are fake, and `sync_stores` and the "Sync now" button skip it, so it never calls
+Salla. Its 90 days of order lines are generated (no customer data), so the charger and
+the power bank show a "Real sales" block and a measured return rate (at least 20 units
+in 90 days are needed; the earbuds sell fewer and keep the seller's own rate).
 
 Each demo seller has 9 or 10 products. Their dashboards show, computed by the real
 engine (not forced): listings that lose money (e.g. a cheap cable on Amazon FBA, a power
@@ -81,7 +88,47 @@ listing) are illustrative demo values, marked as such in
    rates (e.g. their payment-gateway rate), which replace unknown table values.
 6. **Free calculator** (`/en/calculator/`): the same engine for anyone, no login,
    nothing saved.
-7. **Arabic and English**: every page in both, right-to-left in Arabic.
+7. **Arabic and English**: every page in both, right-to-left in Arabic. Arabic is the
+   default; the fixed Arabic terms are in `docs/i18n-glossary.md`.
+8. **Salla connection** (Settings): a read-only link to the seller's Salla store. Products
+   and orders are imported, cards show "Real sales" (last 30 days) and the measured
+   return rate replaces the seller's estimate once there are enough sales.
+9. **Privacy** (`/en/privacy/`): the privacy notice, a ZIP export of all the seller's
+   data and permanent account deletion (PDPL rights of access and erasure).
+
+## Salla connection
+Hamish reads a seller's Salla store with a read-only OAuth app ("Custom Mode") from the
+Salla Partners portal. Nothing is written back to the store.
+
+1. Register as a Salla Partner and create the app. Register these URLs in the portal:
+   the callback `https://<your-domain>/en/integrations/salla/callback/` and the webhook
+   `https://<your-domain>/integrations/salla/webhook/`.
+2. Set the environment variables (see `.env.example`): `SALLA_CLIENT_ID`,
+   `SALLA_CLIENT_SECRET`, `SALLA_WEBHOOK_SECRET`, `SALLA_REDIRECT_URI` (must equal the
+   registered callback exactly) and `FIELD_ENCRYPTION_KEY` (encrypts the stored tokens;
+   generate your own).
+3. The seller connects from Settings. Products and orders are imported at once; webhooks
+   keep them fresh and `manage.py sync_stores [--account ID]` refreshes every active
+   connection (run it nightly from a scheduler).
+
+What is stored: order lines only (product, quantity, price, refunds), never the end
+customer's name, phone, address or email (a test scans the model fields for this).
+
+## Privacy and PDPL
+- Data export and account deletion are self-service on the privacy page. The export
+  never contains passwords or store tokens. Deletion removes the account's rows in one
+  transaction and keeps only an anonymous log.
+- Tokens are encrypted at rest. Webhook deliveries are logged without their payload.
+- The record of processing is `docs/privacy/record-of-processing.md`; the breach
+  response plan is `docs/security/breach-response.md`.
+
+## Deploy
+The `Dockerfile` builds the CSS, collects static files (WhiteNoise) and compiles the
+Arabic translations; `scripts/docker-entrypoint.sh` migrates and starts gunicorn on
+`$PORT`; `/healthz` is the health check. With `DEBUG` off the app needs: a real
+`SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, a non-default `ADMIN_URL`,
+`FIELD_ENCRYPTION_KEY`, `DATABASE_URL` and an `EMAIL_URL` (see `.env.example`). Then run
+`manage.py load_fees` once. CI runs `manage.py check --deploy` and a Docker build.
 
 ## Screenshots
 | | |
@@ -112,8 +159,6 @@ More screens are in `docs/screenshots/`.
   published fee tables. Check important numbers against your own statements.
 
 ## Known limitations / before production
-- **Arabic translations are pending (Plan 2).** Arabic pages are fully RTL and product
-  and channel names are Arabic, but most interface text is still English.
 - **Amazon FBA and noon FBN fulfilment fees are not loaded.** Their published tables
   have two prices per size band (by selling price), which our band table cannot hold
   yet. Until then, a marketplace-fulfilled listing needs the seller's own fulfilment fee,
@@ -124,20 +169,8 @@ More screens are in `docs/screenshots/`.
 - **The "Other" channel has no fee table**: its fees show as unknown until the seller
   enters their own rates in Settings.
 - Profit is per sale only: no monthly overheads (rent, salaries, subscriptions).
-- No marketplace connections yet: fees and costs are entered by hand (a read-only Salla
-  connection is planned).
-
-**Before the first production deploy (Plan 2 checklist):**
-- `SECURE_PROXY_SSL_HEADER` (behind the host's proxy)
-- `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`
-- HSTS (`SECURE_HSTS_SECONDS`) and `SECURE_SSL_REDIRECT` when not DEBUG
-- `CSRF_TRUSTED_ORIGINS` for the real domain
-- a real email backend (email verification is mandatory when DEBUG is off)
-- 404 and 500 templates
-- static file serving (WhiteNoise)
-- rate limiting on the public calculator
-- a non-default admin path (not `/admin/`)
-- `manage.py check --deploy` in CI
-- squash the migrations before the first deploy
-- load the fee tables once per test session (faster tests)
-- editing and deleting a saved cost
+- Only Salla can be connected (read-only). Amazon.sa and noon fees and costs are entered
+  by hand (their APIs need a company account: Project 2). Zid and Shopify are not
+  connected yet.
+- Screenshots in `docs/screenshots/` predate the Salla "Real sales" block and the Arabic
+  translations; retake them (AR and EN) when a browser is at hand.

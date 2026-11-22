@@ -5,6 +5,8 @@ these tests also prove that the demo data tells the story we claim in the README
 """
 
 from collections import Counter
+from datetime import timedelta
+from io import StringIO
 
 import pytest
 from allauth.account.models import EmailAddress
@@ -12,10 +14,13 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Account, Membership
-from catalog.models import AccountFeeOverride, Listing, Product, ProductCost
+from catalog.models import AccountFeeOverride, Channel, Listing, Product, ProductCost
 from catalog.services import dashboard_rows
+from integrations.models import OrderLine, StoreConnection
+from integrations.services import actual_return_rate, sales_summary
 from tests.factories import make_account, make_cost, make_listing, make_product, make_user
 
 pytestmark = pytest.mark.django_db
@@ -172,3 +177,58 @@ def test_refuses_a_user_found_only_by_email():
     with pytest.raises(CommandError, match="not a demo account"):
         call_command("seed_demo")
     assert get_user_model().objects.count() == 1
+
+
+def test_demo_has_salla_connection_and_sales():
+    call_command("seed_demo")
+    electronics = demo_account(DEMO_EMAILS[0])
+    connection = StoreConnection.objects.for_account(electronics).get(provider="salla")
+    assert connection.status == "active"
+    assert connection.merchant_id.startswith("DEMO-") and connection.is_demo
+    assert StoreConnection.objects.for_account(demo_account(DEMO_EMAILS[1])).count() == 0
+    salla = Channel.objects.get(code="salla")
+    charger = Product.objects.for_account(electronics).get(sku="ELC-CHG20")
+    summary = sales_summary(electronics, charger, salla, timezone.localdate() - timedelta(days=30))
+    assert summary.units > 0 and summary.avg_price_vat_incl is not None
+    # Roughly 90 days of orders, a few refunded, and no customer data on any line.
+    lines = OrderLine.objects.for_account(electronics)
+    assert lines.filter(ordered_on__lte=timezone.localdate() - timedelta(days=80)).exists()
+    assert lines.filter(refunded_quantity__gt=0).exists()
+    # Idempotent: a second run (and --reset) keeps the same number of lines.
+    count = lines.count()
+    call_command("seed_demo")
+    call_command("seed_demo", reset=True)
+    assert OrderLine.objects.for_account(electronics).count() == count
+    assert StoreConnection.objects.for_account(electronics).count() == 1
+
+
+def test_demo_sync_command_skips_demo_connection(monkeypatch):
+    """sync_stores (and sync_store itself) must never call Salla for the demo store."""
+    call_command("seed_demo")
+
+    def no_network(*args, **kwargs):
+        raise AssertionError("the demo connection must not reach the network")
+
+    monkeypatch.setattr("integrations.salla.sync.sync_products", no_network)
+    monkeypatch.setattr("integrations.salla.sync.sync_orders", no_network)
+    monkeypatch.setattr("integrations.management.commands.sync_stores.sync_store", no_network)
+    out = StringIO()
+    call_command("sync_stores", stdout=out)
+    assert "Synced 0 connection(s), 0 failed." in out.getvalue()
+    # The sync-now button and first sync call sync_store directly: it skips it too.
+    from integrations.salla.sync import sync_store
+    connection = StoreConnection.objects.unscoped().get(merchant_id="DEMO-0000")
+    assert sync_store(connection) is None
+
+
+def test_demo_actual_return_rate_shown_for_one_product():
+    call_command("seed_demo")
+    electronics = demo_account(DEMO_EMAILS[0])
+    salla = Channel.objects.get(code="salla")
+    today = timezone.localdate()
+    products = Product.objects.for_account(electronics)
+    measured = actual_return_rate(electronics, products.get(sku="ELC-CHG20"), salla, today)
+    assert measured is not None and 0 < measured < 20
+    # Too few sales to judge from: the seller's own rate stays in use.
+    assert actual_return_rate(electronics, products.get(sku="ELC-EARB"), salla, today) is None
+    assert actual_return_rate(electronics, products.get(sku="ELC-STND"), salla, today) is None

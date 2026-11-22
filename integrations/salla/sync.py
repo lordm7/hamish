@@ -261,6 +261,8 @@ def sync_orders(connection, since: date | None = None, http=None, sleeper=None) 
 
 def sync_store(connection, http=None, sleeper=None) -> None:
     """Products first (so orders can link to them), then orders."""
+    if connection.is_demo:  # seed_demo's make-believe store: never call the network
+        return
     sync_products(connection, http=http, sleeper=sleeper)
     sync_orders(connection, http=http, sleeper=sleeper)
 

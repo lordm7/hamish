@@ -8,7 +8,7 @@ the seller sees on the settings page) and the loop moves on.
 
 from django.core.management.base import BaseCommand
 
-from integrations.models import StoreConnection
+from integrations.models import DEMO_MERCHANT_PREFIX, StoreConnection
 from integrations.salla.sync import sync_store
 
 
@@ -22,7 +22,8 @@ class Command(BaseCommand):
         # A management command has no logged-in seller: it deliberately walks all
         # accounts, one connection at a time, each synced into its own account only.
         connections = StoreConnection.objects.unscoped().filter(
-            status="active", provider="salla")
+            status="active", provider="salla"
+        ).exclude(merchant_id__startswith=DEMO_MERCHANT_PREFIX)  # demo: no real store
         if account is not None:
             connections = connections.filter(account_id=account)
         ok = failed = 0

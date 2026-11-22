@@ -7,7 +7,9 @@ The story (what an interviewer sees on each dashboard):
 
 * demo-electronics@hamish.local: an electronics-accessories importer, VAT-registered,
   selling on Amazon.sa, noon and their own Salla store. Costs are paid in USD or CNY.
-  The same product can be profitable on Salla and lose money on a marketplace.
+  The same product can be profitable on Salla and lose money on a marketplace. Its Salla
+  store is "connected" (a make-believe connection, see DEMO_SALES) with 90 days of
+  generated sales, so the cards show "Real sales" and one product a measured return rate.
 * demo-home@hamish.local: a home-goods seller, NOT VAT-registered, selling on Salla,
   Zid, noon and in a physical shop. Not being VAT-registered, they cannot reclaim the
   15% VAT charged on marketplace fees, so that VAT is a real cost to them.
@@ -38,8 +40,8 @@ command refuses and changes nothing: it never takes over a real seller's login.
 """
 
 import os
-from datetime import date
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 
 from allauth.account.models import EmailAddress
 from django.conf import settings
@@ -48,6 +50,7 @@ from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.db.models import Q
+from django.utils import timezone
 
 from accounts.models import Account, Membership
 from catalog.models import (
@@ -58,6 +61,7 @@ from catalog.models import (
     Product,
     ProductCost,
 )
+from integrations.models import DEMO_MERCHANT_PREFIX, OrderLine, StoreConnection
 
 DEBUG_DEFAULT_PASSWORD = "demo12345"
 # Every demo Account name starts with this; used to recognise our own demo accounts.
@@ -396,6 +400,29 @@ HOME = {
     ],
 }
 
+# The electronics seller's make-believe Salla connection. The merchant id starts with
+# DEMO_MERCHANT_PREFIX, which makes sync_stores and sync_store skip it: there is no real
+# store behind it, so no network call is ever made. The tokens are not real.
+DEMO_CONNECTION = {
+    "merchant_id": DEMO_MERCHANT_PREFIX + "0000",
+    "store_name": "Demo store (generated sales, not a real Salla store)",
+    "access_token": "DEMO-not-a-real-token",
+    "refresh_token": "DEMO-not-a-real-token",
+    "scopes": "offline_access",
+    "status": "active",
+}
+
+# DEMO VALUES: generated sales for the Salla listings, per SKU: (every N days one order,
+# refund every Mth order). The first two sell enough units in 90 days for a measured
+# return rate (20 units needed); the third stays below it, so the card keeps the seller's
+# own rate. Prices are the Salla shelf prices above (VAT included).
+DEMO_SALES = {
+    "ELC-CHG20": {"price": "59.00", "every_days": 3, "refund_every": 8},
+    "ELC-PB10K": {"price": "115.00", "every_days": 4, "refund_every": 7},
+    "ELC-EARB": {"price": "139.00", "every_days": 9, "refund_every": 5},
+}
+SALES_DAYS = 90
+
 SELLERS = [ELECTRONICS, HOME]
 DEMO_EMAILS = [seller["email"] for seller in SELLERS]
 
@@ -502,6 +529,8 @@ class Command(BaseCommand):
         Product.objects.for_account(account).delete()
         AccountFeeOverride.objects.for_account(account).delete()
         ActualFeeSummary.objects.for_account(account).delete()
+        OrderLine.objects.for_account(account).delete()  # product delete only unlinks them
+        StoreConnection.objects.for_account(account).delete()
 
     def _fill(self, account, seller):
         channels = {channel.code: channel for channel in Channel.objects.all()}
@@ -535,4 +564,39 @@ class Command(BaseCommand):
                 Listing.objects.for_account(account).update_or_create(
                     account=account, product=product, channel=channels[values.pop("channel")],
                     defaults=values,
+                )
+        if seller is ELECTRONICS:
+            self._fill_salla_demo(account, channels["salla"])
+
+    def _fill_salla_demo(self, account, salla):
+        """The make-believe Salla connection and 90 days of generated, non-PII order lines.
+
+        Dates count back from today, so the sales are always recent. Lines match on their
+        order id (fixed per product and day offset), so a second run updates, not adds.
+        """
+        StoreConnection.objects.for_account(account).update_or_create(
+            account=account, provider="salla",
+            defaults={**DEMO_CONNECTION, "last_sync_at": timezone.now(), "last_error": ""},
+        )
+        today = timezone.localdate()
+        for sku, plan in DEMO_SALES.items():
+            product = Product.objects.for_account(account).get(sku=sku)
+            # Prices on order lines are without VAT; the card adds the 15% back.
+            unit_ex_vat = (Decimal(plan["price"]) / Decimal("1.15")).quantize(
+                Decimal("0.01"), rounding=ROUND_HALF_UP)
+            for number, offset in enumerate(range(0, SALES_DAYS, plan["every_days"]), start=1):
+                refunded = number % plan["refund_every"] == 0
+                quantity = 2 if number % 5 == 0 and not refunded else 1
+                order_id = f"DEMO-{sku}-{offset:03d}"
+                OrderLine.objects.for_account(account).update_or_create(
+                    account=account, provider="salla",
+                    external_order_id=order_id, external_item_id=order_id + "-1",
+                    defaults={
+                        "product": product, "channel": salla,
+                        "ordered_on": today - timedelta(days=offset),
+                        "status": "refunded" if refunded else "completed",
+                        "quantity": quantity,
+                        "refunded_quantity": quantity if refunded else 0,
+                        "unit_price_ex_vat": unit_ex_vat,
+                    },
                 )
