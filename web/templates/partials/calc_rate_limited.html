@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}
+The 429 answer to a live (HTMX) calculator post: swapped into #calc-result in place of the
+result (the form's hx-on::before-swap lets htmx swap a 429).
+{% endcomment %}<div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="alert" %}<p>{% translate "You sent too many calculations in a short time. Please wait a minute and try again." %}</p></div>

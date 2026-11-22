@@ -7,6 +7,7 @@ file is optional: if it exists it is loaded, otherwise the defaults below apply.
 from pathlib import Path
 
 import environ
+from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,6 +20,7 @@ ALLOWED_HOSTS_DEFAULT = ["localhost", "127.0.0.1"]
 env = environ.Env(
     DEBUG=(bool, False),
     ALLOWED_HOSTS=(list, ALLOWED_HOSTS_DEFAULT),
+    CSRF_TRUSTED_ORIGINS=(list, []),
 )
 # Load .env if present (never committed; see .env.example).
 environ.Env.read_env(BASE_DIR / ".env")
@@ -44,9 +46,53 @@ def require_secret_key(debug, key):
     return key
 
 
+DEFAULT_ADMIN_URL = "admin/"
+
+
+def require_admin_url(debug, path):
+    """Return the admin path, or refuse to start if DEBUG is off and it is guessable.
+
+    "/admin/" is the first place bots try, so in production the admin lives at a path
+    only we know (ADMIN_URL, e.g. "ops-7f3/"). With DEBUG on the default is fine.
+    """
+    if not debug and path in ("", DEFAULT_ADMIN_URL):
+        raise ImproperlyConfigured(
+            "ADMIN_URL must be set to a non-default path (not 'admin/') while DEBUG is off, "
+            "for example ADMIN_URL=ops-7f3/."
+        )
+    if not path.endswith("/"):
+        raise ImproperlyConfigured("ADMIN_URL must end with a slash, for example 'ops-7f3/'.")
+    return path
+
+
+def require_encryption_key(debug, key):
+    """Return `key`, or refuse to start if it is missing (DEBUG off) or not a Fernet key.
+
+    FIELD_ENCRYPTION_KEY encrypts the shop-connection tokens stored in the database.
+    A key that is given must always be valid; only an empty one is allowed, and only
+    while DEBUG is on. Generate one with:
+        python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    """
+    if not key:
+        if debug:
+            return key
+        raise ImproperlyConfigured("FIELD_ENCRYPTION_KEY is required while DEBUG is off.")
+    try:
+        Fernet(key.encode())
+    except ValueError as error:  # Fernet() raises ValueError for a malformed key
+        raise ImproperlyConfigured(
+            "FIELD_ENCRYPTION_KEY is not a valid Fernet key (32 url-safe base64 bytes)."
+        ) from error
+    return key
+
+
 DEBUG = env("DEBUG")
 SECRET_KEY = require_secret_key(DEBUG, env("SECRET_KEY", default=DEV_SECRET_KEY))
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+# The admin's URL path (see require_admin_url). Used in config/urls.py.
+ADMIN_URL = require_admin_url(DEBUG, env("ADMIN_URL", default=DEFAULT_ADMIN_URL))
+# Encrypts stored shop tokens (used from the Salla connection onwards).
+FIELD_ENCRYPTION_KEY = require_encryption_key(DEBUG, env("FIELD_ENCRYPTION_KEY", default=""))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -65,6 +111,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # WhiteNoise serves the collected static files from the app itself (no nginx needed).
+    # The docs say: directly after SecurityMiddleware.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     # LocaleMiddleware picks the language from the URL prefix (/ar/, /en/).
     # It must come after SessionMiddleware and before CommonMiddleware.
@@ -124,10 +173,12 @@ ACCOUNT_EMAIL_VERIFICATION = env(
 )
 LOGIN_URL = "account_login"
 LOGIN_REDIRECT_URL = "dashboard"
-# Dev prints emails to the console; production sets EMAIL_BACKEND (e.g. SMTP) in the env.
-EMAIL_BACKEND = env(
-    "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
-)
+# EMAIL_URL picks the email backend and its settings in one value, e.g.
+# smtp://user:password@smtp.example.com:587 (see the django-environ docs for options).
+# The default prints emails to the console, which is what dev wants;
+# production must set a real one (email verification is mandatory when DEBUG is off).
+globals().update(env.email_url("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Hamish <noreply@hamish.local>")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -146,5 +197,44 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# WhiteNoise compresses collected files and gives them content-hashed names, so browsers
+# can cache them forever. (Needs `collectstatic` first; the Docker build runs it.)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 # Our static files live in web/static/ (found because "web" is an installed app):
 # src/input.css (Tailwind source), dist/app.css (built, gitignored), vendor/htmx.min.js.
+
+# --- Public calculator rate limit (django-ratelimit) -----------------------------------
+# POSTs per client IP, e.g. "30/m" = 30 per minute. See web/views/calculators.py.
+CALCULATOR_RATE = env("CALCULATOR_RATE", default="30/m")
+# Behind the host's proxy REMOTE_ADDR is the proxy itself, so read the client IP with
+# our own function (it trusts only the entry the proxy added).
+RATELIMIT_IP_META_KEY = "web.ratelimit.client_ip"
+
+# --- Production hardening (only when DEBUG is off) -------------------------------------
+# Check with: python manage.py check --deploy
+if not DEBUG:
+    # The host's proxy terminates HTTPS and tells us so in this header.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    # Host health checks call /healthz over plain HTTP; do not redirect them.
+    SECURE_REDIRECT_EXEMPT = [r"^healthz$"]
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # Tell browsers to use HTTPS only, for one year, on all subdomains.
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = "DENY"
+    # "Preload" is a permanent promise to browser vendors' lists that is hard to undo; we
+    # decide that on purpose later, so silence the check that asks for it.
+    SILENCED_SYSTEM_CHECKS = ["security.W021"]
+else:
+    SECURE_SSL_REDIRECT = False
+    SECURE_HSTS_SECONDS = 0
+    SESSION_COOKIE_SECURE = False
+    CSRF_COOKIE_SECURE = False
+# Origins allowed to POST forms, e.g. https://hamish.example (needed behind a proxy).
+CSRF_TRUSTED_ORIGINS = env("CSRF_TRUSTED_ORIGINS")

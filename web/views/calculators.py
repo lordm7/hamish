@@ -23,10 +23,13 @@ so another seller's listing id answers 404, like a missing one.
 
 from decimal import Decimal
 
+from django.conf import settings
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import View
+from django_ratelimit.decorators import ratelimit
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
 from accounts.models import Account
@@ -187,13 +190,24 @@ def calculate(data):
     return {"card": card, "target": target}
 
 
+def calculator_rate(group, request):
+    """The rate limit, read on every request so CALCULATOR_RATE can change in tests."""
+    return settings.CALCULATOR_RATE
+
+
 class PublicCalculatorView(View):
     """The public profit calculator (see the table above)."""
 
     def get(self, request):
         return self.page(request, PublicCalculatorForm(), result=None)
 
+    # Anyone can call this without logging in, so each IP gets CALCULATOR_RATE posts per
+    # minute (default "30/m"). block=False: we do not raise; post() checks request.limited
+    # and answers a friendly 429 page. GET is never limited (method="POST").
+    @method_decorator(ratelimit(key="ip", rate=calculator_rate, method="POST", block=False))
     def post(self, request):
+        if request.limited:
+            return self.too_many_requests(request)
         form = PublicCalculatorForm(request.POST)
         result = calculate(form.cleaned_data) if form.is_valid() else None
         if is_htmx(request):
@@ -205,6 +219,16 @@ class PublicCalculatorView(View):
             if first_error in form.fields:
                 form.fields[first_error].widget.attrs["autofocus"] = True
         return vary_on_htmx(self.page(request, form, result))
+
+    def too_many_requests(self, request):
+        """429 with a short message: a small partial for the live (HTMX) posts, which swap
+        it into the result area, and the full page with the message otherwise."""
+        if is_htmx(request):
+            response = render(request, "partials/calc_rate_limited.html", status=429)
+        else:
+            response = render(request, "rate_limited.html", status=429)
+        response["Retry-After"] = "60"
+        return vary_on_htmx(response)
 
     def page(self, request, form, result):
         return render(request, "calculator.html", {"form": form, "result": result})

@@ -34,3 +34,21 @@ jobs:
       - run: uv run ruff check .
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest
+      # Django's own production checklist (HTTPS, cookies, HSTS...). Any warning fails CI.
+      # Throwaway values that look like production; DEBUG must be off for this check.
+      - name: Deployment check
+        run: |
+          export DEBUG=false
+          export SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')"
+          export ADMIN_URL=ops-7f3/
+          export ALLOWED_HOSTS=example.com
+          export CSRF_TRUSTED_ORIGINS=https://example.com
+          export FIELD_ENCRYPTION_KEY="$(uv run python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
+          uv run python manage.py check --deploy --fail-level WARNING
+
+  # The production image must keep building (Tailwind, collectstatic, dependencies).
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t hamish .

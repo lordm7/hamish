@@ -4,6 +4,7 @@ Pages go inside i18n_patterns, so they get a language prefix (/en/..., /ar/...).
 Machine endpoints such as /healthz stay outside, so uptime checks never redirect.
 """
 
+from django.conf import settings
 from django.conf.urls.i18n import i18n_patterns
 from django.contrib import admin
 from django.urls import include, path
@@ -27,7 +28,8 @@ urlpatterns += i18n_patterns(
     path("calculator/", public_calculator, name="calculator"),
     # Component gallery; answers 404 unless DEBUG is on.
     path("_styleguide/", StyleguideView.as_view(), name="styleguide"),
-    path("admin/", admin.site.urls),
+    # ADMIN_URL is a secret-ish path in production (see settings.require_admin_url).
+    path(settings.ADMIN_URL, admin.site.urls),
     path("accounts/", include("allauth.urls")),
     # The seller dashboard: every listing with its profit and status.
     path("dashboard/", DashboardView.as_view(), name="dashboard"),

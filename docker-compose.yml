@@ -1,4 +1,5 @@
 # Local dev database. Start with: docker compose up -d db
+# To try the production image against it: docker compose --profile app up --build
 services:
   db:
     image: postgres:17
@@ -11,6 +12,22 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+
+  # The production image (Dockerfile). Only starts with `--profile app`, so
+  # `docker compose up -d db` stays database-only. DEBUG is on and the key is a throwaway
+  # because this is a local trial over plain http, not a production setup.
+  web:
+    profiles: ["app"]
+    build: .
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgres://hamish:hamish@db:5432/hamish
+      DEBUG: "true"
+      SECRET_KEY: local-compose-trial-key
+      ALLOWED_HOSTS: localhost,127.0.0.1
+    ports:
+      - "127.0.0.1:8000:8000"
 
 volumes:
   pgdata:

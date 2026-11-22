@@ -9,6 +9,8 @@ HTMX: while the seller types, the form posts itself (hx-post) and ONLY #calc-res
 replaced, so the form is never re-rendered under the cursor. The submit button is a
 plain POST (hx-trigger does not include "submit"), which re-renders this whole page
 with the field errors or the result; that is also how the page works without JS.
+htmx does not swap error responses by default; the hx-on::before-swap line lets it swap
+the friendly 429 message (partials/calc_rate_limited.html) when the rate limit is hit.
 {% endcomment %}
 {% block title %}{% translate "Free profit calculator" %} | Hamish{% endblock title %}
 
@@ -22,7 +24,8 @@ with the field errors or the result; that is also how the page works without JS.
 {% url 'calculator' as action %}
 <section class="container-page grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
   <form class="card calc-form" method="post" action="{{ action }}" novalidate
-        hx-post="{{ action }}" hx-trigger="input changed delay:400ms, change" hx-target="#calc-result" hx-swap="innerHTML">
+        hx-post="{{ action }}" hx-trigger="input changed delay:400ms, change" hx-target="#calc-result" hx-swap="innerHTML"
+        hx-on::before-swap="if (event.detail.xhr.status === 429) event.detail.shouldSwap = true">
     {% csrf_token %}
     {% if form.errors %}
       <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="alert" %}<p>{% translate "Some entries need a fix. Check the fields marked below." %}</p></div>

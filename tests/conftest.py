@@ -2,6 +2,7 @@
 
 import pytest
 from django.conf import settings
+from django.core.cache import cache
 from django.utils import translation
 
 from tests.factories import make_account, make_user
@@ -17,6 +18,13 @@ def default_language():
     """
     with translation.override(settings.LANGUAGE_CODE):
         yield
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    """The rate limiter counts requests in the cache; start every test with a clean one,
+    so one test's calculator posts never count against another's."""
+    cache.clear()
 
 
 @pytest.fixture

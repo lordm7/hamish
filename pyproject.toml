@@ -3,11 +3,15 @@ name = "hamish"
 version = "0.1.0"
 requires-python = ">=3.13"
 dependencies = [
+    "cryptography>=50.0.2",
     "django>=5.2,<5.3",
     "django-allauth>=65.22.1",
     "django-environ>=0.14.0",
     "django-htmx>=1.29.0",
+    "django-ratelimit>=4.1.0",
+    "gunicorn>=27.0.1",
     "psycopg[binary]>=3.3.9",
+    "whitenoise>=6.12.0",
 ]
 
 [dependency-groups]
@@ -23,6 +27,10 @@ DJANGO_SETTINGS_MODULE = "config.settings_test"
 python_files = ["test_*.py"]
 testpaths = ["tests"]
 pythonpath = ["."]
+filterwarnings = [
+    # WhiteNoise warns when STATIC_ROOT (collectstatic output) does not exist; tests never need it.
+    "ignore:No directory at:UserWarning",
+]
 
 [tool.ruff]
 line-length = 100

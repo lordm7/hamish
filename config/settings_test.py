@@ -13,6 +13,20 @@ import os
 # key unless the environment already sets one. Set BEFORE the settings are imported.
 os.environ.setdefault("SECRET_KEY", "test-only-secret-key-not-for-production")
 
+# pytest-django runs with DEBUG off, so production settings apply. Give the two
+# required production values a test-only value too (a valid Fernet key, a non-default admin path).
+os.environ.setdefault("ADMIN_URL", "test-admin/")
+os.environ.setdefault("FIELD_ENCRYPTION_KEY", "Ek2pJX0Zr0uQ5mYVx3qI4c0sK8h7n1bGfT6wLzR9aUM=")
+
 from .settings import *  # noqa: E402, F403
+
+# The test client speaks plain HTTP, and the static manifest only exists after
+# collectstatic, so turn off the HTTPS redirect and use plain static storage in tests.
+# (The production values themselves are tested in tests/test_production_settings.py.)
+SECURE_SSL_REDIRECT = False
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.scoping_app"]  # noqa: F405
