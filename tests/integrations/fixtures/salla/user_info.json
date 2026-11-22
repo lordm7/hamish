@@ -1,0 +1,15 @@
+{
+  "data": {
+    "id": 1081460341,
+    "name": "Test Merchant",
+    "role": "user",
+    "merchant": {
+      "id": 1234567,
+      "username": "demo-store",
+      "name": "Demo Store",
+      "domain": "https://demo-store.salla.sa"
+    }
+  },
+  "status": 200,
+  "success": true
+}

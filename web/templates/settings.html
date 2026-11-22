@@ -35,7 +35,10 @@ override_form, can_edit (False for members who are not owners: read-only), inlin
       {% endif %}
     </form>
 
-    {% include "partials/override_section.html" %}
+    <div class="flex min-w-0 flex-col gap-8">
+      {% include "partials/store_connection.html" %}
+      {% include "partials/override_section.html" %}
+    </div>
   </div>
 </section>
 {% endblock content %}

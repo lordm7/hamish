@@ -33,6 +33,8 @@ urlpatterns += i18n_patterns(
     path("accounts/", include("allauth.urls")),
     # The seller dashboard: every listing with its profit and status.
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    # Shop connections (Salla OAuth).
+    path("integrations/", include("integrations.urls")),
     # Products, costs, listings and settings (web/urls.py).
     path("", include("web.urls")),
 )

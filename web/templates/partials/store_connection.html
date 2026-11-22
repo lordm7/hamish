@@ -1,0 +1,29 @@
+{% load i18n %}{% comment %}
+"Your stores" card on the settings page. Context: store_connection (a StoreConnection
+or None), can_edit, salla_configured (client id set).
+Three states: not connected, active, needs reconnecting. Disconnected looks like not connected.
+{% endcomment %}<section id="your-stores" class="card flex flex-col gap-4" aria-labelledby="stores-heading">
+  <h2 id="stores-heading" class="card-title">{% translate "Your stores" %}</h2>
+  {% if store_connection and store_connection.status == "active" %}
+    <div>
+      <p class="font-semibold">Salla · {{ store_connection.store_name|default:store_connection.merchant_id }}</p>
+      <p class="mt-1 text-sm text-ink-soft">
+        {% if store_connection.last_sync_at %}{% blocktranslate with when=store_connection.last_sync_at|date:"DATETIME_FORMAT" %}Last synced {{ when }}{% endblocktranslate %}{% else %}{% translate "Not synced yet." %}{% endif %}
+      </p>
+    </div>
+    {% if can_edit %}
+      <form method="post" action="{% url 'salla_disconnect' %}">
+        {% csrf_token %}
+        <button class="btn btn-secondary" type="submit">{% translate "Disconnect Salla" %}</button>
+      </form>
+    {% endif %}
+  {% elif store_connection and store_connection.status == "needs_reauth" %}
+    <div class="alert alert-warning">{% include "partials/icon.html" with name="info" %}<p>{% blocktranslate with store=store_connection.store_name|default:store_connection.merchant_id %}Your connection to {{ store }} expired. Reconnect to keep syncing.{% endblocktranslate %}</p></div>
+    {% if can_edit %}<div><a class="btn btn-primary" href="{% url 'salla_connect' %}">{% translate "Reconnect Salla" %}</a></div>{% endif %}
+  {% else %}
+    <p class="text-sm text-ink-soft">{% translate "Connect your Salla store to import products and orders. Hamish only reads your data; it never changes your store." %}</p>
+    {% if can_edit and salla_configured %}
+      <div><a class="btn btn-primary" href="{% url 'salla_connect' %}">{% translate "Connect Salla" %}</a></div>
+    {% endif %}
+  {% endif %}
+</section>

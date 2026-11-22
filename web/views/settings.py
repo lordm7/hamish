@@ -22,6 +22,7 @@ others see the settings page read-only (no add or delete buttons) and get 403 on
 POST and on the delete confirmation page.
 """
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
@@ -31,6 +32,7 @@ from django.views import View
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404, is_account_owner
 from catalog.models import AccountFeeOverride
+from integrations.models import StoreConnection
 from web.forms import DUPLICATE_OVERRIDE, AccountSettingsForm, FeeOverrideForm, plain_decimal
 from web.links import OVERRIDES_SECTION, fee_overrides_url
 from web.views.common import category_labels, save_or_duplicate_error
@@ -88,6 +90,16 @@ def overrides_context(request, form=None):
     }
 
 
+def stores_context(request):
+    """The "Your stores" card: this account's Salla connection (or None)."""
+    connection = (StoreConnection.objects.for_account(request.account)
+                  .filter(provider="salla").first())
+    return {
+        "store_connection": connection,
+        "salla_configured": bool(settings.SALLA_CLIENT_ID),
+    }
+
+
 class SettingsView(AccountRequiredMixin, View):
     template_name = "settings.html"
 
@@ -108,7 +120,7 @@ class SettingsView(AccountRequiredMixin, View):
         if not is_account_owner(request.user, request.account):
             for field in form.fields.values():
                 field.disabled = True  # read-only for members who are not owners
-        context = {"form": form, **overrides_context(request)}
+        context = {"form": form, **overrides_context(request), **stores_context(request)}
         return render(request, self.template_name, context)
 
 

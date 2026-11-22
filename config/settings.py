@@ -214,6 +214,12 @@ CALCULATOR_RATE = env("CALCULATOR_RATE", default="30/m")
 # our own function (it trusts only the entry the proxy added).
 RATELIMIT_IP_META_KEY = "web.ratelimit.client_ip"
 
+# --- Salla (OAuth, Custom Mode). Values come from the Salla Partners portal. ---
+SALLA_CLIENT_ID = env("SALLA_CLIENT_ID", default="")
+SALLA_CLIENT_SECRET = env("SALLA_CLIENT_SECRET", default="")
+SALLA_WEBHOOK_SECRET = env("SALLA_WEBHOOK_SECRET", default="")
+SALLA_REDIRECT_URI = env("SALLA_REDIRECT_URI", default="")
+
 # --- Production hardening (only when DEBUG is off) -------------------------------------
 # Check with: python manage.py check --deploy
 if not DEBUG:

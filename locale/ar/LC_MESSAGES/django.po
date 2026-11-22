@@ -1599,3 +1599,49 @@ msgstr "التكلفة بتاريخ %(date)s"
 #, python-format
 msgid "Delete the cost from %(date)s?"
 msgstr "حذف التكلفة بتاريخ %(date)s؟"
+
+# =============================================================================
+# Salla connection (settings card, OAuth messages)
+# =============================================================================
+
+msgid "Your stores"
+msgstr "متاجرك"
+
+#, python-format
+msgid "Last synced %(when)s"
+msgstr "آخر مزامنة %(when)s"
+
+msgid "Not synced yet."
+msgstr "لم تتم المزامنة بعد."
+
+msgid "Disconnect Salla"
+msgstr "فصل سلة"
+
+#, python-format
+msgid "Your connection to %(store)s expired. Reconnect to keep syncing."
+msgstr "انتهت صلاحية اتصالك بـ %(store)s. أعد الاتصال لمتابعة المزامنة."
+
+msgid "Reconnect Salla"
+msgstr "إعادة الاتصال بسلة"
+
+msgid "Connect your Salla store to import products and orders. Hamish only reads your data; it never changes your store."
+msgstr "اربط متجرك في سلة لاستيراد المنتجات والطلبات. هامش يقرأ بياناتك فقط ولا يغيّر شيئًا في متجرك."
+
+msgid "Connect Salla"
+msgstr "الاتصال بسلة"
+
+msgid "The Salla connection could not be verified. Please try connecting again."
+msgstr "تعذّر التحقق من الاتصال بسلة. يرجى المحاولة مرة أخرى."
+
+msgid "Salla did not accept the connection. Please try again."
+msgstr "لم تقبل سلة الاتصال. يرجى المحاولة مرة أخرى."
+
+msgid "This Salla store is already connected to another Hamish account."
+msgstr "هذا المتجر في سلة مرتبط بالفعل بحساب آخر في هامش."
+
+#, python-format
+msgid "Connected to %(store)s."
+msgstr "تم الاتصال بـ %(store)s."
+
+msgid "Salla disconnected. Your products are kept."
+msgstr "تم فصل سلة. منتجاتك محفوظة."
