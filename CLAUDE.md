@@ -29,6 +29,7 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - Settings + fee overrides: `web/views/settings.py` (`settings/`, `settings/overrides/new/` with `?channel=` category swap via hx-select, `settings/overrides/<pk>/delete/`; owner-only via `accounts.mixins.is_account_owner`), `web/forms.py::AccountSettingsForm` / `FeeOverrideForm` (percent typed, fraction stored), `templates/settings.html` + `partials/override_{section,row,form}.html`; profit cards link unknown rates to `settings#fee-overrides` and unknown fulfilment to the listing edit form (`web/breakdown.py::card_hint_links`); overrides fall back per field (category → "All categories" → table); completeness is DECLARED: `FeeSchedule.gaps` (from the fee JSON, see `catalog/fees/SOURCES.md`) are unknown until covered, and an incomplete row completes only when the seller covers every gap; `web/links.py::fee_overrides_url`
 - Profit engine: `pricing/engine.py` (pure Python, no Django; `target_price` = bisection + a 20-halala downward scan, because per-line rounding makes profit only almost monotonic)
 - Shared view helpers: `web/views/htmx.py` (`is_htmx`, `vary_on_htmx`, `section_response`), `web/views/common.py` (`save_or_duplicate_error`, `category_labels`); cost parts + fx rate -> CostInputs via `catalog/services.py::cost_inputs_in_sar`
+- Plans: `docs/superpowers/plans/` (Plan 1 done; Plan 2 = `2026-11-21-plan2-salla-pdpl-arabic-deploy.md`, 13 tasks, weeks 8–12, adds `integrations/` + `privacy/` apps)
 - Planned: `ai/` (swappable AI provider)
 
 ## Conventions
@@ -53,6 +54,7 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - 2026-11-21: Plan 1 merged into `main` (e5e20f9, 533 tests); feature branches merge locally into `main`. No git remote yet: add a GitHub remote before any push.
 - 2026-11-21: Python pinned to 3.14 for dev AND CI (not 3.13): Windows Application Control on this PC blocks psycopg-binary's DLL under 3.13.
 - 2026-11-21: Parked to Plan 2: FBA/FBN fulfilment bands (25 SAR price split), noon FBP as its own choice, "fees verified on" note for physical/"other" cards with no table fee, Arabic translations + default language "ar".
+- 2026-11-22: Plan 2 written (uncommitted, awaiting the user's review). Proposed rulings the user may override: Salla COD fee is info only (customer-paid, not a seller cost; Salla actuals = realised price + actual return rate); upserted non-PII `OrderLine` rows instead of a stored monthly aggregate table; per-connection `prices_include_vat` (default on); webhooks processed inline with a payload-free `WebhookDelivery` log (no queue on free hosts); gettext runs inside Docker (`scripts/i18n.sh`) since it is not installed on this PC.
 
 ## Pending
 - [x] Write the Project 1 implementation plan (superpowers:writing-plans)
@@ -60,5 +62,6 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - [x] Plan 1 final review (whole branch feat/plan1; fix wave 120bc1f + 42a5591)
 - [x] Browser end-to-end walk (sign up → product → listings → breakdown → target → dashboard → settings → calculator → Arabic/RTL)
 - [ ] Plan 2 deploy checklist (also in README "Known limitations / before production"): `SECURE_PROXY_SSL_HEADER` (behind the host's proxy); `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`; HSTS (`SECURE_HSTS_SECONDS`) and `SECURE_SSL_REDIRECT` when not DEBUG; `CSRF_TRUSTED_ORIGINS` for the real domain; a real email backend (email verification is mandatory when DEBUG is off); 404 and 500 templates; static file serving (WhiteNoise); rate limiting on the public calculator; a non-default admin path (not `/admin/`); `manage.py check --deploy` in CI; squash the migrations before the first deploy; load the fee tables once per test session (faster tests); editing and deleting a saved cost
-- [ ] Plan 2 (Arabic translations, Salla connection, PDPL, deploy + checklist above, parked items in Decisions)
+- [x] Write Plan 2 (Arabic translations, Salla connection, PDPL, deploy + checklist above, parked items in Decisions)
+- [ ] USER: review Plan 2 + its rulings; then commit the plan and execute it subagent-driven on a feature branch
 - [ ] USER: register as a Salla Partner + ID verification (blocks the Salla connection)
