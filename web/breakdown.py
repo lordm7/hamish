@@ -205,8 +205,12 @@ def card_hint_links(listing):
     }
 
 
-def card_context(listing, result: Breakdown, account, has_cost) -> dict:
-    """Everything partials/breakdown_card.html needs for one listing."""
+def card_context(listing, result: Breakdown, account, has_cost, actual_returns=None) -> dict:
+    """Everything partials/breakdown_card.html needs for one listing.
+
+    `actual_returns` = (refunded units, sold units) from the store's orders; the caller
+    passes it only when the engine used the measured return rate (the card then says so).
+    """
     product = listing.product
     return_rate_pct = product.return_rate_pct
     if result.fee_sources.get("returns") == "actual" and product.cost_per_return:
@@ -221,13 +225,14 @@ def card_context(listing, result: Breakdown, account, has_cost) -> dict:
         return_rate_pct=return_rate_pct,
         cost_per_return=product.cost_per_return,
         hint_links=card_hint_links(listing),
+        actual_returns=actual_returns,
     )
 
 
 def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, has_cost,
                       thin_margin_pct, return_rate_pct=ZERO, cost_per_return=ZERO,
                       unknown_hints=None, hint_links=None,
-                      hide_empty_extras=False) -> dict:
+                      hide_empty_extras=False, actual_returns=None) -> dict:
     """Everything a profit breakdown shows: rows, status, "at most" rules, split bar.
 
     Needs no Listing or Account, only plain values, so the product page's cards
@@ -243,6 +248,15 @@ def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, h
             rate=format_html('<bdi class="money">{}%</bdi>', plain_number(return_rate_pct)),
             cost=format_html('<bdi class="money">{}</bdi>', money(cost_per_return)),
         )
+    if actual_returns:
+        refunded, sold = actual_returns
+        actual_text = format_html(
+            _("actual (from store), {refunded} of {sold} units returned"),
+            refunded=format_html('<bdi class="money">{}</bdi>', refunded),
+            sold=format_html('<bdi class="money">{}</bdi>', sold),
+        )
+        return_detail = (format_html("{} · {}", actual_text, return_detail)
+                         if return_detail else actual_text)
     rows = waterfall_rows(
         result,
         vat_registered=vat_registered,

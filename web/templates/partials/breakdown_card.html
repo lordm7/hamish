@@ -19,6 +19,8 @@ The HTML comment at the end marks where the card stops (tests slice the page the
   <div class="flex flex-col gap-5">
     {% include "partials/profit_stats.html" %}
 
+    {% if listing.real_sales %}{% include "partials/real_sales.html" %}{% endif %}
+
     {% include "partials/target_calc.html" with form=listing.target_form target=listing.target %}
   </div>
 </section><!-- /breakdown-{{ listing.pk }} -->{% endwith %}

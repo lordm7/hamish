@@ -1657,3 +1657,50 @@ msgstr "لا تدخل في حساب ربحك حتى تؤكدها. لتعديل �
 
 msgid "Use Salla's cost"
 msgstr "استخدم تكلفة سلة"
+
+# Task 10: real sales in the UI
+
+msgid "Real sales (last 30 days)"
+msgstr "المبيعات الفعلية (آخر 30 يومًا)"
+
+msgid "Units sold"
+msgstr "الوحدات المباعة"
+
+msgid "Average real price (VAT incl.)"
+msgstr "متوسط السعر الفعلي (شامل الضريبة)"
+
+msgid "Profit at your real average price"
+msgstr "الربح عند متوسط سعرك الفعلي"
+
+msgid "actual (from store), {refunded} of {sold} units returned"
+msgstr "فعلي (من المتجر)، أُرجعت {refunded} من {sold} وحدة"
+
+msgid "Sold (30 days)"
+msgstr "المباع (30 يومًا)"
+
+msgid "Salla"
+msgstr "سلة"
+
+msgid "Filter by source"
+msgstr "التصفية حسب المصدر"
+
+msgid "All"
+msgstr "الكل"
+
+msgid "Added by hand"
+msgstr "أُضيفت يدويًا"
+
+msgid "Sync now"
+msgstr "زامن الآن"
+
+msgid "Connect your Salla store first."
+msgstr "اربط متجرك في سلة أولاً."
+
+msgid "Already synced a moment ago. Try again in a few minutes."
+msgstr "تمت المزامنة قبل لحظات. حاول مرة أخرى بعد بضع دقائق."
+
+msgid "Sync finished."
+msgstr "اكتملت المزامنة."
+
+msgid "The sync failed. See the details under Your stores."
+msgstr "فشلت المزامنة. راجع التفاصيل تحت «متاجرك»."

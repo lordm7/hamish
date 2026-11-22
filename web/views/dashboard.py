@@ -35,6 +35,7 @@ from catalog.services import (
     dashboard_summary,
     filter_and_sort,
 )
+from integrations.models import StoreConnection
 from web.breakdown import tone_class
 from web.views.htmx import vary_on_htmx
 
@@ -51,7 +52,10 @@ STATUS_LABELS = {
 class DashboardView(AccountRequiredMixin, View):
     def get(self, request):
         account = request.account
-        all_rows = all_dashboard_rows(account, timezone.localdate())
+        # The "Sold (30 days)" column only exists for sellers with a store connection.
+        show_sales = StoreConnection.objects.for_account(account).filter(
+            status="active").exists()
+        all_rows = all_dashboard_rows(account, timezone.localdate(), with_sales=show_sales)
 
         # Channel choices: only the channels this seller has listings on, by name.
         channels = {row.listing.channel.code: row.listing.channel for row in all_rows}
@@ -93,6 +97,7 @@ class DashboardView(AccountRequiredMixin, View):
             "status": status,
             "sort": sort,
             "filtered": bool(channel or status),
+            "show_sales": show_sales,
             "sort_urls": {key: url_with(sort=key) for key in SORT_KEYS},
             "clear_url": url_with(channel="", status=""),
         }

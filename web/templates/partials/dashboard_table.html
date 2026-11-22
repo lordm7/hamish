@@ -1,7 +1,7 @@
 {% load i18n money %}{% comment %}
 The dashboard table; htmx swaps this whole block (outerHTML) when a filter or a sort
 header changes. Context: rows (catalog.services.DashboardRow, each with tone_class),
-total_rows, filtered, sort, sort_urls {margin, profit, name}, clear_url.
+total_rows, filtered, show_sales (store connected: "Sold" column), sort, sort_urls {margin, profit, name}, clear_url.
 The hidden "sort" input sits here (not in the form) so it follows the latest sort; the
 form="" attribute still makes it part of the filter form, with or without htmx.
 "Clear filters" is a normal link (full page), so the filter selects are reset too.
@@ -25,16 +25,18 @@ form="" attribute still makes it part of the filter form, with or without htmx.
           <th scope="col" class="num"{% if sort == "margin" %} aria-sort="ascending"{% endif %}>
             <a class="sort-link" href="{{ sort_urls.margin }}" hx-get="{{ sort_urls.margin }}" hx-target="#dashboard-table" hx-swap="outerHTML" hx-push-url="true">{% translate "Margin" %}{% if sort == "margin" %} <span aria-hidden="true">↑</span>{% endif %}</a>
           </th>
+          {% if show_sales %}<th scope="col" class="num">{% translate "Sold (30 days)" %}</th>{% endif %}
           <th scope="col">{% translate "Status" %}</th>
         </tr></thead>
         <tbody>
           {% for row in rows %}
             <tr>
-              <td><a class="font-semibold" href="{% url 'product_detail' row.listing.product_id %}">{{ row.product_name }}</a></td>
+              <td><a class="font-semibold" href="{% url 'product_detail' row.listing.product_id %}">{{ row.product_name }}</a>{% if row.listing.product.source == "salla" %} <span class="badge badge-neutral text-xs">{% translate "Salla" %}</span>{% endif %}</td>
               <td>{{ row.listing.channel.display_name }}</td>
               <td class="num">{% include "partials/amount.html" with value=row.breakdown.price hide_unit=True %}</td>
               <td class="num {{ row.tone_class }}">{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="font-semibold">{% include "partials/amount.html" with value=row.breakdown.profit hide_unit=True %}</span></td>
               <td class="num {{ row.tone_class }}">{% if row.breakdown.margin_pct is not None %}{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="money">{{ row.breakdown.margin_pct|money }}%</span>{% else %}<span class="text-ink-faint" aria-hidden="true">—</span><span class="sr-only">{% translate "No margin: no revenue" %}</span>{% endif %}</td>
+              {% if show_sales %}<td class="num">{% if row.sales is not None %}<span class="money">{{ row.sales.net_units }}</span>{% else %}<span class="text-ink-faint" aria-hidden="true">—</span>{% endif %}</td>{% endif %}
               <td>{% include "partials/badge.html" with status=row.status %}</td>
             </tr>
           {% endfor %}

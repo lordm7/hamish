@@ -30,6 +30,7 @@ urlpatterns = [
     path("listings/<int:pk>/target/", calculators.target_for_listing, name="listing_target"),
     # Account settings and the seller's own fee rates (overrides).
     path("settings/", settings.SettingsView.as_view(), name="settings"),
+    path("settings/sync/", settings.SyncNowView.as_view(), name="sync_now"),
     path("settings/overrides/new/", settings.OverrideCreateView.as_view(),
          name="override_create"),
     path("settings/overrides/<int:pk>/delete/", settings.OverrideDeleteView.as_view(),

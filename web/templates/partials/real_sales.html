@@ -1,0 +1,16 @@
+{% load i18n money %}{% comment %}
+"Real sales (last 30 days)" block of a Salla listing card. Context: listing.real_sales
+(from web/views/products.py real_sales_context): units, avg_price (VAT incl.), profit,
+upper_bound, upper_note, tone_class. The profit is the engine's, at the average real price,
+so it follows the same "at most" rule as the card's own profit.
+{% endcomment %}{% with sales=listing.real_sales %}<div class="stat" id="real-sales-{{ listing.pk }}">
+  <h5 class="stat-label">{% translate "Real sales (last 30 days)" %}</h5>
+  <dl class="mt-2 grid grid-cols-2 gap-3">
+    <div><dt class="stat-note">{% translate "Units sold" %}</dt><dd class="font-semibold"><span class="money">{{ sales.units }}</span></dd></div>
+    <div><dt class="stat-note">{% translate "Average real price (VAT incl.)" %}</dt><dd class="font-semibold">{% include "partials/amount.html" with value=sales.avg_price %}</dd></div>
+  </dl>
+  <p class="mt-3 text-sm">{% translate "Profit at your real average price" %}:
+    <span class="font-semibold {{ sales.tone_class }}">{% if sales.upper_bound %}<span class="text-xs font-medium">{% translate "at most" %}</span> {% endif %}{% include "partials/amount.html" with value=sales.profit %}</span>
+    {% if sales.upper_bound %}<span class="stat-note">({{ sales.upper_note }})</span>{% endif %}
+  </p>
+</div>{% endwith %}

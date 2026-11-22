@@ -35,14 +35,14 @@ we skip them completely, so no seller data is ever used.
 """
 
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
 from django.db.models import Prefetch
 from django.utils import timezone
 
-from integrations.services import actual_return_rate
+from integrations.services import ORDER_CHANNELS, SalesSummary, actual_return_rate, sales_summary
 from pricing.engine import (
     Breakdown,
     CostInputs,
@@ -436,19 +436,26 @@ class DashboardRow:
     # CSS class for the profit and margin text. Presentation, so the view fills it in
     # with web.breakdown.tone_class() (the same rule as the cards).
     tone_class: str = ""
+    # Real units sold in the last 30 days (synced orders); None for listings on
+    # channels whose orders we do not sync, or when the dashboard did not ask for it.
+    sales: SalesSummary | None = None
 
     @property
     def product_name(self):
         return self.listing.product.display_name
 
 
-def all_dashboard_rows(account, on: date) -> list[DashboardRow]:
+SALES_DAYS = 30
+
+
+def all_dashboard_rows(account, on: date, with_sales=False) -> list[DashboardRow]:
     """Every listing of `account` with its breakdown. Each listing is resolved ONCE.
 
     select_related loads product, channel and account in the same query, and the
     prefetch loads every product's costs in one more query, so product.cost_on() needs
     no query of its own. What is left is the fee lookup: 4 queries per listing (fee
     table, size-band table, the seller's override, actual fees), plus 1 when bands apply.
+    with_sales=True adds the last 30 days of real sales (2 queries) per Salla listing.
     """
     costs = ProductCost.objects.for_account(account)
     listings = (
@@ -460,12 +467,17 @@ def all_dashboard_rows(account, on: date) -> list[DashboardRow]:
     for listing in listings:
         result = listing_breakdown(listing, on=on)
         has_cost = listing.product.cost_on(on) is not None
+        sales = None
+        if with_sales and listing.channel.code in ORDER_CHANNELS:
+            sales = sales_summary(account, listing.product, listing.channel,
+                                  on - timedelta(days=SALES_DAYS))
         rows.append(DashboardRow(
             listing=listing,
             breakdown=result,
             # Same function as the profit cards (pricing/status.py): they never disagree.
             status=profit_status(result, account.thin_margin_pct, has_cost),
             upper_bound="fees_incomplete" in result.warnings or not has_cost,
+            sales=sales,
         ))
     return rows
 

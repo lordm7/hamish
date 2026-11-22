@@ -370,11 +370,12 @@ def test_sort_links_keep_the_filters(seller, fees):
 
 def test_query_count_is_bounded(seller, fees, django_assert_max_num_queries):
     """Each listing is resolved once: 4 fee queries each (schedule, size bands, override,
-    actuals) + 5 for the page (session, user, account, listings, costs) = 45 for 10."""
+    actuals) + 6 for the page (session, user, account, store connection, listings, costs)
+    = 46 for 10."""
     client, account, _ = seller
     for n in range(10):
         add(account, f"SKU-{n}", cost=str(10 + n), channel_code="noon" if n % 2 else "amazon_sa")
-    with django_assert_max_num_queries(45):
+    with django_assert_max_num_queries(46):
         response = client.get(dashboard_url())
     assert len(table_rows(response.content.decode())) == 10
 

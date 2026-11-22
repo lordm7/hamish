@@ -26,6 +26,9 @@ configured to, and keeping the default means one less thing to configure and exp
 The section ids stay the same in every response, so the page can be swapped repeatedly.
 """
 
+import copy
+from datetime import timedelta
+
 from django.contrib import messages
 from django.db.models import Count, Prefetch
 from django.shortcuts import redirect, render
@@ -39,6 +42,7 @@ from django.views.generic import ListView
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
 from catalog.models import Listing, Product, ProductCost
 from catalog.services import landed_cost_sar, listing_breakdown
+from integrations.services import ORDER_CHANNELS, return_counts, sales_summary
 from web.breakdown import card_context
 from web.forms import (
     DUPLICATE_CHANNEL,
@@ -133,6 +137,38 @@ def target_form(request, listing, data=None):
     return TargetForm(data=data, initial=initial, auto_id=f"target-{listing.pk}-%s")
 
 
+# The "Real sales" block looks at this many days of synced orders.
+REAL_SALES_DAYS = 30
+
+
+def real_sales_context(request, listing, has_cost, today):
+    """The card's "Real sales (last 30 days)" block, or None.
+
+    Only for a listing on a channel whose orders we sync (Salla) that really sold
+    something. The profit shown is the normal profit engine at the average real price,
+    so it follows the same "at most" rules as the rest of the card.
+    """
+    if listing.channel.code not in ORDER_CHANNELS:
+        return None
+    summary = sales_summary(request.account, listing.product, listing.channel,
+                            today - timedelta(days=REAL_SALES_DAYS))
+    if summary.avg_price_vat_incl is None:  # nothing sold (or everything refunded)
+        return None
+    at_real_price = copy.copy(listing)  # same listing, priced at what customers really paid
+    at_real_price.price = summary.avg_price_vat_incl
+    card = card_context(at_real_price, listing_breakdown(at_real_price, on=today),
+                        request.account, has_cost)
+    return {
+        "units": summary.net_units,
+        "avg_price": summary.avg_price_vat_incl,
+        "profit": card["profit"],
+        "upper_bound": card["upper_bound"],
+        "upper_note": card["upper_note"],
+        "tone_class": card["tone_class"],
+        "status": card["status"],
+    }
+
+
 def listings_context(request, product, form=None):
     """Everything partials/listing_section.html needs, including each profit card.
 
@@ -156,7 +192,12 @@ def listings_context(request, product, form=None):
         listing.category_label = category_names.get((listing.channel_id, code), code)
         # The profit card (partials/breakdown_card.html) and its target-price form.
         result = listing_breakdown(listing, on=today)
-        listing.card = card_context(listing, result, request.account, has_cost)
+        actual_returns = None
+        if result.fee_sources.get("returns") == "actual":
+            actual_returns = return_counts(request.account, product, listing.channel, today)
+        listing.card = card_context(listing, result, request.account, has_cost,
+                                    actual_returns=actual_returns)
+        listing.real_sales = real_sales_context(request, listing, has_cost, today)
         listing.target_form = target_form(request, listing)
         listing.target = None  # filled in by the target view when it renders the page
     return {
@@ -186,15 +227,29 @@ class ProductListView(AccountRequiredMixin, ListView):
             .filter(effective_from__lte=timezone.localdate())
             .order_by("-effective_from", "-id")
         )
+        products = Product.objects.for_account(account)
+        if self.source_filter():
+            products = products.filter(source=self.source_filter())
         return (
-            Product.objects.for_account(account)
+            products
             .annotate(channel_count=Count("listings"))
             .prefetch_related(Prefetch("costs", queryset=costs_in_effect, to_attr="costs_now"))
             .order_by("-created_at", "-id")
         )
 
+    def source_filter(self):
+        """?source=salla or ?source=manual; anything else shows every product."""
+        source = self.request.GET.get("source", "")
+        return source if source in ("salla", "manual") else ""
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["source"] = self.source_filter()
+        # The filter only appears once some product comes from a store.
+        context["has_salla_products"] = (
+            context["source"] == "salla"
+            or Product.objects.for_account(self.request.account).filter(source="salla").exists()
+        )
         products = list(context["products"])  # this page only (at most 25 rows)
         for product in products:
             cost = product.costs_now[0] if product.costs_now else None

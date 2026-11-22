@@ -365,6 +365,7 @@
   .badge-ok { background: var(--color-ok-wash); color: var(--color-ok); }
   .badge-thin { background: var(--color-thin-wash); color: var(--color-thin); }
   .badge-loss { background: var(--color-loss-wash); color: var(--color-loss); }
+  .badge-neutral { background: var(--color-line); color: var(--color-ink-soft); }
   .badge-unknown { background: var(--color-unknown-wash); color: var(--color-unknown); }
 
   /* ---- Source tag: where a number came from (fee table / seller / store). */

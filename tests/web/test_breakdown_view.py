@@ -381,7 +381,8 @@ def test_detail_query_count_does_not_grow_per_fee_row(seller, django_assert_max_
     make_listing(product, channel_code="noon", price="89")
     make_listing(product, channel_code="salla", price="95")
     three_listings = count_detail_queries(client, product)
-    assert three_listings - one_listing <= 2 * 6
+    # + 1: a Salla listing also asks for its last 30 days of real sales (one query).
+    assert three_listings - one_listing <= 2 * 6 + 1
 
     with django_assert_max_num_queries(32):
         html = detail_html(client, product)

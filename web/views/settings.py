@@ -1,6 +1,7 @@
 """Account settings and the seller's own fee rates (fee overrides).
 
     GET/POST settings/                       name, VAT registration, margin lines
+    POST     settings/sync/                  refresh the Salla store now (owner, 1 per 5 min)
     GET/POST settings/overrides/new/         add a fee override (inline HTMX form)
     GET/POST settings/overrides/<pk>/delete/ confirmation page (GET), delete (POST)
 
@@ -24,6 +25,7 @@ POST and on the delete confirmation page.
 
 from django.conf import settings
 from django.contrib import messages
+from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -33,6 +35,7 @@ from django.views import View
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404, is_account_owner
 from catalog.models import AccountFeeOverride
 from integrations.models import StoreConnection
+from integrations.salla.sync import sync_store
 from web.forms import DUPLICATE_OVERRIDE, AccountSettingsForm, FeeOverrideForm, plain_decimal
 from web.links import OVERRIDES_SECTION, fee_overrides_url
 from web.views.common import category_labels, save_or_duplicate_error
@@ -122,6 +125,41 @@ class SettingsView(AccountRequiredMixin, View):
                 field.disabled = True  # read-only for members who are not owners
         context = {"form": form, **overrides_context(request), **stores_context(request)}
         return render(request, self.template_name, context)
+
+
+# "Sync now" may run once per account every 5 minutes (it calls Salla inline).
+SYNC_NOW_SECONDS = 300
+
+
+class SyncNowView(AccountRequiredMixin, View):
+    """Owner-only POST: refresh this account's Salla products and orders right now.
+
+    Throttled with the cache (cache.add only succeeds when the key is absent, so two
+    clicks cannot both pass). The cache is per server process, which is enough as a
+    guard against button mashing; the nightly sync_stores job is the real schedule.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        owner_only(request)
+        connection = (StoreConnection.objects.for_account(request.account)
+                      .filter(provider="salla", status="active").first())
+        if connection is None:
+            messages.error(request, _("Connect your Salla store first."))
+        elif not cache.add(f"sync-now-{request.account.pk}", True, SYNC_NOW_SECONDS):
+            messages.warning(request, _("Already synced a moment ago. Try again in a few "
+                                        "minutes."))
+        else:
+            try:
+                sync_store(connection)
+                messages.success(request, _("Sync finished."))
+            except Exception as error:  # noqa: BLE001 - recorded and shown, never raised
+                connection.refresh_from_db()
+                connection.last_error = f"Sync failed: {error}"[:500]
+                connection.save(update_fields=["last_error"])
+                messages.error(request, _("The sync failed. See the details under Your stores."))
+        return redirect("settings")
 
 
 class OverrideCreateView(AccountRequiredMixin, View):

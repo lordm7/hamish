@@ -27,6 +27,11 @@ class SalesSummary:
     avg_price_vat_incl: Decimal | None
     orders: int
 
+    @property
+    def net_units(self):
+        """Units sold and not refunded."""
+        return self.units - self.refunded_units
+
 
 def _totals(account, product, channel, since: date) -> dict:
     """One aggregate query: units, refunded units and revenue of the counted lines."""
@@ -48,10 +53,12 @@ def sales_summary(account, product, channel, since: date) -> SalesSummary:
     revenue_ex_vat = q(totals["revenue"] or Decimal("0"))
     kept = units - refunded
     avg = q(revenue_ex_vat / kept * VAT_FACTOR) if kept > 0 else None
-    orders = (OrderLine.objects.for_account(account)
-              .filter(product=product, channel=channel, ordered_on__gte=since,
-                      status__in=COUNTED_STATUSES)
-              .values("external_order_id").distinct().count())
+    orders = 0  # no units means no counted lines: skip the second query
+    if units:
+        orders = (OrderLine.objects.for_account(account)
+                  .filter(product=product, channel=channel, ordered_on__gte=since,
+                          status__in=COUNTED_STATUSES)
+                  .values("external_order_id").distinct().count())
     return SalesSummary(units, refunded, revenue_ex_vat, avg, orders)
 
 
@@ -65,3 +72,10 @@ def actual_return_rate(account, product, channel, on: date) -> Decimal | None:
     if units < MIN_UNITS_FOR_ACTUAL_RETURN_RATE:
         return None
     return min(q(Decimal(totals["refunded"] or 0) / units * 100), Decimal("100"))
+
+
+def return_counts(account, product, channel, on: date) -> tuple[int, int]:
+    """(refunded units, sold units) over the same 90-day window as actual_return_rate,
+    for the card's "N of M units returned" line."""
+    totals = _totals(account, product, channel, on - timedelta(days=RETURN_RATE_WINDOW_DAYS))
+    return totals["refunded"] or 0, totals["units"] or 0
