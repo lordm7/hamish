@@ -45,6 +45,9 @@ cost is saved. Context: see web/views/products.py costs_context().
     <div class="alert alert-warning">{% include "partials/icon.html" with name="alert" %}<p>{% translate "Add what one unit costs you. Without a cost, Hamish cannot work out your profit." %}</p></div>
   {% endif %}
 
+  {# "Edit" loads the edit form into this slot (HTMX), or opens the edit page without JS. #}
+  <div id="cost-edit-slot"></div>
+
   {% if cost_history %}
     <div class="table-wrap">
       <table class="table">
@@ -53,6 +56,7 @@ cost is saved. Context: see web/views/products.py costs_context().
           <th scope="col">{% translate "From" %}</th>
           <th scope="col" class="num">{% translate "Cost" %}</th>
           <th scope="col" class="num">{% translate "Paid in SAR" %}</th>
+          <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
         </tr></thead>
         <tbody>
           {% for cost in cost_history %}
@@ -63,6 +67,13 @@ cost is saved. Context: see web/views/products.py costs_context().
               </td>
               <td class="num">{% include "partials/amount.html" with value=cost.total unit=cost.currency %}</td>
               <td class="num">{% include "partials/amount.html" with value=cost.total_sar hide_unit=True %}</td>
+              <td class="text-end whitespace-nowrap">
+                {% url 'cost_edit' cost.pk as edit_url %}
+                {% url 'cost_delete' cost.pk as delete_url %}
+                <a class="btn btn-quiet btn-sm" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#cost-edit-slot" hx-swap="innerHTML">{% translate "Edit" %}<span class="sr-only"> {% blocktranslate with date=cost.effective_from|date:"j M Y" %}cost from {{ date }}{% endblocktranslate %}</span></a>
+                {% blocktranslate asvar confirm_text with date=cost.effective_from|date:"j M Y" %}Delete the cost from {{ date }}?{% endblocktranslate %}
+                <a class="btn btn-quiet btn-sm text-loss" href="{{ delete_url }}" hx-post="{{ delete_url }}" hx-confirm="{{ confirm_text }}" hx-target="#costs-section" hx-swap="outerHTML">{% translate "Delete" %}<span class="sr-only"> {% blocktranslate with date=cost.effective_from|date:"j M Y" %}cost from {{ date }}{% endblocktranslate %}</span></a>
+              </td>
             </tr>
           {% endfor %}
         </tbody>

@@ -1567,3 +1567,35 @@ msgstr "مثال توضيحي"
 #, python-format
 msgid "Of the %(price)s SAR price, %(profit)s SAR is profit"
 msgstr "من سعر %(price)s ر.س، الربح %(profit)s ر.س"
+
+# --- Edit and delete a saved cost ---
+
+msgid "Cost saved."
+msgstr "تم حفظ التكلفة."
+
+msgid "Edit cost"
+msgstr "تعديل التكلفة"
+
+msgid "Delete this cost?"
+msgstr "حذف هذه التكلفة؟"
+
+#, python-format
+msgid "Cost from %(date)s"
+msgstr "تكلفة بتاريخ %(date)s"
+
+msgid "Profit will use the previous cost again. This cannot be undone."
+msgstr "سيعتمد الربح على التكلفة السابقة من جديد. لا يمكن التراجع عن هذا."
+
+msgid "Delete cost"
+msgstr "حذف التكلفة"
+
+msgid "Cost deleted."
+msgstr "تم حذف التكلفة."
+
+#, python-format
+msgid "cost from %(date)s"
+msgstr "التكلفة بتاريخ %(date)s"
+
+#, python-format
+msgid "Delete the cost from %(date)s?"
+msgstr "حذف التكلفة بتاريخ %(date)s؟"

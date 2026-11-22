@@ -30,3 +30,7 @@ STORAGES = {
 }
 
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.scoping_app"]  # noqa: F405
+
+# A fast password hasher: the default PBKDF2 is deliberately slow and every test that
+# creates a user would pay for it. Tests never need password strength.
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

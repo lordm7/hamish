@@ -11,7 +11,6 @@ from decimal import Decimal
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.core.management import call_command
 from django.test import Client
 from django.urls import reverse
 
@@ -319,8 +318,8 @@ def test_sar_ignores_the_rate_box(client, fees):
 # --- Channels and categories ------------------------------------------------------------
 
 
+@pytest.mark.real_fees  # uses the researched tables (loaded once per session)
 def test_channels_exclude_other_and_include_physical(client):
-    call_command("load_fees", verbosity=0)
     html = client.get(url()).content.decode()
     select = re.search(r'<select[^>]*name="channel".*?</select>', html, re.S).group(0)
     values = re.findall(r'value="([^"]+)"', select)

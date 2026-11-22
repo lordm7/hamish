@@ -27,6 +27,9 @@ DJANGO_SETTINGS_MODULE = "config.settings_test"
 python_files = ["test_*.py"]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = [
+    "real_fees: keep the real researched fee tables (loaded once per session) instead of an empty table",
+]
 filterwarnings = [
     # WhiteNoise warns when STATIC_ROOT (collectstatic output) does not exist; tests never need it.
     "ignore:No directory at:UserWarning",

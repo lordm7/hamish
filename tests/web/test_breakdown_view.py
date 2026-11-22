@@ -528,3 +528,43 @@ def test_physical_shop_fees_say_not_charged(seller):
     assert "fee table" not in html  # no fee row claims a verified table value
     assert "Fixed fee" not in html  # a zero fee that is not charged is not listed
     assert "Fees unknown" not in html
+
+
+# --- Honest "fees verified on" note (Plan 2, Task 3) -------------------------------------
+
+
+def test_physical_card_note_has_no_verified_date(seller):
+    """A physical shop has no table fee, so the note must not claim a verified date."""
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    make_schedule(channel_code="physical", referral_pct=Decimal("0"), source_url="")
+    listing = make_listing(product, channel_code="physical", price="99")
+    html = card(detail_html(client, product), listing)
+    assert "fees verified on" not in html
+    assert "Estimate" in html
+
+
+def test_other_channel_all_seller_fees_note_has_no_verified_date(seller):
+    """The "other" channel with every fee typed by the seller: nothing came from a table."""
+    from catalog.models import AccountFeeOverride
+    from tests.factories import channel
+
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    make_schedule(channel_code="other", referral_pct=None, payment_pct=None, complete=False)
+    AccountFeeOverride.objects.create(
+        account=account, channel=channel("other"), category_code="",
+        referral_pct=Decimal("0.10"), payment_pct=Decimal("0.02"), fixed_fee=Decimal("1"))
+    listing = make_listing(product, channel_code="other", price="99")
+    html = card(detail_html(client, product), listing)
+    assert "fees verified on" not in html
+    assert "entered by seller" in html
+
+
+def test_table_fee_card_keeps_verified_date(seller):
+    client, account, _ = seller
+    listing = worked_example(account)
+    html = card(detail_html(client, listing.product), listing)
+    assert "Estimate · fees verified on <bdi>1 Nov 2026</bdi>" in html

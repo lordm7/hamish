@@ -93,6 +93,19 @@ def tone_class(status, upper_bound):
     return "text-ink-soft" if upper_bound else STATUS_TEXT_CLASS.get(status, "")
 
 
+def note_verified_on(breakdown):
+    """The date the "Estimate" note may claim, or None.
+
+    `breakdown.verified_on` is the date of the fee table behind the result. It only
+    means something when at least one fee really came from that table. A physical shop
+    or an "other" channel with every fee entered by the seller has no table fee, so the
+    note must not say "fees verified on ..." and just reads "Estimate".
+    """
+    if "table" in breakdown.fee_sources.values():
+        return breakdown.verified_on
+    return None
+
+
 def _row(key, label, amount, source="", source_label="", unknown=False, detail="",
          link=""):
     """One waterfall row. `amount` is what the seller pays, shown as a deduction.
@@ -272,7 +285,8 @@ def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, h
         "upper_note": upper_note if upper_bound else "",
         "tone_class": tone_class(status, upper_bound),
         "warnings": [WARNING_MESSAGES.get(code, code) for code in warnings],
-        "verified_on": result.verified_on,
+        "verified_on": result.verified_on,  # table-sourced rows show it in their tag
+        "note_verified_on": note_verified_on(result),  # the Estimate note: table fees only
         "show_split": show_split,
         "profit_share": profit_share,
     }

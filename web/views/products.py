@@ -31,6 +31,7 @@ from django.db.models import Count, Prefetch
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.views import View
 from django.views.generic import ListView
@@ -64,6 +65,16 @@ def new_cost_form(request, product, data=None):
     """A cost form whose instance already carries the account and the product."""
     instance = ProductCost(account=request.account, product=product)
     return ProductCostForm(data=data, instance=instance, auto_id="cost-%s")
+
+
+def edit_cost_form(cost, data=None):
+    """The form for a saved cost (loaded with get_owned_or_404, so the account and
+    product on it are already the seller's own)."""
+    form = ProductCostForm(data=data, instance=cost, auto_id=f"cost-{cost.pk}-%s")
+    # The edit form appears above the history: put the keyboard focus in it
+    # (htmx focuses an element with autofocus after the swap).
+    form.fields["purchase"].widget.attrs["autofocus"] = True
+    return form
 
 
 def listing_form(request, product, data=None, instance=None):
@@ -289,6 +300,64 @@ class CostCreateView(AccountRequiredMixin, View):
             return vary_on_htmx(render(request, "partials/cost_form.html", context))
         context.update(title=_("Add a cost"), partial="partials/cost_form.html")
         return vary_on_htmx(render(request, "products/subform.html", context))
+
+
+class CostEditView(AccountRequiredMixin, View):
+    """Correct a saved cost (a typo, a wrong rate). Same HTMX pattern as the listing edit."""
+
+    def get(self, request, pk):
+        cost = get_owned_or_404(ProductCost, account=request.account, pk=pk)
+        return self._form_response(request, cost, edit_cost_form(cost))
+
+    def post(self, request, pk):
+        cost = get_owned_or_404(ProductCost, account=request.account, pk=pk)
+        form = edit_cost_form(cost, data=request.POST)
+        if not form.is_valid():
+            return self._form_response(request, cost, form)
+        form.save()
+        messages.success(request, _("Cost saved."))
+        if is_htmx(request):
+            return section_response(request, "partials/cost_section.html",
+                                    costs_context(request, cost.product), COSTS_SECTION)
+        return redirect("product_detail", pk=cost.product_id)
+
+    def _form_response(self, request, cost, form):
+        context = {"product": cost.product, "cost": cost, "cost_form": form,
+                   "inline": is_htmx(request)}
+        if is_htmx(request):
+            return vary_on_htmx(render(request, "partials/cost_form.html", context))
+        context.update(title=_("Edit cost"), partial="partials/cost_form.html")
+        return vary_on_htmx(render(request, "products/subform.html", context))
+
+
+class CostDeleteView(AccountRequiredMixin, View):
+    """GET shows a confirmation page; POST deletes. HTMX asks with hx-confirm first.
+
+    Profit then uses the previous cost again (Product.cost_on picks the latest cost that
+    has started), or shows "Cost missing" if it was the only one.
+    """
+
+    def get(self, request, pk):
+        cost = get_owned_or_404(ProductCost, account=request.account, pk=pk)
+        context = {
+            "title": _("Delete this cost?"),
+            "object_name": _("Cost from %(date)s")
+            % {"date": date_format(cost.effective_from, "j M Y")},
+            "consequence": _("Profit will use the previous cost again. This cannot be undone."),
+            "confirm_label": _("Delete cost"),
+            "cancel_url": reverse("product_detail", args=[cost.product_id]),
+        }
+        return render(request, "products/confirm_delete.html", context)
+
+    def post(self, request, pk):
+        cost = get_owned_or_404(ProductCost, account=request.account, pk=pk)
+        product = cost.product
+        cost.delete()
+        messages.success(request, _("Cost deleted."))
+        if is_htmx(request):
+            return section_response(request, "partials/cost_section.html",
+                                    costs_context(request, product), COSTS_SECTION)
+        return redirect("product_detail", pk=product.pk)
 
 
 # --- Listings ---------------------------------------------------------------------------

@@ -443,11 +443,9 @@ def test_no_category_requested_is_not_flagged():
 # --- Final review: the "other" channel and the physical shop ----------------------------
 
 
+@pytest.mark.real_fees  # uses the researched tables (loaded once per session)
 def test_other_channel_is_unknown_until_the_seller_enters_fees(two_accounts):
     """Hamish has no fee table for "other" marketplaces: never a silent verified 0."""
-    from django.core.management import call_command
-
-    call_command("load_fees", verbosity=0)
     a, _ = two_accounts
     listing = make_listing(make_product(a), channel_code="other", price="99")
     b = listing_breakdown(listing, on=ON)

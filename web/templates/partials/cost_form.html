@@ -1,11 +1,11 @@
 {% load i18n %}{% comment %}
-Form for a new dated product cost.
-Context: product, cost_form (ProductCostForm), inline (True on the product page).
+Form for a new dated product cost, or, when `cost` is in the context, for editing a saved one.
+Context: product, cost_form (ProductCostForm), inline (True on the product page), cost (edit only).
 With inline=True it posts with HTMX: errors come back as this same partial and replace
 the form (hx-target="this"); success replaces the whole #costs-section (the server sends
 HX-Retarget). Without JS, or with inline=False (its own page), it is a normal POST form.
-{% endcomment %}{% url 'cost_create' product.pk as action %}
-<form id="cost-form" class="flex flex-col gap-5" method="post" action="{{ action }}"{% if inline %} hx-post="{{ action }}" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate>
+{% endcomment %}{% if cost %}{% url 'cost_edit' cost.pk as action %}{% else %}{% url 'cost_create' product.pk as action %}{% endif %}
+<form id="cost-form{% if cost %}-{{ cost.pk }}{% endif %}" class="flex flex-col gap-5" method="post" action="{{ action }}"{% if inline %} hx-post="{{ action }}" hx-target="this" hx-swap="outerHTML"{% endif %} novalidate>
   {% csrf_token %}
   {% for error in cost_form.non_field_errors %}
     <div class="alert alert-error">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>

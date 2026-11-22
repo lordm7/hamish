@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from catalog.models import Listing, Product, ProductCost
+from catalog.services import listing_breakdown
 from tests.factories import channel, make_cost, make_listing, make_product, make_schedule
 from web.forms import ListingForm, MoneyField, ProductCostForm, ProductForm
 
@@ -645,3 +646,102 @@ def test_back_link_uses_direction_aware_icon(seller):
     assert 'class="back-link"' in html
     assert "icon-directional" in html
     assert "&larr;" not in html and "←" not in html
+
+
+# --- Edit and delete a saved cost (Plan 2, Task 3) ---------------------------------------
+
+
+def test_cost_edit_updates_profit(seller):
+    client, account, _ = seller
+    make_schedule(referral_pct=Decimal("0.10"))
+    product = make_product(account)
+    cost = make_cost(product, purchase="40")
+    listing = make_listing(product, price="100")
+    url = reverse("cost_edit", args=[cost.pk])
+    profit_before = listing_breakdown(listing, on=timezone.localdate()).profit
+
+    # GET: the full page without HTMX, only the form partial with it.
+    assert "<html" in client.get(url).content.decode()
+    partial = client.get(url, **HX).content.decode()
+    assert "<html" not in partial
+    assert 'value="40.00"' in partial
+
+    # Plain POST: saved, then redirected back to the product page.
+    response = client.post(url, cost_data(purchase="60"))
+    assert response.status_code == 302
+    assert response.url == reverse("product_detail", args=[product.pk])
+    cost.refresh_from_db()
+    assert cost.purchase == Decimal("60.00")
+    assert ProductCost.objects.for_account(account).count() == 1  # edited, not added
+
+    # HTMX POST: the costs section comes back, and the profit card uses the new cost.
+    response = client.post(url, cost_data(purchase="50"), **HX)
+    assert response["HX-Retarget"] == "#costs-section"
+    assert 'id="costs-section"' in response.content.decode()
+    # The profit engine now uses the edited cost: 10 SAR more cost, 10 SAR less profit.
+    profit_after = listing_breakdown(listing, on=timezone.localdate()).profit
+    assert profit_after == profit_before - Decimal("10")
+
+    # A validation error returns the form again (200) and saves nothing.
+    response = client.post(url, cost_data(purchase="abc"), **HX)
+    assert response.status_code == 200
+    assert "Enter an amount like 99.50" in response.content.decode()
+    cost.refresh_from_db()
+    assert cost.purchase == Decimal("50.00")
+
+
+def test_cost_delete_falls_back_to_previous_cost(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    make_cost(product, purchase="30", effective_from=date(2026, 1, 1))
+    newer = make_cost(product, purchase="35", effective_from=date(2026, 2, 1))
+    assert product.current_cost.purchase == Decimal("35.00")
+    url = reverse("cost_delete", args=[newer.pk])
+
+    assert client.get(url).status_code == 200  # confirmation page, nothing deleted yet
+    assert product.costs.count() == 2
+
+    response = client.post(url, **HX)
+    assert response.status_code == 200
+    assert response["HX-Retarget"] == "#costs-section"
+    assert product.costs.count() == 1
+    fresh = Product.objects.for_account(account).get(pk=product.pk)
+    assert fresh.current_cost.purchase == Decimal("30.00")
+
+
+def test_cost_delete_without_htmx_redirects(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    cost = make_cost(product, purchase="30")
+    response = client.post(reverse("cost_delete", args=[cost.pk]))
+    assert response.status_code == 302
+    assert response.url == reverse("product_detail", args=[product.pk])
+    assert not ProductCost.objects.for_account(account).exists()
+
+
+def test_cost_edit_other_account_404(seller):
+    client, _account, other = seller
+    cost = make_cost(make_product(other), purchase="30")
+    assert client.get(reverse("cost_edit", args=[cost.pk])).status_code == 404
+    assert client.post(reverse("cost_edit", args=[cost.pk]), cost_data()).status_code == 404
+    assert client.post(reverse("cost_delete", args=[cost.pk])).status_code == 404
+    cost.refresh_from_db()
+    assert cost.purchase == Decimal("30.00")  # untouched
+
+
+def test_cost_delete_requires_post(seller):
+    """A GET only shows the confirmation page; it never deletes."""
+    client, account, _ = seller
+    cost = make_cost(make_product(account), purchase="30")
+    response = client.get(reverse("cost_delete", args=[cost.pk]))
+    assert response.status_code == 200
+    assert ProductCost.objects.for_account(account).count() == 1
+
+
+def test_cost_history_has_edit_and_delete_actions(seller):
+    client, account, _ = seller
+    product = make_product(account)
+    cost = make_cost(product, purchase="30")
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert reverse("cost_edit", args=[cost.pk]) in html
+    assert reverse("cost_delete", args=[cost.pk]) in html
