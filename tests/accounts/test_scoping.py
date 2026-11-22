@@ -442,6 +442,8 @@ def test_views_never_call_unscoped():
         *(PROJECT_ROOT / "web").rglob("*.py"),
         PROJECT_ROOT / "catalog" / "services.py",
         PROJECT_ROOT / "accounts" / "mixins.py",
+        # integrations: everything except the admin and migrations (views come in later tasks)
+        *(p for p in (PROJECT_ROOT / "integrations").glob("*.py") if p.name != "admin.py"),
     ]
     offenders = [
         str(path.relative_to(PROJECT_ROOT))

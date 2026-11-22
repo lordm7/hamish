@@ -106,6 +106,7 @@ INSTALLED_APPS = [
     "allauth.account",
     "accounts",
     "catalog",
+    "integrations",  # shop connections (Salla) and synced orders
     "web",  # templates, static files and the `money` template filter
 ]
 
