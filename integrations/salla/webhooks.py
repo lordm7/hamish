@@ -23,7 +23,12 @@ def verify_signature(body: bytes, header: str | None, secret: str) -> bool:
     if not header or not secret:
         return False
     expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header.strip())
+    # Compare bytes: compare_digest raises TypeError on non-ASCII str. Django decodes
+    # headers as latin-1, so encoding back with latin-1 restores the original bytes.
+    try:
+        return hmac.compare_digest(expected.encode(), header.strip().encode("latin-1"))
+    except (TypeError, UnicodeEncodeError):
+        return False
 
 
 def handle(event: str, merchant_id: str, data: dict, http=None) -> str:

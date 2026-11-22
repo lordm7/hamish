@@ -154,3 +154,11 @@ def test_webhook_body_never_logged(client, connection, caplog, monkeypatch):
 def test_webhook_url_not_under_language_prefix():
     assert reverse("salla_webhook") == URL
     assert resolve(URL).url_name == "salla_webhook"
+
+
+def test_non_ascii_signature_returns_401(client, connection):
+    response = client.post(URL, data=body("webhook_order_created.json"),
+                           content_type="application/json",
+                           HTTP_X_SALLA_SIGNATURE="caf\u00e9\u00ff-\u0645")
+    assert response.status_code == 401
+    assert not WebhookDelivery.objects.exists()

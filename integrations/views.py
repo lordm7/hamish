@@ -107,8 +107,12 @@ def salla_webhook(request):
     """Salla calls this, not a logged-in seller: no login, no CSRF, the HMAC is the auth.
     Nothing from the body is logged or stored; only event, merchant and resource ids."""
     body = request.body
-    if not verify_signature(body, request.headers.get("X-Salla-Signature"),
-                            settings.SALLA_WEBHOOK_SECRET):
+    try:
+        signed = verify_signature(body, request.headers.get("X-Salla-Signature"),
+                                  settings.SALLA_WEBHOOK_SECRET)
+    except (TypeError, ValueError):
+        signed = False  # a malformed header is a bad signature, never a 500
+    if not signed:
         return HttpResponse(status=401)
     try:
         payload = json.loads(body)
