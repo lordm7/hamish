@@ -179,7 +179,8 @@ def test_fee_sources_passed_through():
                   F(referral_pct=D("0.15"), sources=sources, verified_on=date(2026, 11, 1)),
                   vat_registered=True)
     assert b.fee_sources == {"referral": "actual", "fixed": "table", "payment": "unknown",
-                             "fulfilment": "seller"}   # override always means seller
+                             "fulfilment": "seller",   # override always means seller
+                             "returns": "seller"}
     assert b.warnings.count("fees_incomplete") == 1
     assert b.verified_on == date(2026, 11, 1)
 
@@ -187,7 +188,7 @@ def test_fee_sources_passed_through():
 def test_default_sources_derived():
     b = breakdown(L(), C(0, 0, 0, 0, 0), F(referral_pct=D("0.15")), vat_registered=True)
     assert b.fee_sources == {"referral": "table", "fixed": "table", "payment": "table",
-                             "fulfilment": "table"}
+                             "fulfilment": "table", "returns": "seller"}
     b2 = breakdown(L(override="1"), C(0, 0, 0, 0, 0), F(referral_pct=None), vat_registered=True)
     assert b2.fee_sources["referral"] == "unknown"
 
@@ -222,7 +223,7 @@ def test_actual_amounts_replace_table_values():
         D("9.50"), D("1.10"), D("6.40"))
     assert b.fulfilment_method == "actual"
     assert b.fee_sources == {"referral": "actual", "fixed": "table", "payment": "actual",
-                             "fulfilment": "actual"}
+                             "fulfilment": "actual", "returns": "seller"}
     assert "fees_incomplete" not in b.warnings
 
 

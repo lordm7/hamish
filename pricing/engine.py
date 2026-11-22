@@ -148,6 +148,9 @@ class ListingInputs:
     ad_cost_per_unit: Decimal = ZERO
     return_rate_pct: Decimal = ZERO  # 0 to 100
     cost_per_return: Decimal = ZERO
+    # Where return_rate_pct came from: "seller" (typed in) or "actual" (measured from
+    # synced orders). Only a label; it never changes the numbers.
+    returns_source: FeeSource = "seller"
 
 
 @dataclass(frozen=True)
@@ -295,6 +298,7 @@ def breakdown(
 
     # --- Warnings ----------------------------------------------------------
     sources = _fee_sources(fees, method)
+    sources["returns"] = listing.returns_source
     warnings: list[str] = []
     if method == "missing":
         warnings.append("fulfilment_fee_missing")

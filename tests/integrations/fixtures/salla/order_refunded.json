@@ -1,0 +1,18 @@
+{
+  "status": 200,
+  "success": true,
+  "data": {
+    "id": 5002,
+    "date": {"date": "2026-11-11 09:00:00.000000", "timezone_type": 3, "timezone": "Asia/Riyadh"},
+    "status": {"id": 9, "name": "Refunded", "slug": "refunded"},
+    "customer": {"first_name": "Nourazz", "mobile": 500777111, "email": "nourazz@pii-example.test",
+                 "city": "Tabukzz"},
+    "amounts": {"total": {"amount": 115, "currency": "SAR"},
+                "cod_cost": {"amount": 0, "currency": "SAR"}},
+    "items": [
+      {"id": 9101, "name": "غلاية كهربائية", "quantity": 1, "product": {"id": 1001},
+       "amounts": {"price_without_tax": {"amount": 100, "currency": "SAR"},
+                   "total_discount": {"amount": 0, "currency": "SAR"}}}
+    ]
+  }
+}

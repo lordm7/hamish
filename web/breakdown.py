@@ -31,6 +31,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from pricing.engine import Breakdown
+from pricing.money import q
 from pricing.status import profit_status
 from web.links import fee_overrides_url
 from web.templatetags.money import money, plain_number
@@ -185,7 +186,7 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
         rows.append(_row("ads", _("Ads per unit sold"), result.ad_cost, source="seller"))
     if result.returns_cost or not hide_empty_extras:
         rows.append(_row("returns", _("Returns allowance"), result.returns_cost,
-                         source="seller", detail=return_detail))
+                         source=sources.get("returns", "seller"), detail=return_detail))
     return rows
 
 
@@ -207,13 +208,17 @@ def card_hint_links(listing):
 def card_context(listing, result: Breakdown, account, has_cost) -> dict:
     """Everything partials/breakdown_card.html needs for one listing."""
     product = listing.product
+    return_rate_pct = product.return_rate_pct
+    if result.fee_sources.get("returns") == "actual" and product.cost_per_return:
+        # The engine used the measured rate; show that one, not the seller's own guess.
+        return_rate_pct = q(result.returns_cost / product.cost_per_return * 100)
     return breakdown_context(
         result,
         vat_registered=account.vat_registered,
         fulfilment_method=listing.fulfilment_method,
         has_cost=has_cost,
         thin_margin_pct=account.thin_margin_pct,
-        return_rate_pct=product.return_rate_pct,
+        return_rate_pct=return_rate_pct,
         cost_per_return=product.cost_per_return,
         hint_links=card_hint_links(listing),
     )

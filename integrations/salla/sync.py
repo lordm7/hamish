@@ -1,4 +1,4 @@
-"""Salla product sync (read-only). Orders are added by Task 8.
+"""Salla product and order sync (read-only).
 
 Each Salla product becomes a Hamish Product (matched on account + source "salla" +
 external_id, so running the sync again never duplicates) with one Listing on the Salla
@@ -9,13 +9,16 @@ barcode, Salla price and the suggestion; everything the seller edited stays.
 
 import re
 from dataclasses import dataclass
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.db import transaction
 from django.utils import timezone
 
 from catalog.models import Channel, Listing, Product
+from integrations.models import OrderLine
 from integrations.salla.client import SallaClient
+from integrations.salla.pii import strip_order
 from pricing.money import q
 
 VAT_RATE = Decimal("1.15")
@@ -162,11 +165,111 @@ def sync_products(connection, http=None, sleeper=None) -> SyncResult:
     return result
 
 
-def run_first_sync(connection):
-    """Import products after a new connection. A failure is recorded on the connection
-    and never breaks the connect flow. (Task 8 adds orders.)"""
+# --- Orders -------------------------------------------------------------------------------
+
+# Salla order status slugs (https://docs.salla.dev/ -> Orders, "order statuses"). Salla's
+# store owners can rename statuses but the slug of the built-in ones is fixed. Our own
+# status values: "completed" (counted), "cancelled" (0 units), "refunded" (units counted,
+# all of them refunded), "pending" (not yet shipped or paid: counts nothing yet).
+COMPLETED_SLUGS = {"completed", "delivered", "shipped"}
+CANCELLED_SLUGS = {"canceled", "cancelled", "restored", "restoring"}  # Salla spells it "canceled"
+REFUNDED_SLUGS = {"refunded"}
+DEFAULT_ORDER_DAYS = 90
+
+
+def order_status(slug: str) -> str:
+    if slug in COMPLETED_SLUGS:
+        return "completed"
+    if slug in CANCELLED_SLUGS:
+        return "cancelled"
+    if slug in REFUNDED_SLUGS:
+        return "refunded"
+    return "pending"
+
+
+def _dec(text: str) -> Decimal:
     try:
-        return sync_products(connection)
+        return Decimal(text)
+    except InvalidOperation:
+        return Decimal("0")
+
+
+@transaction.atomic
+def upsert_order(connection, order: dict) -> int:
+    """Store one Salla order as OrderLines (one per item). The raw order is stripped of
+    every customer field FIRST. Safe to repeat: a changed status or quantity updates the
+    same rows. Returns the number of lines written."""
+    clean = strip_order(order)
+    account = connection.account
+    try:
+        ordered_on = date.fromisoformat(clean["date"])
+    except ValueError:
+        return 0
+    if not clean["id"]:
+        return 0
+    channel = Channel.objects.get(code="salla")
+    status = order_status(clean["status"])
+    items = [i for i in clean["items"] if i["id"]]
+    # The cash-on-delivery fee belongs to the order; share it evenly over its lines.
+    cod_share = q(_dec(clean["cod_fee"]) / len(items)) if items else Decimal("0")
+    products = Product.objects.for_account(account)
+    touched = 0
+    for item in items:
+        product = None
+        if item["product_id"]:
+            product = products.filter(source="salla", external_id=item["product_id"]).first()
+        quantity = item["quantity"]
+        per_unit_discount = q(_dec(item["discount"]) / quantity) if quantity else Decimal("0")
+        OrderLine.objects.for_account(account).update_or_create(
+            account=account, provider="salla", external_order_id=clean["id"],
+            external_item_id=item["id"],
+            defaults=dict(
+                product=product, channel=channel, ordered_on=ordered_on, status=status,
+                quantity=quantity,
+                refunded_quantity=quantity if status == "refunded" else 0,
+                unit_price_ex_vat=q(_dec(item["price_ex_tax"])),
+                unit_discount_ex_vat=per_unit_discount, cod_fee_share=cod_share,
+            ),
+        )
+        touched += 1
+    return touched
+
+
+def sync_orders(connection, since: date | None = None, http=None, sleeper=None) -> SyncResult:
+    """Import Salla orders from `since` (default: 90 days ago). Safe to repeat."""
+    since = since or date.today() - timedelta(days=DEFAULT_ORDER_DAYS)
+    kwargs = {"sleeper": sleeper} if sleeper else {}
+    salla = SallaClient(connection, http=http, **kwargs)
+    result = SyncResult()
+    page = 1
+    while page:
+        listed, page = salla.list_orders(page, from_date=since)
+        for entry in listed:
+            # The list has no items, so each order is fetched in full, then stripped.
+            order_id = entry.get("id") if isinstance(entry, dict) else None
+            if not order_id:
+                result.skipped += 1
+                continue
+            written = upsert_order(salla.connection, salla.get_order(str(order_id)))
+            result.updated += written
+            result.skipped += 0 if written else 1
+    salla.connection.last_sync_at = timezone.now()
+    salla.connection.last_error = ""
+    salla.connection.save(update_fields=["last_sync_at", "last_error"])
+    return result
+
+
+def sync_store(connection, http=None, sleeper=None) -> None:
+    """Products first (so orders can link to them), then orders."""
+    sync_products(connection, http=http, sleeper=sleeper)
+    sync_orders(connection, http=http, sleeper=sleeper)
+
+
+def run_first_sync(connection):
+    """Import products and orders after a new connection. A failure is recorded on the
+    connection and never breaks the connect flow."""
+    try:
+        return sync_store(connection)
     except Exception as error:  # noqa: BLE001 - shown to the seller as "last error"
         connection.last_error = f"First sync failed: {error}"[:500]
         connection.save(update_fields=["last_error"])

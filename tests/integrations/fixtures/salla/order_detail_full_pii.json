@@ -1,0 +1,43 @@
+{
+  "status": 200,
+  "success": true,
+  "data": {
+    "id": 5001,
+    "reference_id": 700001,
+    "date": {"date": "2026-11-10 14:30:00.000000", "timezone_type": 3, "timezone": "Asia/Riyadh"},
+    "status": {"id": 1, "name": "Completed", "slug": "completed"},
+    "payment_method": "cod",
+    "customer": {
+      "id": 88,
+      "first_name": "Fahadzz",
+      "last_name": "Alotaibizz",
+      "mobile": 555123987,
+      "mobile_code": "+966",
+      "email": "fahadzz@pii-example.test",
+      "city": "Buraydahzz",
+      "country": "Saudi Arabia"
+    },
+    "shipping": {
+      "receiver": {"name": "Fahadzz Alotaibizz", "phone": "966555123987",
+                   "email": "fahadzz@pii-example.test"},
+      "address": {"city": "Buraydahzz", "street": "Prince Sultanzz Road 77", "block": "Block 9",
+                  "description": "Gate near the mosque"}
+    },
+    "amounts": {
+      "total": {"amount": 205, "currency": "SAR"},
+      "cod_cost": {"amount": 10, "currency": "SAR"},
+      "shipping_cost": {"amount": 20, "currency": "SAR"}
+    },
+    "items": [
+      {"id": 9001, "name": "غلاية كهربائية", "sku": "KET-1", "quantity": 2,
+       "product": {"id": 1001, "sku": "KET-1"},
+       "amounts": {"price_without_tax": {"amount": 100, "currency": "SAR"},
+                   "total_discount": {"amount": 10, "currency": "SAR"}},
+       "notes": "Please call Fahadzz before delivery"},
+      {"id": 9002, "name": "Travel Mug", "sku": "MUG-1", "quantity": 1,
+       "product_id": 1002,
+       "amounts": {"price_without_tax": {"amount": 60, "currency": "SAR"},
+                   "total_discount": {"amount": 0, "currency": "SAR"}}}
+    ]
+  }
+}

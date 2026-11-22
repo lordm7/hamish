@@ -42,6 +42,7 @@ from typing import Literal
 from django.db.models import Prefetch
 from django.utils import timezone
 
+from integrations.services import actual_return_rate
 from pricing.engine import (
     Breakdown,
     CostInputs,
@@ -349,6 +350,8 @@ def _engine_inputs(listing: Listing, on: date):
     """Everything the engine needs for one listing: (listing inputs, costs, fees, vat flag)."""
     product = listing.product
     fees = _resolve_listing_fees(listing, on)
+    # A measured return rate (enough synced orders) beats the seller's own guess.
+    actual_rate = actual_return_rate(listing.account, product, listing.channel, on)
     inputs = ListingInputs(
         price=listing.price,
         weight_g=product.weight_g,
@@ -356,8 +359,9 @@ def _engine_inputs(listing: Listing, on: date):
         fulfilment_fee_override=listing.fulfilment_fee_override,  # engine labels it "seller"
         own_shipping=listing.own_shipping,
         ad_cost_per_unit=product.ad_cost_per_unit,
-        return_rate_pct=product.return_rate_pct,
+        return_rate_pct=product.return_rate_pct if actual_rate is None else actual_rate,
         cost_per_return=product.cost_per_return,
+        returns_source="seller" if actual_rate is None else "actual",
     )
     # The cost in effect on that date (a future-dated cost must not count yet).
     costs = to_cost_inputs(product.cost_on(on))
