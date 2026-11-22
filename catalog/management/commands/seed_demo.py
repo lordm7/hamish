@@ -28,7 +28,7 @@ data. Each one is marked "DEMO VALUE" below.
 Safe to run again: users match on email, products on (account, SKU), costs on
 (product, effective_from), listings on (product, channel), overrides on
 (account, channel, category). --reset deletes only the two demo accounts' products,
-overrides and actual fees (scoped with for_account), then recreates them.
+overrides, actual fees, the Salla connection and its order lines (scoped with for_account), then recreates them.
 
 Password: the env var DEMO_PASSWORD; if it is unset, "demo12345" but only when
 settings.DEBUG is True. With DEBUG off the command also needs --force (and refuses

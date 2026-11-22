@@ -33,8 +33,8 @@ English is at `/en/`).
   `SECRET_KEY` is a real secret (not the dev default or `change-me`), `runserver` does
   not serve the CSS, sign-up needs email verification, and `seed_demo` needs both
   `--force` and `DEMO_PASSWORD` (below).
-- `seed_demo --reset` deletes the two demo sellers' products, costs, listings and fee
-  overrides and creates them again. It never touches any other account.
+- `seed_demo --reset` deletes the two demo sellers' products, costs, listings, fee
+  overrides, the Salla connection and its order lines, and creates them again. It never touches any other account.
 - HTMX is vendored at `web/static/vendor/htmx.min.js`: htmx 2.0.11, downloaded from
   https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js
 
