@@ -1,20 +1,17 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% comment %}
 Shown for any unknown URL (Django's default 404 handler renders this with the request, so
-the normal header works). The message is in BOTH languages on purpose, whatever language
-is active: it is a dead-end page, so it must be understandable to every visitor, and it
-keeps working even for URLs that have no language prefix.
+the normal header works and LocaleMiddleware picks the right language).
 {% endcomment %}
-{% block title %}Page not found | الصفحة غير موجودة{% endblock title %}
+{% block title %}{% translate "Page not found" %}{% endblock title %}
 {% block content %}
 <section class="container-page py-16 md:py-24 max-w-2xl">
   <p class="text-sm font-semibold text-petrol">404</p>
-  <h1 class="mt-2 text-3xl sm:text-4xl font-semibold" lang="ar" dir="rtl">تعذّر العثور على هذه الصفحة</h1>
-  <p class="mt-3 text-lg text-ink-soft" lang="ar" dir="rtl">ربما تغيّر الرابط أو حُذفت الصفحة.</p>
-  <h2 class="mt-8 text-2xl font-semibold" lang="en" dir="ltr">We could not find that page</h2>
-  <p class="mt-3 text-lg text-ink-soft" lang="en" dir="ltr">The link may have changed, or the page was removed.</p>
+  <h1 class="mt-2 text-3xl sm:text-4xl font-semibold">{% translate "We could not find that page" %}</h1>
+  <p class="mt-3 text-lg text-ink-soft">{% translate "The link may have changed, or the page was removed." %}</p>
   <p class="mt-8">
-    <a class="btn btn-primary" href="{% url 'landing' %}"><span lang="ar">العودة إلى الرئيسية</span><span aria-hidden="true">&nbsp;·&nbsp;</span><span lang="en">Back to home</span></a>
+    <a class="btn btn-primary" href="{% url 'landing' %}">{% translate "Back to home" %}</a>
   </p>
 </section>
 {% endblock content %}

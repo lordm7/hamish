@@ -59,7 +59,12 @@ def test_language_switch_posts_to_set_language(client):
     assert 'name="language"' in html
 
 
-def test_set_language_switches_to_arabic(client):
+def test_set_language_switches_to_arabic(client, settings):
+    # The user is currently browsing in English and clicks "العربية".
+    # We must tell the middleware the session language is English, otherwise
+    # it falls back to LANGUAGE_CODE (now "ar") and Django's URL resolver
+    # cannot resolve /en/ (it only matches the active language's prefix).
+    client.cookies.load({settings.LANGUAGE_COOKIE_NAME: "en"})
     response = client.post(reverse("set_language"), {"language": "ar", "next": "/en/"})
     assert response.status_code == 302
     assert response.url == "/ar/"

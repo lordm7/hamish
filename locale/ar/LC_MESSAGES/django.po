@@ -1,0 +1,1569 @@
+# Arabic translations for Hamish.
+# Copyright (C) 2026 Hamish
+# This file is distributed under the same license as the Hamish package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Hamish 1.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-22 00:00+0300\n"
+"PO-Revision-Date: 2026-11-22 00:00+0300\n"
+"Last-Translator: Hamish Team\n"
+"Language-Team: Arabic\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 && n%100<=99 ? 4 : 5;\n"
+
+# =============================================================================
+# base.html
+# =============================================================================
+
+msgid "Hamish: true profit for Saudi sellers"
+msgstr "هامش: الربح الحقيقي للبائعين في السعودية"
+
+msgid "See the true profit on every product and every sales channel, after fees, 15%% VAT, ads and returns."
+msgstr "اعرف الربح الحقيقي لكل منتج على كل قناة بيع، بعد الرسوم وضريبة القيمة المضافة 15%% والإعلانات والمرتجعات."
+
+msgid "Skip to content"
+msgstr "انتقل إلى المحتوى"
+
+msgid "Hamish shows estimates, not financial advice. Check important numbers against your own statements."
+msgstr "هامش يعرض تقديرات وليس استشارات مالية. تأكّد من الأرقام المهمة بمراجعة كشوفاتك."
+
+msgid "Free calculator"
+msgstr "حاسبة مجانية"
+
+msgid "Made for sellers in Saudi Arabia"
+msgstr "صُنع للبائعين في السعودية"
+
+msgid "Hamish shows estimates, not financial advice."
+msgstr "هامش يعرض تقديرات وليس استشارات مالية."
+
+# =============================================================================
+# nav.html
+# =============================================================================
+
+msgid "Hamish home"
+msgstr "الرئيسية"
+
+msgid "Main"
+msgstr "الرئيسية"
+
+msgid "Dashboard"
+msgstr "لوحة المتابعة"
+
+msgid "Products"
+msgstr "المنتجات"
+
+msgid "Settings"
+msgstr "الإعدادات"
+
+msgid "Sign out"
+msgstr "تسجيل الخروج"
+
+msgid "Sign in"
+msgstr "تسجيل الدخول"
+
+msgid "Create account"
+msgstr "إنشاء حساب"
+
+# =============================================================================
+# landing.html
+# =============================================================================
+
+msgid "Know what every sale really leaves you"
+msgstr "اعرف كم يبقى لك من كل عملية بيع"
+
+msgid ""
+"Hamish works out the true profit on each product you sell on Amazon.sa, "
+"Noon, Salla and Zid, after marketplace fees, 15%% VAT, ads and returns. Per "
+"product, per channel, with every number explained."
+msgstr ""
+"هامش يحسب الربح الحقيقي لكل منتج تبيعه على Amazon.sa وnoon وسلة وزد، "
+"بعد رسوم المنصة وضريبة القيمة المضافة 15%% والإعلانات والمرتجعات. "
+"لكل منتج، على كل قناة، مع شرح كل رقم."
+
+msgid "Create a free account"
+msgstr "أنشئ حسابًا مجانيًا"
+
+msgid "Try the free calculator"
+msgstr "جرّب الحاسبة المجانية"
+
+msgid "No card needed. Estimates, not financial advice."
+msgstr "بدون بطاقة. تقديرات وليست استشارات مالية."
+
+msgid "One sale, line by line"
+msgstr "عملية بيع واحدة، بندًا بندًا"
+
+msgid "Illustrative example, not real seller data"
+msgstr "مثال توضيحي وليس بيانات بائع حقيقية"
+
+#, python-format
+msgid "Of the %(price)s SAR price, %(profit)s SAR is profit"
+msgstr "من سعر %(price)s ر.س، الربح %(profit)s ر.س"
+
+msgid "Where the price goes"
+msgstr "أين يذهب السعر"
+
+msgid "Margin on net revenue"
+msgstr "هامش الربح من صافي الإيرادات"
+
+msgid "The four things that quietly shrink your margin"
+msgstr "أربعة عوامل تُقلّص هامش ربحك"
+
+msgid "Marketplace fees"
+msgstr "رسوم المنصة"
+
+msgid "Referral, fulfilment and payment fees differ by channel and category. Hamish uses dated fee tables with their sources, or the exact fees from your store."
+msgstr "عمولة البيع ورسوم التوصيل والدفع تختلف حسب القناة والفئة. هامش يستخدم جداول رسوم مؤرّخة بمصادرها، أو الرسوم الفعلية من متجرك."
+
+msgid "VAT at 15%%"
+msgstr "ضريبة القيمة المضافة 15%%"
+
+msgid "Part of every price you charge belongs to ZATCA. Hamish takes it out before it counts a single riyal as profit."
+msgstr "جزء من كل سعر تحصّله يعود لهيئة الزكاة والضريبة والجمارك. هامش يستبعده قبل احتساب أي ريال كربح."
+
+msgid "Ads"
+msgstr "الإعلانات"
+
+msgid "Sponsored listings and social ads, spread over the units they actually sold."
+msgstr "الإعلانات الممولة وإعلانات التواصل الاجتماعي، موزّعة على الوحدات المباعة فعليًا."
+
+msgid "Returns"
+msgstr "المرتجعات"
+
+msgid "Refunds, return shipping and items you cannot resell, counted per unit so they do not hide in a monthly total."
+msgstr "المبالغ المستردة وشحن المرتجعات والمنتجات غير القابلة لإعادة البيع، محسوبة لكل وحدة حتى لا تختفي في إجمالي شهري."
+
+msgid "How it works"
+msgstr "كيف يعمل"
+
+msgid "Add your products and costs"
+msgstr "أضف منتجاتك وتكاليفك"
+
+msgid "Enter each product once with its cost. Costs keep their dates, so a price change does not rewrite past results."
+msgstr "أدخل كل منتج مرة واحدة مع تكلفته. التكاليف تحتفظ بتواريخها، فتغيير السعر لا يُعيد كتابة النتائج السابقة."
+
+msgid "Choose where you sell"
+msgstr "اختر أين تبيع"
+
+msgid "Amazon.sa, Noon, Salla, Zid or your own shop. Each channel gets its own fees."
+msgstr "Amazon.sa أو noon أو سلة أو زد أو متجرك. كل قناة لها رسومها الخاصة."
+
+msgid "See your profit per channel"
+msgstr "شاهد ربحك لكل قناة"
+
+msgid "Every product shows profit, margin and a clear flag when it loses money, with the source of each fee."
+msgstr "كل منتج يعرض الربح والهامش وتنبيهًا واضحًا عند الخسارة، مع مصدر كل رسم."
+
+msgid "Estimates, not financial advice"
+msgstr "تقديرات وليست استشارات مالية"
+
+msgid "Fee rates come from the channels' published schedules, each with its source and the date we checked it. Channels change fees, so Hamish shows when a number was verified and marks anything it cannot confirm."
+msgstr "نسب الرسوم مأخوذة من جداول القنوات المنشورة، كلٌّ بمصدره وتاريخ التحقق. القنوات تغيّر رسومها، لذا هامش يوضّح متى تم التحقق من الرقم ويُعلّم ما لا يمكن تأكيده."
+
+# =============================================================================
+# calculator.html
+# =============================================================================
+
+msgid "Free profit calculator"
+msgstr "حاسبة الربح المجانية"
+
+msgid "Free calculator · no account needed"
+msgstr "حاسبة مجانية · بدون حساب"
+
+msgid "What's really left from one sale?"
+msgstr "كم يبقى لك فعلًا من عملية بيع واحدة؟"
+
+msgid "Enter what the product costs you, where you sell it and your price. Hamish takes off the marketplace fees and 15%% VAT, line by line. Nothing you type is saved."
+msgstr "أدخل تكلفة المنتج، وأين تبيعه، وسعرك. هامش يخصم رسوم المنصة وضريبة القيمة المضافة 15%% بندًا بندًا. لا يُحفظ شيء مما تكتبه."
+
+msgid "Some entries need a fix. Check the fields marked below."
+msgstr "بعض البيانات تحتاج تصحيحًا. تحقّق من الحقول المُعلّمة أدناه."
+
+msgid "What the product costs you"
+msgstr "كم يكلّفك المنتج"
+
+msgid "All amounts per unit. Leave a box empty if it does not apply."
+msgstr "جميع المبالغ لكل وحدة. اترك الحقل فارغًا إن لم ينطبق."
+
+msgid "Where you sell it"
+msgstr "أين تبيعه"
+
+msgid "Your price"
+msgstr "سعرك"
+
+msgid "More costs (optional)"
+msgstr "تكاليف إضافية (اختياري)"
+
+msgid "your shipping, ads, returns"
+msgstr "الشحن، الإعلانات، المرتجعات"
+
+msgid "Your target"
+msgstr "هدفك"
+
+msgid "(optional)"
+msgstr "(اختياري)"
+
+msgid "Calculate profit"
+msgstr "احسب الربح"
+
+msgid "The result updates as you type."
+msgstr "النتيجة تتحدّث أثناء الكتابة."
+
+msgid "Selling more than one product?"
+msgstr "تبيع أكثر من منتج؟"
+
+msgid "Save your products once and see this breakdown for every product on every channel, with your own fees and costs."
+msgstr "احفظ منتجاتك مرة واحدة وشاهد هذا التفصيل لكل منتج على كل قناة، برسومك وتكاليفك."
+
+msgid "Create a free account to track all your products"
+msgstr "أنشئ حسابًا مجانيًا لمتابعة جميع منتجاتك"
+
+# =============================================================================
+# dashboard.html
+# =============================================================================
+
+msgid "Your true profit on each sale, per product and channel. Worst margins first."
+msgstr "ربحك الحقيقي من كل عملية بيع، لكل منتج وقناة. الأضعف هامشًا أولًا."
+
+msgid "Add a product"
+msgstr "أضف منتجًا"
+
+msgid "Let’s find your real profit"
+msgstr "لنكتشف ربحك الحقيقي"
+
+msgid "Add a product with its cost and the channels you sell it on. Hamish then works out the profit on every sale, after fees, VAT, ads and returns."
+msgstr "أضف منتجًا بتكلفته والقنوات التي تبيعه فيها. هامش بعدها يحسب الربح من كل عملية بيع، بعد الرسوم والضريبة والإعلانات والمرتجعات."
+
+msgid "Add the channels you sell on"
+msgstr "أضف القنوات التي تبيع فيها"
+
+msgid "Your products are saved, but none is listed on a channel yet. Open a product and add a channel with its price to see the profit here."
+msgstr "منتجاتك محفوظة، لكن لم يُضف أي منها إلى قناة بعد. افتح منتجًا وأضف قناة بسعرها لترى الربح هنا."
+
+msgid "Open your products"
+msgstr "افتح منتجاتك"
+
+msgid "Listings"
+msgstr "عروض البيع"
+
+#, python-format
+msgid "across <bdi>%(products)s</bdi> product"
+msgid_plural "across <bdi>%(products)s</bdi> products"
+msgstr[0] "في <bdi>%(products)s</bdi> منتج"
+msgstr[1] "في منتج <bdi>%(products)s</bdi>"
+msgstr[2] "في منتجَين (<bdi>%(products)s</bdi>)"
+msgstr[3] "في <bdi>%(products)s</bdi> منتجات"
+msgstr[4] "في <bdi>%(products)s</bdi> منتجًا"
+msgstr[5] "في <bdi>%(products)s</bdi> منتج"
+
+msgid "Losing money"
+msgstr "يخسر"
+
+msgid "listings that lose money on each sale"
+msgstr "عروض تخسر في كل عملية بيع"
+
+msgid "Thin margin"
+msgstr "هامش ضعيف"
+
+#, python-format
+msgid "below your <bdi>%(pct)s%%</bdi> threshold"
+msgstr "أقل من حد <bdi>%(pct)s%%</bdi>"
+
+msgid "Average margin"
+msgstr "متوسط الهامش"
+
+#, python-format
+msgid "of <bdi>%(n)s</bdi> listing with complete data"
+msgid_plural "of <bdi>%(n)s</bdi> listings with complete data"
+msgstr[0] "من <bdi>%(n)s</bdi> عرض ببيانات مكتملة"
+msgstr[1] "من عرض <bdi>%(n)s</bdi> ببيانات مكتملة"
+msgstr[2] "من عرضَين (<bdi>%(n)s</bdi>) ببيانات مكتملة"
+msgstr[3] "من <bdi>%(n)s</bdi> عروض ببيانات مكتملة"
+msgstr[4] "من <bdi>%(n)s</bdi> عرضًا ببيانات مكتملة"
+msgstr[5] "من <bdi>%(n)s</bdi> عرض ببيانات مكتملة"
+
+#, python-format
+msgid "<bdi>%(n)s</bdi> listing not counted: fees or cost unknown"
+msgid_plural "<bdi>%(n)s</bdi> listings not counted: fees or cost unknown"
+msgstr[0] "<bdi>%(n)s</bdi> عرض لم يُحتسب: الرسوم أو التكلفة غير معروفة"
+msgstr[1] "عرض <bdi>%(n)s</bdi> لم يُحتسب: الرسوم أو التكلفة غير معروفة"
+msgstr[2] "عرضان (<bdi>%(n)s</bdi>) لم يُحتسبا: الرسوم أو التكلفة غير معروفة"
+msgstr[3] "<bdi>%(n)s</bdi> عروض لم تُحتسب: الرسوم أو التكلفة غير معروفة"
+msgstr[4] "<bdi>%(n)s</bdi> عرضًا لم يُحتسب: الرسوم أو التكلفة غير معروفة"
+msgstr[5] "<bdi>%(n)s</bdi> عرض لم يُحتسب: الرسوم أو التكلفة غير معروفة"
+
+msgid "Channel"
+msgstr "قناة البيع"
+
+msgid "All channels"
+msgstr "جميع القنوات"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "All statuses"
+msgstr "جميع الحالات"
+
+msgid "Apply"
+msgstr "تطبيق"
+
+msgid "Profit is per sale, after marketplace fees, VAT, your landed cost, shipping, ads and returns. “At most” means some fees or the product cost are still unknown, so the real figure is lower: open the product to fill them in."
+msgstr "الربح لكل عملية بيع، بعد رسوم المنصة والضريبة والتكلفة الواصلة والشحن والإعلانات والمرتجعات. “بحد أقصى” يعني أن بعض الرسوم أو التكلفة لا تزال غير معروفة، فالرقم الفعلي أقل: افتح المنتج لإكمالها."
+
+# =============================================================================
+# dashboard_table.html
+# =============================================================================
+
+#, python-format
+msgid "Showing %(shown)s of %(total)s listing"
+msgid_plural "Showing %(shown)s of %(total)s listings"
+msgstr[0] "يُعرض %(shown)s من %(total)s عرض"
+msgstr[1] "يُعرض %(shown)s من %(total)s عرض"
+msgstr[2] "يُعرض %(shown)s من %(total)s عرضَين"
+msgstr[3] "يُعرض %(shown)s من %(total)s عروض"
+msgstr[4] "يُعرض %(shown)s من %(total)s عرضًا"
+msgstr[5] "يُعرض %(shown)s من %(total)s عرض"
+
+msgid "Profit per listing"
+msgstr "الربح لكل عرض بيع"
+
+msgid "Product"
+msgstr "المنتج"
+
+msgid "Price (SAR, VAT incl.)"
+msgstr "السعر (ر.س، شامل الضريبة)"
+
+msgid "Profit (SAR)"
+msgstr "الربح (ر.س)"
+
+msgid "Margin"
+msgstr "هامش الربح"
+
+msgid "No margin: no revenue"
+msgstr "لا هامش: لا إيرادات"
+
+msgid "No listings match these filters"
+msgstr "لا توجد عروض تطابق هذه التصفية"
+
+msgid "Try another channel or status, or show every listing again."
+msgstr "جرّب قناة أو حالة أخرى، أو اعرض جميع العروض مجددًا."
+
+msgid "Clear filters"
+msgstr "مسح التصفية"
+
+# =============================================================================
+# badge.html
+# =============================================================================
+
+msgid "Profitable"
+msgstr "مربح"
+
+msgid "Loss"
+msgstr "خسارة"
+
+msgid "Cost missing"
+msgstr "التكلفة ناقصة"
+
+msgid "Fees unknown"
+msgstr "رسوم غير معروفة"
+
+# =============================================================================
+# source_tag.html
+# =============================================================================
+
+msgid "entered by seller"
+msgstr "أدخله البائع"
+
+msgid "actual (from store)"
+msgstr "فعلي (من المتجر)"
+
+msgid "unknown fee"
+msgstr "رسم غير معروف"
+
+msgid "illustrative fee"
+msgstr "رسم توضيحي"
+
+msgid "not charged"
+msgstr "لا يُحتسب"
+
+#, python-format
+msgid "fee table (verified on <bdi>%(date)s</bdi>)"
+msgstr "جدول الرسوم (تم التحقق بتاريخ <bdi>%(date)s</bdi>)"
+
+msgid "fee table"
+msgstr "جدول الرسوم"
+
+# =============================================================================
+# estimate_note.html
+# =============================================================================
+
+#, python-format
+msgid "Estimate · fees verified on <bdi>%(date)s</bdi>"
+msgstr "تقديري · تم التحقق من الرسوم بتاريخ <bdi>%(date)s</bdi>"
+
+msgid "Estimate"
+msgstr "تقديري"
+
+# =============================================================================
+# waterfall_row.html
+# =============================================================================
+
+msgid "not counted"
+msgstr "لم يُحتسب"
+
+msgid "at most"
+msgstr "بحد أقصى"
+
+# =============================================================================
+# profit_stats.html
+# =============================================================================
+
+msgid "Return on cost"
+msgstr "العائد على التكلفة"
+
+msgid "of net revenue (without VAT)"
+msgstr "من صافي الإيرادات (بدون الضريبة)"
+
+msgid "profit ÷ product cost"
+msgstr "الربح ÷ تكلفة المنتج"
+
+# =============================================================================
+# calc_result.html
+# =============================================================================
+
+msgid "Fill in price and cost to see your profit"
+msgstr "أدخل السعر والتكلفة لمعرفة ربحك"
+
+msgid "Some entries can't be read yet. Press “Calculate profit” to see which."
+msgstr "بعض البيانات لا يمكن قراءتها بعد. اضغط “احسب الربح” لمعرفتها."
+
+msgid "Every fee, the VAT and your costs appear here, line by line, as you type."
+msgstr "كل رسم والضريبة وتكاليفك تظهر هنا بندًا بندًا أثناء الكتابة."
+
+msgid "The price for your target"
+msgstr "السعر لتحقيق هدفك"
+
+# =============================================================================
+# calc_status.html
+# =============================================================================
+
+msgid "Profit per sale, at most:"
+msgstr "الربح لكل عملية بيع، بحد أقصى:"
+
+msgid "Profit per sale:"
+msgstr "الربح لكل عملية بيع:"
+
+msgid "SAR"
+msgstr "ر.س"
+
+# =============================================================================
+# calc_summary.html
+# =============================================================================
+
+msgid "Profit per sale"
+msgstr "الربح لكل عملية بيع"
+
+#, python-format
+msgid "<span class=\"money\">%(pct)s%%</span> margin"
+msgstr "هامش <span class=\"money\">%(pct)s%%</span>"
+
+msgid "See the breakdown"
+msgstr "شاهد التفصيل"
+
+# =============================================================================
+# target_calc.html
+# =============================================================================
+
+msgid "What price do I need?"
+msgstr "كم يجب أن يكون سعري؟"
+
+msgid "Find the price"
+msgstr "احسب السعر"
+
+# =============================================================================
+# target_result.html
+# =============================================================================
+
+msgid "at least"
+msgstr "على الأقل"
+
+#, python-format
+msgid "to reach <span class=\"money\">%(pct)s%%</span> margin"
+msgstr "للوصول إلى هامش <span class=\"money\">%(pct)s%%</span>"
+
+#, python-format
+msgid "to make <span class=\"money\">%(amount)s</span> SAR profit per sale"
+msgstr "لتحقيق ربح <span class=\"money\">%(amount)s</span> ر.س لكل عملية بيع"
+
+#, python-format
+msgid "<span class=\"money\">+%(amount)s</span> SAR vs your price"
+msgstr "<span class=\"money\">+%(amount)s</span> ر.س مقارنة بسعرك"
+
+#, python-format
+msgid "<span class=\"money\">%(amount)s</span> SAR vs your price"
+msgstr "<span class=\"money\">%(amount)s</span> ر.س مقارنة بسعرك"
+
+msgid "Same as your price"
+msgstr "نفس سعرك"
+
+msgid "Not reachable with these fees and costs"
+msgstr "لا يمكن تحقيقه بهذه الرسوم والتكاليف"
+
+msgid "Some fees are unknown, so the real price needed is probably higher."
+msgstr "بعض الرسوم غير معروفة، فالسعر الفعلي المطلوب على الأرجح أعلى."
+
+msgid "No product cost entered, so this price ignores it."
+msgstr "لم تُدخل تكلفة المنتج، فهذا السعر لا يأخذها بالحسبان."
+
+# =============================================================================
+# calc_channel_fields.html
+# =============================================================================
+
+msgid "This channel uses the same fees for every category."
+msgstr "هذه القناة تستخدم نفس الرسوم لجميع الفئات."
+
+# =============================================================================
+# settings.html
+# =============================================================================
+
+msgid "These settings change the profit figures for all your products."
+msgstr "هذه الإعدادات تؤثر على أرقام الربح لجميع منتجاتك."
+
+msgid "Only the account owner can change these settings."
+msgstr "فقط صاحب الحساب يمكنه تعديل هذه الإعدادات."
+
+msgid "Your business"
+msgstr "نشاطك التجاري"
+
+msgid "Please correct the fields marked below."
+msgstr "يُرجى تصحيح الحقول المُعلّمة أدناه."
+
+msgid "Save settings"
+msgstr "حفظ الإعدادات"
+
+# =============================================================================
+# override_section.html
+# =============================================================================
+
+msgid "Your own fee rates"
+msgstr "نسب الرسوم الخاصة بك"
+
+msgid "Negotiated a better rate, or know a fee our tables don't have, such as your Salla payment gateway's rate? Enter it here. It replaces the fee table on that channel and shows as “entered by seller” on every profit card."
+msgstr "تفاوضت على نسبة أفضل، أو تعرف رسمًا غير موجود في جداولنا مثل نسبة بوابة الدفع في سلة؟ أدخله هنا. سيحل محل جدول الرسوم على تلك القناة ويظهر كـ“أدخله البائع” في كل بطاقة ربح."
+
+msgid "All categories"
+msgstr "جميع الفئات"
+
+msgid "Referral"
+msgstr "عمولة البيع"
+
+msgid "Payment"
+msgstr "الدفع"
+
+msgid "Fixed fee"
+msgstr "الرسم الثابت"
+
+msgid "Actions"
+msgstr "إجراءات"
+
+msgid "“—” means the fee table's rate is used."
+msgstr "“—” تعني أنه يتم استخدام نسبة جدول الرسوم."
+
+msgid "No fee rates of your own yet"
+msgstr "لم تُضف نسب رسوم خاصة بك بعد"
+
+msgid "Hamish uses each channel's published fee table. Where a fee is unknown, the profit shows as “at most”."
+msgstr "هامش يستخدم جدول الرسوم المنشور لكل قناة. عندما يكون رسم غير معروف، يظهر الربح كـ“بحد أقصى”."
+
+msgid "Add your own rates"
+msgstr "أضف نسب رسومك"
+
+# =============================================================================
+# override_form.html
+# =============================================================================
+
+msgid "Fill in only the fees you know."
+msgstr "أدخل فقط الرسوم التي تعرفها."
+
+msgid "Save rates"
+msgstr "حفظ النسب"
+
+# =============================================================================
+# override_row.html
+# =============================================================================
+
+#, python-format
+msgid "Delete your rates for %(channel)s?"
+msgstr "حذف نسب رسوم %(channel)s؟"
+
+msgid "Delete"
+msgstr "حذف"
+
+# =============================================================================
+# cost_section.html
+# =============================================================================
+
+msgid "Cost per unit"
+msgstr "التكلفة لكل وحدة"
+
+msgid "Landed cost today"
+msgstr "التكلفة الواصلة اليوم"
+
+msgid "Paid incl. VAT:"
+msgstr "المدفوع شامل الضريبة:"
+
+msgid "the VAT is reclaimed, so it is not a cost"
+msgstr "الضريبة مستردّة فهي ليست تكلفة"
+
+msgid "Entered including 15%% VAT (not reclaimable, so it counts as a cost)."
+msgstr "مُدخل شاملًا ضريبة 15%% (غير مستردّة فتُحتسب كتكلفة)."
+
+#, python-format
+msgid "In use since <bdi>%(date)s</bdi>"
+msgstr "مُستخدمة منذ <bdi>%(date)s</bdi>"
+
+msgid "Purchase price"
+msgstr "سعر الشراء"
+
+msgid "Shipping to you"
+msgstr "الشحن إليك"
+
+msgid "Customs and duties"
+msgstr "الجمارك والرسوم"
+
+msgid "Packaging"
+msgstr "التغليف"
+
+msgid "Other costs"
+msgstr "تكاليف أخرى"
+
+msgid "None of your costs has started yet. Profit uses a cost only from its start date."
+msgstr "لم تبدأ أي من تكاليفك بعد. الربح يستخدم التكلفة فقط من تاريخ بدايتها."
+
+msgid "Add what one unit costs you. Without a cost, Hamish cannot work out your profit."
+msgstr "أدخل تكلفة الوحدة الواحدة. بدون تكلفة، لا يستطيع هامش حساب ربحك."
+
+msgid "Cost history"
+msgstr "سجل التكاليف"
+
+msgid "From"
+msgstr "من تاريخ"
+
+msgid "Cost"
+msgstr "التكلفة"
+
+msgid "Paid in SAR"
+msgstr "المدفوع بالريال"
+
+msgid "In use"
+msgstr "مُستخدمة"
+
+msgid "Upcoming"
+msgstr "قادمة"
+
+msgid "Add a new cost"
+msgstr "أضف تكلفة جديدة"
+
+msgid "Add the cost"
+msgstr "أضف التكلفة"
+
+msgid "Prices changed? Add a new cost with its start date. Older costs stay in the history."
+msgstr "تغيّرت الأسعار؟ أضف تكلفة جديدة بتاريخ بدايتها. التكاليف القديمة تبقى في السجل."
+
+# =============================================================================
+# cost_form.html
+# =============================================================================
+
+msgid "Save cost"
+msgstr "حفظ التكلفة"
+
+# =============================================================================
+# listing_section.html
+# =============================================================================
+
+#, python-format
+msgid "%(counter)s channel"
+msgid_plural "%(counter)s channels"
+msgstr[0] "%(counter)s قناة"
+msgstr[1] "قناة %(counter)s"
+msgstr[2] "قناتان (%(counter)s)"
+msgstr[3] "%(counter)s قنوات"
+msgstr[4] "%(counter)s قناة"
+msgstr[5] "%(counter)s قناة"
+
+msgid "Not on any channel yet"
+msgstr "لم يُضف إلى أي قناة بعد"
+
+msgid "Add each place you sell this product, with its price there. Hamish works out the fees and the profit for each one."
+msgstr "أضف كل مكان تبيع فيه هذا المنتج مع سعره هناك. هامش يحسب الرسوم والربح لكل قناة."
+
+msgid "Add a channel"
+msgstr "أضف قناة"
+
+msgid "This product is listed on every channel."
+msgstr "هذا المنتج مُدرج في جميع القنوات."
+
+# =============================================================================
+# listing_row.html
+# =============================================================================
+
+msgid "Price incl. VAT"
+msgstr "السعر شامل الضريبة"
+
+msgid "Your shipping per order"
+msgstr "تكلفة شحنك لكل طلب"
+
+msgid "Your fulfilment fee"
+msgstr "رسم التوصيل الخاص بك"
+
+msgid "Edit"
+msgstr "تعديل"
+
+#, python-format
+msgid "Remove this product from %(channel)s?"
+msgstr "إزالة هذا المنتج من %(channel)s؟"
+
+msgid "Remove"
+msgstr "إزالة"
+
+# =============================================================================
+# listing_form.html
+# =============================================================================
+
+#, python-format
+msgid "Edit the %(channel)s listing"
+msgstr "تعديل عرض %(channel)s"
+
+msgid "Save listing"
+msgstr "حفظ عرض البيع"
+
+msgid "Add listing"
+msgstr "إضافة عرض بيع"
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+# =============================================================================
+# products/detail.html
+# =============================================================================
+
+msgid "SKU"
+msgstr "SKU"
+
+msgid "Edit product"
+msgstr "تعديل المنتج"
+
+msgid "Product details"
+msgstr "تفاصيل المنتج"
+
+msgid "Brand"
+msgstr "العلامة التجارية"
+
+msgid "Model number"
+msgstr "رقم الموديل"
+
+msgid "Barcode"
+msgstr "الباركود"
+
+msgid "Amazon ASIN"
+msgstr "Amazon ASIN"
+
+msgid "noon SKU"
+msgstr "noon SKU"
+
+msgid "Category"
+msgstr "الفئة"
+
+msgid "Weight"
+msgstr "الوزن"
+
+msgid "g"
+msgstr "غ"
+
+msgid "Longest side"
+msgstr "أطول ضلع"
+
+msgid "cm"
+msgstr "سم"
+
+msgid "Ads per unit sold"
+msgstr "الإعلانات لكل وحدة مباعة"
+
+msgid "Return rate"
+msgstr "نسبة المرتجعات"
+
+msgid "Cost of one return"
+msgstr "تكلفة مرتجع واحد"
+
+# =============================================================================
+# products/form.html
+# =============================================================================
+
+msgid "Add a product"
+msgstr "أضف منتجًا"
+
+msgid "Only a name is required. You can fill in the rest later."
+msgstr "الاسم فقط مطلوب. يمكنك إكمال الباقي لاحقًا."
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Codes"
+msgstr "الأكواد"
+
+msgid "Category and size"
+msgstr "الفئة والحجم"
+
+msgid "Ads and returns"
+msgstr "الإعلانات والمرتجعات"
+
+msgid "Save changes"
+msgstr "حفظ التعديلات"
+
+msgid "Add product"
+msgstr "إضافة منتج"
+
+# =============================================================================
+# products/list.html
+# =============================================================================
+
+msgid "What each product costs you and where you sell it."
+msgstr "تكلفة كل منتج وأين تبيعه."
+
+msgid "Your products"
+msgstr "منتجاتك"
+
+msgid "Landed cost (SAR)"
+msgstr "التكلفة الواصلة (ر.س)"
+
+msgid "Channels"
+msgstr "القنوات"
+
+msgid "No cost yet"
+msgstr "لا توجد تكلفة بعد"
+
+msgid "Open"
+msgstr "فتح"
+
+msgid "Pages"
+msgstr "الصفحات"
+
+#, python-format
+msgid "Page <bdi>%(number)s</bdi> of <bdi>%(total)s</bdi> · %(product_count)s product"
+msgid_plural "Page <bdi>%(number)s</bdi> of <bdi>%(total)s</bdi> · %(product_count)s products"
+msgstr[0] "صفحة <bdi>%(number)s</bdi> من <bdi>%(total)s</bdi> · %(product_count)s منتج"
+msgstr[1] "صفحة <bdi>%(number)s</bdi> من <bdi>%(total)s</bdi> · منتج %(product_count)s"
+msgstr[2] "صفحة <bdi>%(number)s</bdi> من <bdi>%(total)s</bdi> · منتجان (%(product_count)s)"
+msgstr[3] "صفحة <bdi>%(number)s</bdi> من <bdi>%(total)s</bdi> · %(product_count)s منتجات"
+msgstr[4] "صفحة <bdi>%(number)s</bdi> من <bdi>%(total)s</bdi> · %(product_count)s منتجًا"
+msgstr[5] "صفحة <bdi>%(number)s</bdi> من <bdi>%(total)s</bdi> · %(product_count)s منتج"
+
+msgid "Previous"
+msgstr "السابق"
+
+msgid "Next"
+msgstr "التالي"
+
+msgid "No products yet"
+msgstr "لا توجد منتجات بعد"
+
+msgid "Add your first product with its cost and the channels you sell on. Hamish then shows the profit on each one."
+msgstr "أضف أول منتج بتكلفته والقنوات التي تبيع فيها. هامش بعدها يعرض الربح لكل قناة."
+
+msgid "Add your first product"
+msgstr "أضف أول منتج"
+
+# =============================================================================
+# products/confirm_delete.html (uses dynamic context strings from views)
+# =============================================================================
+
+# =============================================================================
+# rate_limited.html + calc_rate_limited.html
+# =============================================================================
+
+msgid "Too many requests"
+msgstr "طلبات كثيرة جدًا"
+
+msgid "You sent too many calculations in a short time. Please wait a minute and try again."
+msgstr "أرسلت حسابات كثيرة في وقت قصير. انتظر دقيقة وحاول مجددًا."
+
+msgid "Back to the calculator"
+msgstr "العودة إلى الحاسبة"
+
+# =============================================================================
+# 404.html
+# =============================================================================
+
+msgid "Page not found"
+msgstr "الصفحة غير موجودة"
+
+msgid "We could not find that page"
+msgstr "تعذّر العثور على هذه الصفحة"
+
+msgid "The link may have changed, or the page was removed."
+msgstr "ربما تغيّر الرابط أو حُذفت الصفحة."
+
+msgid "Back to home"
+msgstr "العودة إلى الرئيسية"
+
+# =============================================================================
+# 500.html
+# =============================================================================
+
+msgid "Something went wrong"
+msgstr "حدث خطأ ما"
+
+msgid "That was our mistake, not yours. Please try again in a moment."
+msgstr "المشكلة من عندنا وليست منك. حاول مرة أخرى بعد قليل."
+
+# =============================================================================
+# account/login.html
+# =============================================================================
+
+msgid "Sign in to Hamish"
+msgstr "تسجيل الدخول إلى هامش"
+
+msgid "New here?"
+msgstr "جديد هنا؟"
+
+msgid "Forgot your password?"
+msgstr "نسيت كلمة المرور؟"
+
+# =============================================================================
+# account/signup.html
+# =============================================================================
+
+msgid "Create your free account"
+msgstr "أنشئ حسابك المجاني"
+
+msgid "Already have an account?"
+msgstr "لديك حساب بالفعل؟"
+
+# =============================================================================
+# settings_subform.html
+# =============================================================================
+
+# (title is dynamic context, "Settings" is reused from above)
+
+# =============================================================================
+# Python: web/forms.py
+# =============================================================================
+
+msgid "Enter an amount like 99.50"
+msgstr "أدخل مبلغًا مثل 99.50"
+
+msgid "You already have a product with this SKU."
+msgstr "لديك منتج بنفس الـ SKU بالفعل."
+
+msgid "This product is already listed on that channel."
+msgstr "هذا المنتج مُدرج بالفعل في هذه القناة."
+
+msgid "SAR (Saudi riyal)"
+msgstr "ر.س (ريال سعودي)"
+
+msgid "USD (US dollar)"
+msgstr "USD (دولار أمريكي)"
+
+msgid "CNY (Chinese yuan)"
+msgstr "CNY (يوان صيني)"
+
+msgid "AED (UAE dirham)"
+msgstr "AED (درهم إماراتي)"
+
+msgid "EUR (euro)"
+msgstr "EUR (يورو)"
+
+msgid "GBP (British pound)"
+msgstr "GBP (جنيه إسترليني)"
+
+msgid "TRY (Turkish lira)"
+msgstr "TRY (ليرة تركية)"
+
+msgid "I ship it myself"
+msgstr "أشحنه بنفسي"
+
+msgid "Fulfilled by Amazon (FBA)"
+msgstr "توصيل أمازون (FBA)"
+
+msgid "Fulfilled by noon (FBN)"
+msgstr "توصيل نون (FBN)"
+
+msgid "Fulfilled by partner, noon (FBP)"
+msgstr "توصيل الشريك، نون (FBP)"
+
+#, python-format
+msgid "Enter the exchange rate to SAR: how many riyals one %(currency)s costs."
+msgstr "أدخل سعر الصرف إلى الريال: كم ريالًا تساوي وحدة %(currency)s واحدة."
+
+msgid "Name in Arabic"
+msgstr "الاسم بالعربية"
+
+msgid "Name in English"
+msgstr "الاسم بالإنجليزية"
+
+msgid "Weight (grams)"
+msgstr "الوزن (غرام)"
+
+msgid "Longest side (cm)"
+msgstr "أطول ضلع (سم)"
+
+msgid "Ad spend per unit sold (SAR)"
+msgstr "الإعلانات لكل وحدة مباعة (ر.س)"
+
+msgid "Return rate (%)"
+msgstr "نسبة المرتجعات (%)"
+
+msgid "Cost of one return (SAR)"
+msgstr "تكلفة مرتجع واحد (ر.س)"
+
+msgid "Fill in at least one of the two names."
+msgstr "أدخل اسمًا واحدًا على الأقل من الاسمين."
+
+msgid "Your own stock code. Each SKU can be used once."
+msgstr "كود المخزون الخاص بك. كل SKU يُستخدم مرة واحدة."
+
+msgid "Packed weight. Used for fulfilment fee size bands."
+msgstr "الوزن بالتغليف. يُستخدم لتحديد شريحة رسوم التوصيل."
+
+msgid "Packed size. Used for fulfilment fee size bands."
+msgstr "الحجم بالتغليف. يُستخدم لتحديد شريحة رسوم التوصيل."
+
+msgid "Your average advertising cost for each unit you sell."
+msgstr "متوسط تكلفة الإعلان لكل وحدة تبيعها."
+
+msgid "Out of every 100 units sold, how many come back."
+msgstr "من كل 100 وحدة مباعة، كم يعود منها."
+
+msgid "What one return costs you: shipping, repacking, damage."
+msgstr "تكلفة مرتجع واحد: الشحن وإعادة التغليف والتلف."
+
+msgid "Used to pick the referral fee. A listing can choose its own category."
+msgstr "تُستخدم لتحديد عمولة البيع. يمكن لكل عرض اختيار فئته."
+
+msgid "Enter an English or an Arabic name."
+msgstr "أدخل اسمًا بالعربية أو بالإنجليزية."
+
+msgid "The return rate cannot be more than 100%."
+msgstr "نسبة المرتجعات لا يمكن أن تتجاوز 100%."
+
+msgid "Enter a percentage like 5"
+msgstr "أدخل نسبة مئوية مثل 5"
+
+msgid "Enter a size like 12.5"
+msgstr "أدخل حجمًا مثل 12.5"
+
+msgid "Currency"
+msgstr "العملة"
+
+msgid "Purchase price per unit"
+msgstr "سعر الشراء لكل وحدة"
+
+msgid "Shipping to you, per unit"
+msgstr "الشحن إليك، لكل وحدة"
+
+msgid "Customs and duties, per unit"
+msgstr "الجمارك والرسوم، لكل وحدة"
+
+msgid "Customs"
+msgstr "الجمارك"
+
+msgid "Packaging, per unit"
+msgstr "التغليف، لكل وحدة"
+
+msgid "Other costs, per unit"
+msgstr "تكاليف أخرى، لكل وحدة"
+
+msgid "Exchange rate to SAR"
+msgstr "سعر الصرف إلى الريال"
+
+msgid "These amounts include 15% VAT"
+msgstr "هذه المبالغ تشمل ضريبة 15%"
+
+msgid "Applies from"
+msgstr "تُطبّق من"
+
+msgid "Riyals for one unit of the currency, e.g. 3.75 for USD. Leave empty for SAR."
+msgstr "كم ريالًا لكل وحدة من العملة، مثال: 3.75 للدولار. اترك فارغًا للريال."
+
+msgid "Tick this if your supplier's prices already include VAT."
+msgstr "فعّل هذا إذا كانت أسعار المورّد تشمل الضريبة."
+
+msgid "Sales from this date use this cost. Older costs are kept."
+msgstr "المبيعات من هذا التاريخ تستخدم هذه التكلفة. التكاليف القديمة محفوظة."
+
+msgid "Enter a rate like 3.75"
+msgstr "أدخل سعر صرف مثل 3.75"
+
+msgid "Fulfilment"
+msgstr "التوصيل"
+
+msgid "Category on this channel"
+msgstr "الفئة في هذه القناة"
+
+msgid "Leave as channel default to use the product's category."
+msgstr "اتركها كإعداد القناة الافتراضي لاستخدام فئة المنتج."
+
+msgid "Selling price, incl. VAT (SAR)"
+msgstr "سعر البيع شامل الضريبة (ر.س)"
+
+msgid "Shipping you pay per order (SAR)"
+msgstr "تكلفة الشحن لكل طلب (ر.س)"
+
+msgid "Your own fulfilment fee (SAR)"
+msgstr "رسم التوصيل الخاص بك (ر.س)"
+
+msgid "The price the customer pays, with 15% VAT included."
+msgstr "السعر الذي يدفعه العميل، شاملًا ضريبة 15%."
+
+msgid "Optional. Leave empty to use the channel's fee table."
+msgstr "اختياري. اتركه فارغًا لاستخدام جدول رسوم القناة."
+
+msgid "Choose a channel"
+msgstr "اختر قناة"
+
+msgid "Enter a price above zero."
+msgstr "أدخل سعرًا أعلى من الصفر."
+
+#, python-format
+msgid "This fulfilment method is not offered on %(channel)s."
+msgstr "طريقة التوصيل هذه غير متاحة على %(channel)s."
+
+#, python-format
+msgid "This category is not in the %(channel)s fee table."
+msgstr "هذه الفئة غير موجودة في جدول رسوم %(channel)s."
+
+msgid "Margin %"
+msgstr "هامش الربح %"
+
+msgid "Profit in SAR"
+msgstr "الربح بالريال"
+
+msgid "Enter a margin like 20"
+msgstr "أدخل هامشًا مثل 20"
+
+msgid "I am VAT-registered with ZATCA"
+msgstr "مسجّل في ضريبة القيمة المضافة لدى هيئة الزكاة والضريبة والجمارك"
+
+msgid "Registration is required above SAR 375,000 of sales a year, so many new sellers are not registered. Registered: 15% of your price goes to ZATCA, but you reclaim the VAT on fees. Not registered: you keep the whole price, but the VAT on fees is a cost."
+msgstr "التسجيل مطلوب فوق 375,000 ر.س مبيعات سنوية، لذا كثير من البائعين الجدد غير مسجّلين. المسجّل: 15% من سعرك يذهب لهيئة الزكاة والضريبة والجمارك، لكنك تسترد ضريبة الرسوم. غير المسجّل: تحتفظ بكامل السعر، لكن ضريبة الرسوم تكلفة عليك."
+
+msgid "Target"
+msgstr "الهدف"
+
+msgid "Value"
+msgstr "القيمة"
+
+msgid "These costs include 15% VAT"
+msgstr "هذه التكاليف تشمل ضريبة 15%"
+
+msgid "VAT-registered? Tick this if your supplier's prices include VAT; we'll take the VAT out. Not registered? Enter what you pay."
+msgstr "مسجّل في الضريبة؟ فعّل هذا إذا كانت أسعار المورّد تشمل الضريبة وسنخصمها. غير مسجّل؟ أدخل ما تدفعه."
+
+msgid "Where do you sell it?"
+msgstr "أين تبيعه؟"
+
+msgid "Marketplaces charge a different referral fee per category."
+msgstr "المنصات تفرض عمولة بيع مختلفة لكل فئة."
+
+msgid "Who delivers the order?"
+msgstr "من يوصّل الطلب؟"
+
+msgid "Marketplace fulfilment (FBA / FBN)"
+msgstr "توصيل المنصة (FBA / FBN)"
+
+msgid "Fulfilment fee per order (SAR)"
+msgstr "رسم التوصيل لكل طلب (ر.س)"
+
+msgid "From the marketplace's fee page, without VAT. We don't have the FBA / FBN fee tables yet: leave it empty and the profit shows as “at most”."
+msgstr "من صفحة رسوم المنصة، بدون الضريبة. ليس لدينا جداول رسوم FBA / FBN بعد: اتركه فارغًا وسيظهر الربح كـ“بحد أقصى”."
+
+msgid "What the customer pays, with 15% VAT included."
+msgstr "السعر الذي يدفعه العميل، شاملًا ضريبة 15%."
+
+msgid "Only for other currencies: riyals for one unit, e.g. 3.75 for USD."
+msgstr "للعملات الأخرى فقط: كم ريالًا لكل وحدة، مثال: 3.75 للدولار."
+
+msgid "Target margin (%)"
+msgstr "الهامش المستهدف (%)"
+
+msgid "Optional: the lowest price that reaches this margin."
+msgstr "اختياري: أقل سعر يحقق هذا الهامش."
+
+msgid "Channel default category"
+msgstr "الفئة الافتراضية للقناة"
+
+msgid "Any other category (channel default)"
+msgstr "أي فئة أخرى (الافتراضية للقناة)"
+
+msgid "Business name"
+msgstr "اسم النشاط التجاري"
+
+msgid "Changing it updates every profit figure in Hamish."
+msgstr "تغييره يُحدّث جميع أرقام الربح في هامش."
+
+msgid "Thin-margin line (%)"
+msgstr "حد الهامش الضعيف (%)"
+
+msgid "The margin you aim for. The “what price do I need?” calculator on each product starts here."
+msgstr "الهامش الذي تستهدفه. حاسبة “كم يجب أن يكون سعري؟” في كل منتج تبدأ من هنا."
+
+msgid "Profitable sales below this margin are marked “Thin margin”."
+msgstr "المبيعات المربحة تحت هذا الهامش تُعلّم بـ“هامش ضعيف”."
+
+msgid "Enter a margin from 0 to 99.99"
+msgstr "أدخل هامشًا من 0 إلى 99.99"
+
+msgid "The thin-margin line cannot be above your target margin."
+msgstr "حد الهامش الضعيف لا يمكن أن يكون أعلى من الهامش المستهدف."
+
+msgid "You already have your own rates for this channel and category."
+msgstr "لديك نسب رسوم خاصة بالفعل لهذه القناة والفئة."
+
+msgid "Enter a percentage like 2.5"
+msgstr "أدخل نسبة مئوية مثل 2.5"
+
+msgid "Enter a percentage from 0 to 99.99"
+msgstr "أدخل نسبة مئوية من 0 إلى 99.99"
+
+msgid "Referral fee (%)"
+msgstr "عمولة البيع (%)"
+
+msgid "Payment fee (%)"
+msgstr "رسوم الدفع (%)"
+
+msgid "For example your payment gateway's rate."
+msgstr "مثال: نسبة بوابة الدفع لديك."
+
+msgid "Fixed fee per order (SAR)"
+msgstr "الرسم الثابت لكل طلب (ر.س)"
+
+msgid "Empty boxes fall back to your “All categories” rates, then to the fee table."
+msgstr "الحقول الفارغة ترجع إلى نسب “جميع الفئات” ثم إلى جدول الرسوم."
+
+msgid "Enter at least one fee"
+msgstr "أدخل رسمًا واحدًا على الأقل"
+
+# =============================================================================
+# Python: web/breakdown.py
+# =============================================================================
+
+msgid "Self-ship"
+msgstr "شحن ذاتي"
+
+msgid "Some fees are unknown, so the real profit is probably lower."
+msgstr "بعض الرسوم غير معروفة، فالربح الفعلي على الأرجح أقل."
+
+msgid "No size band matches this product, so the fulfilment fee is unknown. Add its weight and longest side, or enter your fulfilment fee on the listing."
+msgstr "لا توجد شريحة حجم تطابق هذا المنتج، فرسم التوصيل غير معروف. أضف الوزن وأطول ضلع، أو أدخل رسم التوصيل الخاص بك في عرض البيع."
+
+msgid "We don't have a fee for this category on this fulfilment type, so the channel's default rate is used."
+msgstr "ليس لدينا رسم لهذه الفئة بنوع التوصيل هذا، فتُستخدم النسبة الافتراضية للقناة."
+
+msgid "No product cost entered yet, so this profit leaves out what the product costs you."
+msgstr "لم تُدخل تكلفة المنتج بعد، فهذا الربح لا يشمل ما يكلّفك المنتج."
+
+msgid "Unknown: add your rate in Settings"
+msgstr "غير معروف: أضف نسبتك في الإعدادات"
+
+msgid "Unknown: enter your fulfilment fee on the listing"
+msgstr "غير معروف: أدخل رسم التوصيل في عرض البيع"
+
+msgid "No cost entered yet: add it under Costs"
+msgstr "لم تُدخل التكلفة بعد: أضفها ضمن التكاليف"
+
+msgid "Not charged"
+msgstr "لا يُحتسب"
+
+msgid "Not charged: you ship it yourself"
+msgstr "لا يُحتسب: أنت تشحن بنفسك"
+
+msgid "VAT 15%"
+msgstr "ضريبة القيمة المضافة 15%"
+
+msgid "No VAT registration: no output VAT"
+msgstr "غير مسجّل في الضريبة: لا ضريبة مخرجات"
+
+msgid "Referral fee"
+msgstr "عمولة البيع"
+
+#, python-format
+msgid "Fulfilment fee · %(method)s"
+msgstr "رسوم التوصيل · %(method)s"
+
+msgid "Payment fee"
+msgstr "رسوم الدفع"
+
+msgid "VAT on fees (not reclaimable)"
+msgstr "ضريبة الرسوم (غير مستردّة)"
+
+msgid "Product cost (landed)"
+msgstr "تكلفة المنتج (واصلة)"
+
+msgid "Your shipping"
+msgstr "تكلفة شحنك"
+
+msgid "Returns allowance"
+msgstr "بدل المرتجعات"
+
+#, python-format
+msgid "{rate} of sales × {cost} SAR per return"
+msgstr "{rate} من المبيعات × {cost} ر.س لكل مرتجع"
+
+msgid "before unknown fees and the missing cost"
+msgstr "قبل الرسوم غير المعروفة والتكلفة الناقصة"
+
+msgid "before unknown fees"
+msgstr "قبل الرسوم غير المعروفة"
+
+msgid "before the missing product cost"
+msgstr "قبل تكلفة المنتج الناقصة"
+
+# =============================================================================
+# Python: web/views/pages.py
+# =============================================================================
+
+msgid "Marketplace referral fee"
+msgstr "عمولة المنصة"
+
+msgid "Fulfilment fee"
+msgstr "رسوم التوصيل والتخزين"
+
+msgid "Product cost"
+msgstr "تكلفة المنتج"
+
+# =============================================================================
+# Python: web/views/products.py
+# =============================================================================
+
+#, python-format
+msgid "Product added. Now add its cost and the channels you sell it on."
+msgstr "أُضيف المنتج. الآن أضف تكلفته والقنوات التي تبيعه فيها."
+
+msgid "Product saved."
+msgstr "تم حفظ المنتج."
+
+msgid "Delete this product?"
+msgstr "حذف هذا المنتج؟"
+
+#, python-format
+msgid "Its %(costs)d cost entries and %(listings)d channel listings will be deleted too. This cannot be undone."
+msgstr "سيُحذف أيضًا %(costs)d سجل تكلفة و%(listings)d عرض بيع. لا يمكن التراجع عن هذا."
+
+msgid "Delete product"
+msgstr "حذف المنتج"
+
+#, python-format
+msgid "“%(name)s” was deleted."
+msgstr "تم حذف “%(name)s”."
+
+msgid "Cost saved. Earlier costs are kept in the history."
+msgstr "تم حفظ التكلفة. التكاليف السابقة محفوظة في السجل."
+
+msgid "Add a cost"
+msgstr "إضافة تكلفة"
+
+msgid "Add cost"
+msgstr "إضافة تكلفة"
+
+msgid "Edit listing"
+msgstr "تعديل عرض البيع"
+
+#, python-format
+msgid "Listed on %(channel)s."
+msgstr "أُدرج في %(channel)s."
+
+msgid "Listing saved."
+msgstr "تم حفظ عرض البيع."
+
+msgid "Remove this listing?"
+msgstr "إزالة عرض البيع هذا؟"
+
+#, python-format
+msgid "%(product)s on %(channel)s"
+msgstr "%(product)s على %(channel)s"
+
+msgid "The product and its costs stay. Only this channel listing is removed."
+msgstr "المنتج وتكاليفه تبقى. فقط عرض البيع على هذه القناة يُزال."
+
+msgid "Remove listing"
+msgstr "إزالة عرض البيع"
+
+#, python-format
+msgid "Removed from %(channel)s."
+msgstr "أُزيل من %(channel)s."
+
+# =============================================================================
+# Python: web/views/settings.py
+# =============================================================================
+
+msgid "Settings saved."
+msgstr "تم حفظ الإعدادات."
+
+msgid "Add your own fee rates"
+msgstr "أضف نسب رسومك الخاصة"
+
+#, python-format
+msgid "Your rates for %(channel)s are saved. Every profit figure on that channel now uses them."
+msgstr "تم حفظ نسبك لـ %(channel)s. جميع أرقام الربح على هذه القناة تستخدمها الآن."
+
+msgid "Delete these rates?"
+msgstr "حذف هذه النسب؟"
+
+msgid "Profit on this channel goes back to the fee table's rates (or “Fees unknown” where the table has none)."
+msgstr "الربح على هذه القناة يعود إلى نسب جدول الرسوم (أو “رسوم غير معروفة” حيث لا يوجد جدول)."
+
+msgid "Delete rates"
+msgstr "حذف النسب"
+
+#, python-format
+msgid "Deleted your rates for %(name)s."
+msgstr "تم حذف نسبك لـ %(name)s."
+
+# =============================================================================
+# Python: web/views/calculators.py
+# =============================================================================
+
+msgid "Unknown: enter your fulfilment fee to count it"
+msgstr "غير معروف: أدخل رسم التوصيل لاحتسابه"
+
+msgid "Unknown: not in our fee table yet"
+msgstr "غير معروف: لم يُضف إلى جدول الرسوم بعد"
+
+# =============================================================================
+# Python: web/views/dashboard.py (STATUS_LABELS are same as badge.html, already above)
+# =============================================================================
+
+# =============================================================================
+# Landing waterfall labels (passed via _() in templates)
+# =============================================================================
+
+msgid "Sale price, VAT included"
+msgstr "سعر البيع شامل الضريبة"
+
+msgid "Profit you keep"
+msgstr "الربح الذي تحتفظ به"
+
+msgid "Profit per sale"
+msgstr "الربح لكل عملية بيع"
+
+# =============================================================================
+# Styleguide strings (DEBUG only, translated anyway for completeness)
+# =============================================================================
+
+msgid "Styleguide"
+msgstr "دليل التصميم"
+
+msgid "Every component in the Hamish design system. Visible only when DEBUG is on. Switch language to check the right-to-left layout."
+msgstr "جميع مكونات نظام تصميم هامش. يظهر فقط عند تفعيل DEBUG. بدّل اللغة للتحقق من التنسيق من اليمين لليسار."
+
+msgid "Colour tokens"
+msgstr "رموز الألوان"
+
+msgid "Type scale"
+msgstr "مقياس الخطوط"
+
+msgid "Section heading"
+msgstr "عنوان القسم"
+
+msgid "Lead paragraph for short introductions."
+msgstr "فقرة تعريفية للمقدمات القصيرة."
+
+msgid "Body text. Plain sentences, sentence case."
+msgstr "نص أساسي. جمل بسيطة."
+
+msgid "Small secondary text."
+msgstr "نص ثانوي صغير."
+
+msgid "tabular figures"
+msgstr "أرقام جدولية"
+
+msgid "Form fields"
+msgstr "حقول النموذج"
+
+msgid "Product name"
+msgstr "اسم المنتج"
+
+msgid "Ceramic mug, 350 ml"
+msgstr "كوب سيراميك، 350 مل"
+
+msgid "As it appears on the listing."
+msgstr "كما يظهر في عرض البيع."
+
+msgid "Enter a cost of zero or more."
+msgstr "أدخل تكلفة صفر أو أكثر."
+
+msgid "Unit cost (SAR)"
+msgstr "تكلفة الوحدة (ر.س)"
+
+msgid "Price (SAR)"
+msgstr "السعر (ر.س)"
+
+msgid "Buttons"
+msgstr "الأزرار"
+
+msgid "Save product"
+msgstr "حفظ المنتج"
+
+msgid "Quiet action"
+msgstr "إجراء هادئ"
+
+msgid "Disabled"
+msgstr "معطّل"
+
+msgid "Status badges and source tags"
+msgstr "شارات الحالة وعلامات المصدر"
+
+msgid "Know your margin"
+msgstr "اعرف هامش ربحك"
+
+msgid "Profit per sale (sample)"
+msgstr "الربح لكل عملية بيع (مثال)"
+
+msgid "Loss total and alerts"
+msgstr "إجمالي الخسارة والتنبيهات"
+
+msgid "Stat tiles"
+msgstr "بطاقات الإحصائيات"
+
+msgid "Table"
+msgstr "الجدول"
+
+msgid "Desk lamp"
+msgstr "مصباح مكتب"
+
+msgid "Phone stand"
+msgstr "حامل جوال"
+
+msgid "Gift box"
+msgstr "صندوق هدايا"
+
+msgid "Waterfall breakdown"
+msgstr "تفصيل شلالي"
+
+msgid "Empty state"
+msgstr "حالة فارغة"
+
+msgid "Fees for this category come from the channel default table."
+msgstr "رسوم هذه الفئة تأتي من الجدول الافتراضي للقناة."
+
+msgid "This fee table was verified more than 90 days ago."
+msgstr "تم التحقق من جدول الرسوم هذا قبل أكثر من 90 يومًا."
+
+msgid "We could not read this file. Upload a CSV or XLSX file."
+msgstr "لم نتمكن من قراءة هذا الملف. ارفع ملف CSV أو XLSX."
+
+msgid "illustrative example"
+msgstr "مثال توضيحي"
+
+# =============================================================================
+# Landing "Of the ... price" string with {{ }} vars (blocktranslate)
+# Note: The profit_stats version uses identical msgid but through blocktranslate
+# =============================================================================
+
+#, python-format
+msgid "Of the %(price)s SAR price, %(profit)s SAR is profit"
+msgstr "من سعر %(price)s ر.س، الربح %(profit)s ر.س"
