@@ -64,7 +64,9 @@ LISTINGS_SECTION = "listings-section"
 def new_cost_form(request, product, data=None):
     """A cost form whose instance already carries the account and the product."""
     instance = ProductCost(account=request.account, product=product)
-    return ProductCostForm(data=data, instance=instance, auto_id="cost-%s")
+    # Salla's suggested cost pre-fills the purchase price, so it can be edited first.
+    initial = {"purchase": product.suggested_cost} if product.suggested_cost is not None else {}
+    return ProductCostForm(data=data, instance=instance, initial=initial, auto_id="cost-%s")
 
 
 def edit_cost_form(cost, data=None):
@@ -116,6 +118,8 @@ def costs_context(request, product, form=None):
         "cost_history": history,
         "cost_form": form or new_cost_form(request, product),
         "inline": True,
+        # Salla's cost price, shown as "Use it?" until the seller confirms (or edits) it.
+        "suggested_cost": product.suggested_cost,
     }
 
 
@@ -288,6 +292,10 @@ class CostCreateView(AccountRequiredMixin, View):
         if not form.is_valid():
             return self._form_response(request, product, form)
         form.save()
+        if product.suggested_cost is not None:  # the seller has answered the suggestion
+            product.suggested_cost = None
+            product.suggested_cost_currency = ""
+            product.save(update_fields=["suggested_cost", "suggested_cost_currency"])
         messages.success(request, _("Cost saved. Earlier costs are kept in the history."))
         if is_htmx(request):
             return section_response(request, "partials/cost_section.html",
@@ -300,6 +308,33 @@ class CostCreateView(AccountRequiredMixin, View):
             return vary_on_htmx(render(request, "partials/cost_form.html", context))
         context.update(title=_("Add a cost"), partial="partials/cost_form.html")
         return vary_on_htmx(render(request, "products/subform.html", context))
+
+
+class CostConfirmSuggestedView(AccountRequiredMixin, View):
+    """Turn Salla's suggested cost price into a real cost (purchase = the suggestion,
+    starting today) and clear the suggestion. POST only. Editing the number first goes
+    through the normal cost form, which is pre-filled with the suggestion."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        if product.suggested_cost is not None:
+            ProductCost.objects.create(
+                account=request.account, product=product,
+                purchase=product.suggested_cost,
+                inbound_shipping=0, customs=0, packaging=0, other=0,
+                currency=product.suggested_cost_currency or "SAR",
+                effective_from=timezone.localdate(),
+            )
+            product.suggested_cost = None
+            product.suggested_cost_currency = ""
+            product.save(update_fields=["suggested_cost", "suggested_cost_currency"])
+            messages.success(request, _("Cost saved. Earlier costs are kept in the history."))
+        if is_htmx(request):
+            return section_response(request, "partials/cost_section.html",
+                                    costs_context(request, product), COSTS_SECTION)
+        return redirect("product_detail", pk=product.pk)
 
 
 class CostEditView(AccountRequiredMixin, View):

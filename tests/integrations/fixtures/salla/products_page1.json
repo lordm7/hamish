@@ -1,0 +1,19 @@
+{
+  "status": 200,
+  "success": true,
+  "data": [
+    {
+      "id": 1001, "name": "غلاية كهربائية", "sku": "KET-1", "gtin": "6281000000011",
+      "price": {"amount": 115, "currency": "SAR"},
+      "sale_price": {"amount": 0, "currency": "SAR"},
+      "cost_price": 60, "weight": 1.5, "weight_type": "kg"
+    },
+    {
+      "id": 1002, "name": "Travel Mug", "sku": "MUG-1", "mpn": "MPN-77",
+      "price": {"amount": 80, "currency": "SAR"},
+      "sale_price": {"amount": 69, "currency": "SAR"},
+      "cost_price": null, "weight": 400, "weight_type": "g"
+    }
+  ],
+  "pagination": {"count": 2, "total": 3, "perPage": 2, "currentPage": 1, "totalPages": 2}
+}

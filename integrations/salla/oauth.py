@@ -114,18 +114,20 @@ def save_tokens(connection: StoreConnection, tokens: TokenSet) -> None:
     connection.last_error = ""
 
 
-def refresh_if_needed(connection_id: int, http=None) -> StoreConnection:
+def refresh_if_needed(connection_id: int, http=None, force: bool = False) -> StoreConnection:
     """Return the connection with a token valid for at least a day, refreshing if needed.
 
     Safe to call from several workers at once (see the module docstring). On a 400/401
     the refresh token is dead: tokens are cleared and the status becomes "needs_reauth".
+    `force=True` skips the expiry check (used after Salla answered 401 to a request).
     """
     with transaction.atomic():
         # Unscoped on purpose: this runs from background code with only an id.
         connection = StoreConnection.objects.unscoped().select_for_update().get(pk=connection_id)
         if connection.status != "active":
             return connection
-        if connection.expires_at and connection.expires_at > timezone.now() + REFRESH_MARGIN:
+        if (not force and connection.expires_at
+                and connection.expires_at > timezone.now() + REFRESH_MARGIN):
             return connection  # another worker may have refreshed while we waited
         http_client = http or allowlisted_client()
         response = _post_token({"grant_type": "refresh_token",

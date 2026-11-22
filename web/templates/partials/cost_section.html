@@ -5,6 +5,22 @@ cost is saved. Context: see web/views/products.py costs_context().
 {% endcomment %}<section id="costs-section" class="flex flex-col gap-4" aria-labelledby="costs-heading">
   <h2 id="costs-heading" class="text-xl">{% translate "Cost per unit" %}</h2>
 
+  {# Salla's own cost price: never used until the seller confirms it. #}
+  {% if suggested_cost is not None %}
+    <div class="alert alert-info">
+      {% include "partials/icon.html" with name="info" %}
+      <div>
+        <p>{% translate "Salla says this costs" %} {% include "partials/amount.html" with value=suggested_cost %}. {% translate "Use it?" %}</p>
+        <p class="help mt-1">{% translate "It is not used in your profit until you confirm. To change the number first, use the form below." %}</p>
+        {% url 'cost_confirm_suggested' product.pk as confirm_url %}
+        <form method="post" action="{{ confirm_url }}" hx-post="{{ confirm_url }}" hx-target="#costs-section" hx-swap="outerHTML" class="mt-2">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">{% translate "Use Salla's cost" %}</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+
   {% if cost_in_effect %}
     <div class="ledger">
       <p class="stat-label">{% translate "Landed cost today" %}</p>

@@ -1645,3 +1645,15 @@ msgstr "تم الاتصال بـ %(store)s."
 
 msgid "Salla disconnected. Your products are kept."
 msgstr "تم فصل سلة. منتجاتك محفوظة."
+
+msgid "Salla says this costs"
+msgstr "تقول سلة إن تكلفة هذا المنتج"
+
+msgid "Use it?"
+msgstr "هل تريد استخدامها؟"
+
+msgid "It is not used in your profit until you confirm. To change the number first, use the form below."
+msgstr "لا تدخل في حساب ربحك حتى تؤكدها. لتعديل الرقم أولاً، استخدم النموذج أدناه."
+
+msgid "Use Salla's cost"
+msgstr "استخدم تكلفة سلة"

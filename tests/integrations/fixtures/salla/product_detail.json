@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "success": true,
+  "data": {
+    "id": 1001, "name": "غلاية كهربائية", "sku": "KET-1", "gtin": "6281000000011",
+    "price": {"amount": 115, "currency": "SAR"},
+    "cost_price": 60, "weight": 1.5, "weight_type": "kg"
+  }
+}

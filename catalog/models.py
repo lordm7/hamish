@@ -223,6 +223,10 @@ class Product(AccountOwned):
     # Where the product came from; Plan 2's Salla sync fills external_id.
     source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default="manual")
     external_id = models.CharField(max_length=100, blank=True)
+    # The store's own cost price (Salla "cost_price"). Only a SUGGESTION: it becomes a
+    # ProductCost when the seller confirms it (web.views.products.CostConfirmSuggestedView).
+    suggested_cost = _money(null=True, blank=True)
+    suggested_cost_currency = models.CharField(max_length=3, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

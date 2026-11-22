@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "success": true,
+  "data": [
+    {
+      "id": 1003, "name": "Desk Lamp", "sku": "LAMP-1",
+      "price": {"amount": 100, "currency": "SAR"},
+      "sale_price": {"amount": 120, "currency": "SAR"},
+      "cost_price": 25.5, "weight": 0.8, "weight_type": "kg"
+    }
+  ],
+  "pagination": {"count": 1, "total": 3, "perPage": 2, "currentPage": 2, "totalPages": 2}
+}

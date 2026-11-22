@@ -17,6 +17,8 @@ urlpatterns = [
     # Inline (HTMX) forms on the product page; they also work as plain pages without JS.
     path("products/<int:pk>/costs/new/", products.CostCreateView.as_view(),
          name="cost_create"),
+    path("products/<int:pk>/costs/confirm-suggested/",
+         products.CostConfirmSuggestedView.as_view(), name="cost_confirm_suggested"),
     path("costs/<int:pk>/edit/", products.CostEditView.as_view(), name="cost_edit"),
     path("costs/<int:pk>/delete/", products.CostDeleteView.as_view(), name="cost_delete"),
     path("products/<int:pk>/listings/new/", products.ListingCreateView.as_view(),
