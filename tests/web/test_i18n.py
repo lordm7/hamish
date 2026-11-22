@@ -259,7 +259,7 @@ def test_arabic_pages_have_no_english_ui_words(settings):
     product = make_product(account, sku="TST-1", name_en="Test Widget",
                            name_ar="ودجة اختبار")
     make_cost(product, purchase="40")
-    make_listing(product, "amazon_sa", price="99")
+    listing = make_listing(product, "amazon_sa", price="99")
 
     # --- Authenticated pages ---
     auth_client = Client()
@@ -270,6 +270,12 @@ def test_arabic_pages_have_no_english_ui_words(settings):
         "/ar/calculator/",
         "/ar/dashboard/",
         f"/ar/products/{product.pk}/",
+        f"/ar/products/{product.pk}/edit/",
+        # Form pages: labels, placeholders, help text are prime leak spots.
+        f"/ar/products/{product.pk}/costs/new/",
+        f"/ar/products/{product.pk}/listings/new/",
+        f"/ar/listings/{listing.pk}/edit/",
+        "/ar/settings/overrides/new/?channel=amazon_sa",
         "/ar/settings/",
     ]
 
