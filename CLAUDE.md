@@ -70,5 +70,7 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - [x] Browser end-to-end walk (sign up → product → listings → breakdown → target → dashboard → settings → calculator → Arabic/RTL)
 - [x] Plan 2 deploy checklist: `SECURE_PROXY_SSL_HEADER` (behind the host's proxy); `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`; HSTS (`SECURE_HSTS_SECONDS`) and `SECURE_SSL_REDIRECT` when not DEBUG; `CSRF_TRUSTED_ORIGINS` for the real domain; a real email backend (email verification is mandatory when DEBUG is off); 404 and 500 templates; static file serving (WhiteNoise); rate limiting on the public calculator; a non-default admin path (not `/admin/`); `manage.py check --deploy` in CI; squash the migrations before the first deploy; load the fee tables once per test session (faster tests); editing and deleting a saved cost
 - [x] Write Plan 2 (Arabic translations, Salla connection, PDPL, deploy + checklist above, parked items in Decisions)
+- [x] Plan 2 Task 13: migrations squashed (one 0001_initial per app; catalog seed_channels ported into it), `docs/deploy.md` runbook (Render + Neon + Resend + GitHub Actions `sync-stores.yml`), `.env.production.example`
+- [ ] USER: follow `docs/deploy.md` (accounts, push to GitHub, first deploy, `load_fees`, createsuperuser); browser walk + Salla app test still to do
 - [ ] USER: review Plan 2 + its rulings; then commit the plan and execute it subagent-driven on a feature branch
 - [ ] USER: register as a Salla Partner + ID verification (blocks the Salla connection)

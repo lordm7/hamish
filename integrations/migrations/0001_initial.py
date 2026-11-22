@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('accounts', '0001_initial'),
-        ('catalog', '0005_fulfilment_band_price_range'),
+        ('catalog', '0001_initial'),
     ]
 
     operations = [

@@ -1,0 +1,26 @@
+# Nightly refresh of every connected Salla store (`manage.py sync_stores`).
+# Render's free plan has no cron jobs, so GitHub Actions runs the command against the
+# production database. Needs the repository secrets listed in docs/deploy.md.
+name: Sync stores
+on:
+  schedule:
+    - cron: "0 1 * * *"   # 01:00 UTC = 04:00 Riyadh time
+  workflow_dispatch:       # "Run workflow" button for a manual run
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install
+      - run: uv sync --locked --no-dev
+      - run: uv run python manage.py sync_stores
+        env:
+          DEBUG: "false"
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ADMIN_URL: ${{ secrets.ADMIN_URL }}
+          FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          SALLA_CLIENT_ID: ${{ secrets.SALLA_CLIENT_ID }}
+          SALLA_CLIENT_SECRET: ${{ secrets.SALLA_CLIENT_SECRET }}
+          SALLA_WEBHOOK_SECRET: ${{ secrets.SALLA_WEBHOOK_SECRET }}

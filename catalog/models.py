@@ -43,7 +43,7 @@ def _fraction(**kwargs):
 class Channel(models.Model):
     """Where a seller sells: a marketplace, their own online store, or a physical shop.
 
-    The 7 rows are created by the data migration 0002_seed_channels.
+    The 7 rows are created by the data migration in 0001_initial.
     """
 
     KIND_CHOICES = [

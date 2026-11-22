@@ -51,7 +51,7 @@ def test_po_has_no_untranslated_or_fuzzy_entries():
                 has_msgid = True
                 if line == 'msgid ""':
                     # Could be the header or a multi-line msgid
-                    next_lines = [l for l in lines if not l.startswith("#")]
+                    next_lines = [ln for ln in lines if not ln.startswith("#")]
                     if len(next_lines) >= 2 and next_lines[1].startswith('msgstr "'):
                         is_header = True
 

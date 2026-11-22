@@ -128,7 +128,9 @@ Arabic translations; `scripts/docker-entrypoint.sh` migrates and starts gunicorn
 `$PORT`; `/healthz` is the health check. With `DEBUG` off the app needs: a real
 `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, a non-default `ADMIN_URL`,
 `FIELD_ENCRYPTION_KEY`, `DATABASE_URL` and an `EMAIL_URL` (see `.env.example`). Then run
-`manage.py load_fees` once. CI runs `manage.py check --deploy` and a Docker build.
+`manage.py load_fees` once. The step-by-step runbook (Render + Neon + Resend, Salla URLs,
+nightly sync, backups, rollback) is `docs/deploy.md`; the variables are in
+`.env.production.example`. CI runs `manage.py check --deploy` and a Docker build.
 
 ## Screenshots
 | | |

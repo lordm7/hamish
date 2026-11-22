@@ -29,7 +29,7 @@ def make_account(name="Shop", user=None, role="owner"):
 
 
 def channel(code="amazon_sa"):
-    """One of the 7 channels seeded by catalog/migrations/0002_seed_channels.py."""
+    """One of the 7 channels seeded by catalog/migrations/0001_initial.py."""
     from catalog.models import Channel
 
     return Channel.objects.get(code=code)
