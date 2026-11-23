@@ -1,6 +1,8 @@
 """Running a market check: ask the provider, record the offers, confirm or reject them."""
 
 from collections.abc import Iterable
+from datetime import timedelta
+from decimal import Decimal
 from typing import Literal
 
 from django.db import transaction
@@ -8,10 +10,13 @@ from django.utils import timezone
 
 from ai.offers import FoundOffer, OfferSearchProvider, SearchFailed
 from ai.validation import domain_of, normalise_url, platform_for
+from catalog.models import Listing
+from catalog.services import listing_breakdown_at
 from integrations.models import StoreConnection
+from pricing.market import ALERT_KINDS, Verdict, market_verdict
 
 from .budget import manual_checks_left, try_spend
-from .models import CompetitorOffer, MarketCheck, OfferPrice
+from .models import FRESH_DAYS, CompetitorOffer, MarketCheck, OfferPrice, PriceAlertDismissal
 from .providers import provider_for, query_for
 
 
@@ -135,3 +140,99 @@ def last_done_check(product) -> MarketCheck | None:
         .order_by("-started_at")
         .first()
     )
+
+
+# --- Verdict, alerts and the nav bell ------------------------------------------------------
+
+
+def _fresh_cutoff(today):
+    """Offers last seen before this date are too old to count."""
+    return today - timedelta(days=FRESH_DAYS)
+
+
+def fresh_confirmed_prices(product, today=None) -> list[Decimal]:
+    """Prices of this product's confirmed offers seen within FRESH_DAYS, cheapest first."""
+    today = today or timezone.localdate()
+    offers = CompetitorOffer.objects.for_account(product.account).filter(
+        product=product, status="confirmed", last_seen__date__gte=_fresh_cutoff(today)
+    )
+    return sorted(o.latest_price for o in offers)
+
+
+def listing_verdict(listing, prices: list[Decimal] | None = None, today=None) -> Verdict:
+    """The market verdict for one listing against the cheapest fresh confirmed price."""
+    today = today or timezone.localdate()
+    if prices is None:
+        prices = fresh_confirmed_prices(listing.product, today)
+    cheapest = prices[0] if prices else None
+
+    has_cost = listing.product.cost_on(today) is not None
+    target = listing.account.target_margin_pct
+    if cheapest is None:
+        return market_verdict(listing.price, None, None, target, upper_bound=not has_cost)
+
+    at_cheapest = listing_breakdown_at(listing, cheapest, today)
+    # Same "at most" rule as the profit cards and the dashboard.
+    upper_bound = "fees_incomplete" in at_cheapest.warnings or not has_cost
+
+    at_listing = at_headroom = None
+    if listing.price <= cheapest:
+        at_listing = listing_breakdown_at(listing, listing.price, today)
+        if cheapest - 1 > listing.price:
+            at_headroom = listing_breakdown_at(listing, cheapest - 1, today)
+    return market_verdict(listing.price, cheapest, at_cheapest, target, upper_bound,
+                          at_headroom, at_listing)
+
+
+def alert_is_active(listing, verdict: Verdict) -> bool:
+    """An alert shows for a cheaper/squeezed/losing verdict, unless the seller dismissed
+    it and the competitor has not got cheaper since."""
+    if verdict.kind not in ALERT_KINDS:
+        return False
+    dismissal = PriceAlertDismissal.objects.for_account(listing.account).filter(
+        listing=listing
+    ).first()
+    return not (dismissal and verdict.competitor_price >= dismissal.cheapest_at_dismissal)
+
+
+def dismiss_alert(listing, verdict: Verdict) -> None:
+    """Hide the alert until the cheapest competitor price drops below today's."""
+    PriceAlertDismissal.objects.for_account(listing.account).update_or_create(
+        listing=listing,
+        defaults={"account": listing.account, "cheapest_at_dismissal": verdict.competitor_price},
+    )
+
+
+def bell_count(account, today=None) -> int:
+    """The nav bell: offers waiting for confirmation + listings with an active alert.
+
+    Runs on every page, so it never calls the profit engine: all three alert kinds mean
+    "the listing price is above the cheapest fresh confirmed price". Offers, listings and
+    dismissals are each loaded in one query, whatever the number of listings.
+    """
+    today = today or timezone.localdate()
+    offers = CompetitorOffer.objects.for_account(account)
+    pending = offers.filter(status="pending").count()
+
+    cheapest = {}  # product id -> cheapest fresh confirmed price
+    fresh = offers.filter(status="confirmed", last_seen__date__gte=_fresh_cutoff(today))
+    for product_id, price in fresh.values_list("product_id", "latest_price"):
+        if product_id not in cheapest or price < cheapest[product_id]:
+            cheapest[product_id] = price
+
+    dismissed = dict(
+        PriceAlertDismissal.objects.for_account(account).values_list(
+            "listing_id", "cheapest_at_dismissal"
+        )
+    )
+    alerts = 0
+    for listing_id, product_id, price in Listing.objects.for_account(account).values_list(
+        "id", "product_id", "price"
+    ):
+        low = cheapest.get(product_id)
+        if low is None or price <= low:
+            continue
+        if listing_id in dismissed and low >= dismissed[listing_id]:
+            continue
+        alerts += 1
+    return pending + alerts

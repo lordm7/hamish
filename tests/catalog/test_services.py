@@ -8,6 +8,7 @@ import pytest
 from catalog.models import AccountFeeOverride
 from catalog.services import (
     listing_breakdown,
+    listing_breakdown_at,
     listing_target_price,
     resolve_fees,
     to_cost_inputs,
@@ -515,3 +516,21 @@ def test_fbp_choice_unknown_without_data():
                   CostInputs(D("10"), D("0"), D("0"), D("0"), D("0"), False), rule, True)
     assert b.fee_sources["fulfilment"] == "unknown"
     assert "fees_incomplete" in b.warnings
+
+
+def test_listing_breakdown_at_uses_other_price(two_accounts):
+    a, _ = two_accounts
+    listing = _worked_example_listing(a)
+    # At the listing's own price it is the same breakdown.
+    assert listing_breakdown_at(listing, listing.price, on=ON) == listing_breakdown(listing, on=ON)
+    # At another price the referral fee (15%) follows the price.
+    assert listing_breakdown_at(listing, D("200"), on=ON).referral_fee == D("30.00")
+
+
+def test_listing_breakdown_at_scales_actual_referral_with_price(two_accounts):
+    a, _ = two_accounts
+    listing = _worked_example_listing(a)
+    make_actual(listing.product, referral_per_unit=D("14.85"))  # 15% of 99
+    # The listing's own price still pays the actual amount; double the price doubles it.
+    assert listing_breakdown_at(listing, D("99"), on=ON).referral_fee == D("14.85")
+    assert listing_breakdown_at(listing, D("198"), on=ON).referral_fee == D("29.70")

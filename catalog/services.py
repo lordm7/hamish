@@ -417,6 +417,18 @@ def listing_target_price(listing: Listing, target: Target) -> Decimal | None:
     return target_price(inputs, costs, fees, vat_registered, target)
 
 
+def listing_breakdown_at(listing: Listing, price: Decimal, on: date | None = None) -> Breakdown:
+    """The profit of this listing if it sold at another `price` (e.g. a competitor's).
+
+    Like the target-price search, actual referral/payment amounts become rates, so the
+    fees scale with the price instead of staying fixed at what the listing price paid.
+    """
+    on = on or timezone.localdate()
+    inputs, costs, fees, vat_registered = _engine_inputs(listing, on)
+    fees = _actuals_as_rates(fees, listing, on)
+    return breakdown(replace(inputs, price=price), costs, fees, vat_registered)
+
+
 # --- Dashboard ----------------------------------------------------------------------------
 
 # The status of a row, the same five values (and the same rules) as the profit cards.
