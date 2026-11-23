@@ -21,6 +21,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ADMIN_URL: ${{ secrets.ADMIN_URL }}
           FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+          SITE_URL: ${{ secrets.SITE_URL }}   # required with DEBUG off
           SALLA_CLIENT_ID: ${{ secrets.SALLA_CLIENT_ID }}
           SALLA_CLIENT_SECRET: ${{ secrets.SALLA_CLIENT_SECRET }}
           SALLA_WEBHOOK_SECRET: ${{ secrets.SALLA_WEBHOOK_SECRET }}

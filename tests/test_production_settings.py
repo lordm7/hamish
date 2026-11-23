@@ -22,6 +22,7 @@ PRODUCTION_ENV = {
     "ALLOWED_HOSTS": "example.com",
     "FIELD_ENCRYPTION_KEY": Fernet.generate_key().decode(),
     "CSRF_TRUSTED_ORIGINS": "https://example.com",
+    "SITE_URL": "https://example.com",
 }
 
 
@@ -115,3 +116,33 @@ def test_encryption_key_accepts_a_fernet_key_and_debug_may_omit_it():
 def test_settings_refuse_to_start_with_the_default_admin_url(monkeypatch):
     with pytest.raises(ImproperlyConfigured, match="ADMIN_URL"):
         load_settings(monkeypatch, ADMIN_URL="admin/")
+
+
+@pytest.mark.parametrize("url", ["", "http://localhost:8000", "http://127.0.0.1:8000"])
+def test_site_url_must_be_public_when_not_debug(monkeypatch, url):
+    """Emails carry SITE_URL links: a missing or local address would be useless."""
+    with pytest.raises(ImproperlyConfigured, match="SITE_URL"):
+        load_settings(monkeypatch, SITE_URL=url)
+
+
+def test_site_url_default_in_debug(monkeypatch):
+    s = load_settings(monkeypatch, DEBUG="true", SITE_URL="")
+    assert s["SITE_URL"] == "http://localhost:8000"
+    assert load_settings(monkeypatch, SITE_URL="https://x.example/")["SITE_URL"] == (
+        "https://x.example")
+
+
+def test_empty_env_values_mean_the_default(monkeypatch):
+    """An unset GitHub secret arrives as "": treat it as unset, not as the value."""
+    s = load_settings(monkeypatch, EMAIL_URL="", DEFAULT_FROM_EMAIL="", MARKET_PROVIDER="",
+                      GEMINI_MODEL="")
+    assert s["EMAIL_BACKEND"] == "django.core.mail.backends.console.EmailBackend"
+    assert s["DEFAULT_FROM_EMAIL"] == "Hamish <noreply@hamish.local>"
+    assert s["MARKET_PROVIDER"] == "fake"
+    assert s["GEMINI_MODEL"] == "gemini-2.5-flash"
+
+
+def test_fake_provider_for_real_sellers_only_in_debug(monkeypatch):
+    assert load_settings(monkeypatch)["MARKET_FAKE_FOR_REAL_ACCOUNTS"] is False
+    s = load_settings(monkeypatch, DEBUG="true", ADMIN_URL="admin/")
+    assert s["MARKET_FAKE_FOR_REAL_ACCOUNTS"] is True

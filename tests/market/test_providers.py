@@ -2,7 +2,7 @@
 
 import dataclasses
 
-from market.providers import provider_for, query_for
+from market.providers import market_available, provider_for, query_for
 from tests.factories import make_account, make_listing, make_product
 
 
@@ -18,6 +18,26 @@ def test_no_key_falls_back_to_fake(settings, db):
     settings.MARKET_PROVIDER = "gemini"
     settings.GEMINI_API_KEY = ""
     assert provider_for(make_account("Shop")).name == "fake"
+
+
+def test_production_without_real_provider_is_off_for_real_sellers(settings, db):
+    """No fake offers in a real seller's account: provider_for answers None."""
+    settings.MARKET_FAKE_FOR_REAL_ACCOUNTS = False  # production (DEBUG off)
+    settings.MARKET_PROVIDER = "fake"
+    shop = make_account("Shop")
+    assert provider_for(shop) is None
+    assert market_available(shop) is False
+    settings.MARKET_PROVIDER = "gemini"
+    settings.GEMINI_API_KEY = ""
+    assert provider_for(shop) is None
+
+
+def test_demo_keeps_fake_in_production(settings, db):
+    settings.MARKET_FAKE_FOR_REAL_ACCOUNTS = False
+    demo = make_account("Demo")
+    demo.is_demo = True
+    assert provider_for(demo).name == "fake"
+    assert market_available(demo) is True
 
 
 def test_query_has_only_public_fields(db):

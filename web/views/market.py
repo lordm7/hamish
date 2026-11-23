@@ -31,6 +31,7 @@ from market.providers import provider_for
 from market.services import (
     BudgetExhausted,
     ManualLimitReached,
+    MarketUnavailable,
     alert_is_active,
     attention_product_ids,
     dismiss_alert,
@@ -77,9 +78,11 @@ def market_context(request, product):
         verdict = listing_verdict(listing, prices, today)
         verdicts.append((listing, verdict, alert_is_active(listing, verdict)))
 
+    provider = provider_for(account)  # None: market check not switched on (production)
     return {
         "product": product,
         "section_id": market_section_id(product),
+        "market_available": provider is not None,
         "pending": pending,
         "confirmed": confirmed,
         "last_check": last_done_check(product),
@@ -87,7 +90,7 @@ def market_context(request, product):
         "verdicts": verdicts,
         "target_margin_pct": account.target_margin_pct,
         # The fake provider invents the offers: say so instead of "Google search".
-        "is_demo_data": provider_for(account).name == "fake",
+        "is_demo_data": provider is not None and provider.name == "fake",
     }
 
 
@@ -132,6 +135,8 @@ class MarketCheckView(AccountRequiredMixin, View):
         except ManualLimitReached:
             messages.warning(request,
                              _("You've used today's manual checks. Next check tomorrow."))
+        except MarketUnavailable:
+            messages.info(request, _("Market check isn't switched on yet."))
         else:
             if check.status == "done":
                 # "New" = first stored during this check (older pending offers do not count).

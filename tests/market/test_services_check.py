@@ -19,6 +19,7 @@ from market.models import (
 from market.services import (
     BudgetExhausted,
     ManualLimitReached,
+    MarketUnavailable,
     last_done_check,
     record_offers,
     run_check,
@@ -62,6 +63,14 @@ def product(db):
 
 def offers_of(product):
     return CompetitorOffer.objects.for_account(product.account).filter(product=product)
+
+
+def test_check_refused_when_no_provider(product, settings):
+    settings.MARKET_FAKE_FOR_REAL_ACCOUNTS = False  # production, no real provider
+    with pytest.raises(MarketUnavailable):
+        run_check(product, "weekly")
+    assert not MarketCheck.objects.for_account(product.account).exists()
+    assert not offers_of(product).exists()
 
 
 def test_check_records_pending_offers_and_prices(product):

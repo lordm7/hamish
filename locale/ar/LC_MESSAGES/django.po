@@ -2028,3 +2028,6 @@ msgstr "تصلك هذه الرسالة لأن رسالة السوق الأسبو
 
 msgid "The Hamish team"
 msgstr "فريق هامش"
+
+msgid "Market check isn't switched on yet."
+msgstr "فحص السوق غير مفعّل بعد."

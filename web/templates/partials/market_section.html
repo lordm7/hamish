@@ -17,6 +17,7 @@ Context: web/views/market.py market_context().
         {% if is_demo_data %}<span class="badge badge-neutral">{% include "partials/icon.html" with name="info" %}{% translate "Demo data" %}</span>{% endif %}
       </p>
     </div>
+    {% if market_available %}
     <form method="post" action="{% url 'market_check' product.pk %}" class="text-end"
           hx-post="{% url 'market_check' product.pk %}" hx-target="#{{ section_id }}" hx-swap="outerHTML"
           hx-indicator="#{{ section_id }}-busy" hx-disabled-elt="find button">
@@ -24,6 +25,9 @@ Context: web/views/market.py market_context().
       <button type="submit" class="btn btn-secondary btn-sm"{% if not checks_left %} disabled{% endif %}>{% translate "Check now" %}</button>
       <p class="mt-1 text-xs text-ink-soft">{% blocktranslate count counter=checks_left %}{{ counter }} manual check left today{% plural %}{{ counter }} manual checks left today{% endblocktranslate %}</p>
     </form>
+    {% else %}
+    <p class="text-sm text-ink-soft">{% translate "Market check isn't switched on yet." %}</p>
+    {% endif %}
   </div>
   <p id="{{ section_id }}-busy" class="htmx-indicator text-sm text-ink-soft" role="status">{% translate "Searching… this can take up to 30 seconds" %}</p>
 

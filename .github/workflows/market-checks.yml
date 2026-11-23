@@ -4,6 +4,10 @@
 #     today's shared search budget allows.
 #   * Sundays 03:00 UTC (06:00 Riyadh): send the weekly summary emails only (--limit 0).
 name: Market checks
+# Never two runs at once (a slow daily run and the Sunday emails); queue, don't cancel.
+concurrency:
+  group: market-checks
+  cancel-in-progress: false
 on:
   schedule:
     - cron: "0 2 * * *"   # daily checks

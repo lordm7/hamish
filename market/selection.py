@@ -15,8 +15,9 @@ from django.utils import timezone
 from accounts.models import Account, Membership
 from catalog.models import Listing, Product
 
+from .demo import DEMO_CATALOG
 from .models import RECHECK_DAYS
-from .providers import query_for
+from .providers import market_available, query_for
 
 # A seller who has not logged in for this long is not worth a search.
 ACTIVE_LOGIN_DAYS = 60
@@ -38,28 +39,51 @@ def eligible_accounts():
         is_demo=False, pk__in=with_verified_email).filter(pk__in=recently_active)
 
 
-def due_products(today: date, account_id: int | None = None) -> list[Product]:
-    """Listed products of eligible accounts whose last successful check is too old.
+def _due(products, today: date):
+    """Narrow a Product queryset to listed products whose last successful check is too old.
 
     Each product carries `last_done` (datetime of its newest "done" check, or None).
     Only "done" checks count: a failed or skipped check leaves the product due.
     """
     due_before = today - timedelta(days=RECHECK_DAYS)
-    accounts = eligible_accounts()
-    if account_id is not None:
-        accounts = accounts.filter(pk=account_id)
     has_listing = Listing.objects.unscoped().filter(product=OuterRef("pk"))
-    products = (
-        Product.objects.unscoped()
-        .filter(account__in=accounts)
-        .filter(Exists(has_listing))
+    return (
+        products.filter(Exists(has_listing))
         .annotate(last_done=Max(
             "market_checks__started_at", filter=Q(market_checks__status="done")))
         # Checked exactly RECHECK_DAYS ago counts as due (same weekday next week).
         .filter(Q(last_done__isnull=True) | Q(last_done__date__lte=due_before))
+        .select_related("account")
         .order_by("account_id", "pk")
     )
-    return list(products)
+
+
+def due_products(today: date, account_id: int | None = None) -> list[Product]:
+    """Due products of eligible accounts that can run a market check at all.
+
+    Accounts with no search provider (production before a real provider is configured,
+    see providers.provider_for) are left out: there is nothing to run for them.
+    """
+    accounts = eligible_accounts()
+    if account_id is not None:
+        accounts = accounts.filter(pk=account_id)
+    products = _due(Product.objects.unscoped().filter(account__in=accounts), today)
+    return [product for product in products if market_available(product.account)]
+
+
+def demo_refresh_queue(today: date, account_id: int | None = None) -> list[Product]:
+    """Demo products whose demo offers are due for a refresh.
+
+    A refresh runs the fake provider with the fixed DEMO_CATALOG offers (no network, no
+    budget), so "last seen" moves forward and the demo verdicts never go stale, while
+    the prices (the demo story) stay the same. Only products in DEMO_CATALOG: any other
+    product would get generated offers that are not part of the story.
+    """
+    products = Product.objects.unscoped().filter(
+        account__is_demo=True, name_en__in=list(DEMO_CATALOG))
+    if account_id is not None:
+        products = products.filter(account_id=account_id)
+    return list(_due(products, today))
 
 
 def _priority(product: Product):

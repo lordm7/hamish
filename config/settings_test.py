@@ -17,6 +17,8 @@ os.environ.setdefault("SECRET_KEY", "test-only-secret-key-not-for-production")
 # required production values a test-only value too (a valid Fernet key, a non-default admin path).
 os.environ.setdefault("ADMIN_URL", "test-admin/")
 os.environ.setdefault("FIELD_ENCRYPTION_KEY", "Ek2pJX0Zr0uQ5mYVx3qI4c0sK8h7n1bGfT6wLzR9aUM=")
+# Emails need a public address while DEBUG is off (require_site_url); a test-only one.
+os.environ.setdefault("SITE_URL", "https://hamish.test")
 
 from .settings import *  # noqa: E402, F403
 
@@ -30,6 +32,10 @@ STORAGES = {
 }
 
 INSTALLED_APPS = [*INSTALLED_APPS, "tests.scoping_app"]  # noqa: F405
+
+# Tests run with DEBUG off but have no real search provider: let every account use the
+# fake one (as in development). Tests of the production rule set this back to False.
+MARKET_FAKE_FOR_REAL_ACCOUNTS = True
 
 # A fast password hasher: the default PBKDF2 is deliberately slow and every test that
 # creates a user would pay for it. Tests never need password strength.

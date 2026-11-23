@@ -143,6 +143,19 @@ def test_demo_data_badge_with_fake_provider(seller, product):
     assert "Google search" not in html
 
 
+def test_check_now_when_market_check_is_off(seller, product, settings):
+    """Production with no real provider: no button, a clear message, nothing written."""
+    settings.MARKET_FAKE_FOR_REAL_ACCOUNTS = False
+    client, _ = seller
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert "Market check isn't switched on yet." in html
+    assert check_url(product) not in html  # no Check-now form
+    response = client.post(check_url(product), **HX)
+    assert "Market check isn&#x27;t switched on yet." in response.content.decode()
+    assert not CompetitorOffer.objects.for_account(product.account).exists()
+    assert not MarketCheck.objects.for_account(product.account).exists()
+
+
 def test_stale_confirmed_offer_marked_not_seen_recently(seller, product):
     client, _ = seller
     make_offer(product, status="confirmed", days_ago=30)

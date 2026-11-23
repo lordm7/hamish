@@ -4,6 +4,7 @@ from decimal import Decimal as D
 
 import pytest
 from django.core import mail
+from django.core.mail import send_mail
 from django.utils import timezone
 
 from market.emails import send_weekly_summaries, weekly_summary
@@ -59,9 +60,40 @@ def test_sends_only_to_opted_in_verified_with_news():
 
     sent = send_weekly_summaries(today())
 
-    assert sent == 1
+    assert sent == (1, 0)
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == ["wanted@example.com"]
+
+
+def test_each_account_gets_its_own_numbers():
+    make_schedule(referral_pct=D("0.15"))
+    one = active_account("One")
+    add_offer(product_with_listing(one, "A"), 90, status="pending")
+    two = active_account("Two")
+    for sku in ("B", "C", "D"):
+        add_offer(product_with_listing(two, sku), 90, status="pending")
+
+    send_weekly_summaries(today())
+
+    bodies = {message.to[0]: message.body for message in mail.outbox}
+    assert "بانتظار تأكيدك: 1" in bodies["one@example.com"]
+    assert "بانتظار تأكيدك: 3" in bodies["two@example.com"]
+
+
+def test_one_failed_email_does_not_stop_the_others(monkeypatch):
+    make_schedule(referral_pct=D("0.15"))
+    with_news(active_account("Broken"))
+    with_news(active_account("Fine"))
+
+    def flaky(subject, body, sender, recipients):
+        if recipients == ["broken@example.com"]:
+            raise OSError("smtp down")
+        return send_mail(subject, body, sender, recipients)
+
+    monkeypatch.setattr("market.emails.send_mail", flaky)
+
+    assert send_weekly_summaries(today()) == (1, 1)
+    assert [message.to for message in mail.outbox] == [["fine@example.com"]]
 
 
 def test_email_is_arabic(settings):
@@ -78,5 +110,6 @@ def test_email_is_arabic(settings):
     assert "فحص السوق" in message.subject
     assert "\n" not in message.subject
     assert "بانتظار تأكيدك" in message.body  # "waiting for your confirmation"
+    # An absolute link: the email is read outside the site.
     assert "https://hamish.example/ar/market/" in message.body
     assert "Hello" not in message.body  # no English left over

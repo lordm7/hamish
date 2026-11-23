@@ -60,7 +60,8 @@ with `/`, not `admin/`).
 
 The full annotated list is `.env.production.example`. Required with `DEBUG=false`:
 `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`, `ADMIN_URL`,
-`FIELD_ENCRYPTION_KEY`, `EMAIL_URL`, `DEFAULT_FROM_EMAIL`. The app refuses to start if a
+`FIELD_ENCRYPTION_KEY`, `EMAIL_URL`, `DEFAULT_FROM_EMAIL`, `SITE_URL` (the public address,
+e.g. `https://<name>.onrender.com`, used for links in emails). The app refuses to start if a
 secret is missing or a placeholder. The Salla variables stay empty until the app is registered.
 
 `DATABASE_URL` comes from Neon ("Connect" -> connection string); keep `?sslmode=require`.
@@ -85,7 +86,7 @@ database (real values; never save them in a file inside the repo):
 ```
 # PowerShell
 $env:DEBUG="false"; $env:SECRET_KEY="<same as Render>"; $env:ADMIN_URL="<same>"
-$env:FIELD_ENCRYPTION_KEY="<same>"; $env:DATABASE_URL="<Neon string>"
+$env:FIELD_ENCRYPTION_KEY="<same>"; $env:DATABASE_URL="<Neon string>"; $env:SITE_URL="<same>"
 python -m uv run python manage.py load_fees
 python -m uv run python manage.py createsuperuser
 ```
@@ -109,7 +110,7 @@ In the Salla Partners portal, app settings (Custom Mode):
 ### Nightly sync (`sync_stores`)
 `.github/workflows/sync-stores.yml` runs `manage.py sync_stores` every night at 04:00 Riyadh time.
 In GitHub -> Settings -> Secrets and variables -> Actions add: `SECRET_KEY`, `DATABASE_URL`,
-`ADMIN_URL`, `FIELD_ENCRYPTION_KEY`, `SALLA_CLIENT_ID`, `SALLA_CLIENT_SECRET`,
+`ADMIN_URL`, `FIELD_ENCRYPTION_KEY`, `SITE_URL`, `SALLA_CLIENT_ID`, `SALLA_CLIENT_SECRET`,
 `SALLA_WEBHOOK_SECRET` (same values as Render). Test it from Actions -> Sync stores ->
 "Run workflow". GitHub pauses scheduled workflows after 60 days without repository activity.
 
@@ -118,9 +119,11 @@ In GitHub -> Settings -> Secrets and variables -> Actions add: `SECRET_KEY`, `DA
 Riyadh time (as many due products as the daily search budget allows) and, on Sundays at
 06:00, `run_market_checks --summaries --limit 0` (the weekly summary emails only). It needs
 the same secrets as the nightly sync plus `GEMINI_API_KEY`, `MARKET_PROVIDER` (`gemini`),
-`EMAIL_URL`, `DEFAULT_FROM_EMAIL` (same as Render) and `SITE_URL` (the public address, e.g. `https://hamish.onrender.com`, used for
-the link in the email). Set every one of them: an unset secret reaches the app as an empty
-value, not as the default. Demo accounts are never checked or emailed.
+`EMAIL_URL` and `DEFAULT_FROM_EMAIL` (same as Render). An unset secret reaches the app as an
+empty value; the settings treat that as "use the default", and an empty `SITE_URL` stops the
+job (DEBUG off). Until a real search provider is configured, real sellers' products are not
+checked at all (the fake provider is for demo accounts and development only). Demo accounts
+are refreshed with their fixed demo offers, so the demo never goes stale; they get no email.
 
 ## 8. Backups
 

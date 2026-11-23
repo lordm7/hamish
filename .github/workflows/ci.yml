@@ -43,6 +43,7 @@ jobs:
           export ADMIN_URL=ops-7f3/
           export ALLOWED_HOSTS=example.com
           export CSRF_TRUSTED_ORIGINS=https://example.com
+          export SITE_URL=https://example.com
           export FIELD_ENCRYPTION_KEY="$(uv run python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')"
           uv run python manage.py check --deploy --fail-level WARNING
 

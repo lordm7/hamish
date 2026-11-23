@@ -28,10 +28,19 @@ class ManualLimitReached(Exception):
     """This account has used all its manual checks for today."""
 
 
+class MarketUnavailable(Exception):
+    """No search provider is configured for this account (see providers.provider_for)."""
+
+
 def run_check(product, trigger: str, provider: OfferSearchProvider | None = None) -> MarketCheck:
-    """Search for competitor offers for one product and log the run as a MarketCheck."""
+    """Search for competitor offers for one product and log the run as a MarketCheck.
+
+    Raises MarketUnavailable (and writes nothing) when no provider exists for the account.
+    """
     account = product.account
     provider = provider or provider_for(account)
+    if provider is None:
+        raise MarketUnavailable  # nothing is written: no fake offers for real sellers
 
     # Manual checks are limited per account; check first so nothing is written.
     if trigger == "manual" and manual_checks_left(account) == 0:

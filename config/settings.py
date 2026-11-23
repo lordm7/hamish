@@ -49,6 +49,26 @@ def require_secret_key(debug, key):
 DEFAULT_ADMIN_URL = "admin/"
 
 
+def require_site_url(debug, url):
+    """Return the site's public address, or refuse to start if DEBUG is off and it is
+    missing or still points at this PC (emails would carry links nobody can open)."""
+    if not debug and (not url or "localhost" in url or "127.0.0.1" in url):
+        raise ImproperlyConfigured(
+            "SITE_URL must be the site's public address while DEBUG is off, "
+            "for example SITE_URL=https://hamish.onrender.com."
+        )
+    return url.rstrip("/")
+
+
+def env_or_default(name, default):
+    """A text setting from the environment; an EMPTY value counts as unset.
+
+    GitHub Actions passes a secret that was never created as an empty string, and
+    env(name, default=...) would return that "" instead of the default.
+    """
+    return env(name, default="") or default
+
+
 def require_admin_url(debug, path):
     """Return the admin path, or refuse to start if DEBUG is off and it is guessable.
 
@@ -182,8 +202,9 @@ LOGIN_REDIRECT_URL = "dashboard"
 # smtp://user:password@smtp.example.com:587 (see the django-environ docs for options).
 # The default prints emails to the console, which is what dev wants;
 # production must set a real one (email verification is mandatory when DEBUG is off).
-globals().update(env.email_url("EMAIL_URL", default="consolemail://"))
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="Hamish <noreply@hamish.local>")
+# An empty EMAIL_URL (an unset CI secret) also means the console default.
+globals().update(env.email_url_config(env_or_default("EMAIL_URL", "consolemail://")))
+DEFAULT_FROM_EMAIL = env_or_default("DEFAULT_FROM_EMAIL", "Hamish <noreply@hamish.local>")
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -226,17 +247,22 @@ SALLA_REDIRECT_URI = env("SALLA_REDIRECT_URI", default="")
 
 # --- Market check (competitor offer search) ---
 # "fake" (no network) or "gemini"; gemini without a key falls back to fake.
-MARKET_PROVIDER = env("MARKET_PROVIDER", default="fake")
+MARKET_PROVIDER = env_or_default("MARKET_PROVIDER", "fake")
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
-GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-2.5-flash")
+GEMINI_MODEL = env_or_default("GEMINI_MODEL", "gemini-2.5-flash")
 # Searches per Riyadh day across ALL accounts (protects the free tier).
 MARKET_SEARCH_DAILY_LIMIT = env.int("MARKET_SEARCH_DAILY_LIMIT", default=20)
 # Manual "check now" runs per account per day.
 MARKET_MANUAL_PER_ACCOUNT_DAILY = env.int("MARKET_MANUAL_PER_ACCOUNT_DAILY", default=3)
+# May a REAL (non-demo) seller get the fake provider when no real one is configured?
+# Only in development: in production the fake would write made-up offers into real
+# sellers' accounts, so there the market check is simply off (provider_for -> None).
+# Demo accounts always get the fake. config/settings_test.py turns this on for tests.
+MARKET_FAKE_FOR_REAL_ACCOUNTS = DEBUG
 
 # The site's public address, for absolute links in emails sent outside a request
 # (the weekly market email). No trailing slash needed.
-SITE_URL = env("SITE_URL", default="http://localhost:8000")
+SITE_URL = require_site_url(DEBUG, env_or_default("SITE_URL", "http://localhost:8000"))
 
 # --- Production hardening (only when DEBUG is off) -------------------------------------
 # Check with: python manage.py check --deploy
