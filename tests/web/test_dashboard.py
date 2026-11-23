@@ -371,11 +371,11 @@ def test_sort_links_keep_the_filters(seller, fees):
 def test_query_count_is_bounded(seller, fees, django_assert_max_num_queries):
     """Each listing is resolved once: 4 fee queries each (schedule, size bands, override,
     actuals) + 6 for the page (session, user, account, store connection, listings, costs)
-    + 4 for the nav bell (fixed) = 50 for 10."""
+    + 4 for the nav bell (fixed) + 1 for the market offers (fixed) = 51 for 10."""
     client, account, _ = seller
     for n in range(10):
         add(account, f"SKU-{n}", cost=str(10 + n), channel_code="noon" if n % 2 else "amazon_sa")
-    with django_assert_max_num_queries(50):
+    with django_assert_max_num_queries(51):
         response = client.get(dashboard_url())
     assert len(table_rows(response.content.decode())) == 10
 
@@ -391,3 +391,53 @@ def test_vary_on_hx_request(seller, fees):
     # The empty state too.
     product_page = client.get(reverse("cost_create", args=[make_product(account).pk]), **HX)
     assert "HX-Request" in product_page["Vary"]
+
+
+# --- Market verdict column and filter ----------------------------------------------------
+
+
+def add_confirmed_offer(listing, price):
+    from django.utils import timezone
+
+    from market.models import CompetitorOffer
+
+    return CompetitorOffer.objects.create(
+        account=listing.account, product=listing.product, url=f"https://x.example/{listing.pk}",
+        domain="x.example", platform="noon", status="confirmed",
+        latest_price=Decimal(price), last_seen=timezone.now(),
+    )
+
+
+def market_dashboard(seller, fees):
+    """OK (price 100) has a competitor at 120, so it is the best price; NOCOST has no offer."""
+    client, account, _ = seller
+    cheap = add(account, "OK", cost="20")
+    add_confirmed_offer(cheap, "120")  # we are the best price
+    add(account, "NOCOST")
+    return client
+
+
+def test_dashboard_shows_market_badge(seller, fees):
+    client = market_dashboard(seller, fees)
+    html = client.get(dashboard_url()).content.decode()
+    assert "Market" in html and "Best price" in html
+
+
+def test_dashboard_filters_by_market(seller, fees):
+    client = market_dashboard(seller, fees)
+    best = table_rows(client.get(dashboard_url(query="market=best")).content.decode())
+    assert len(best) == 1 and "Product OK" in best[0]
+    nodata = table_rows(client.get(dashboard_url(query="market=nodata")).content.decode())
+    assert len(nodata) == 1 and "Product NOCOST" in nodata[0]
+
+
+def test_unknown_market_filter_ignored(seller, fees):
+    client = market_dashboard(seller, fees)
+    html = client.get(dashboard_url(query="market=bogus")).content.decode()
+    assert len(table_rows(html)) == 2
+
+
+def test_market_filter_kept_in_sort_links(seller, fees):
+    client = market_dashboard(seller, fees)
+    html = client.get(dashboard_url(query="market=best")).content.decode()
+    assert "market=best&amp;sort=name" in html

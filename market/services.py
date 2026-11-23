@@ -189,6 +189,25 @@ def listing_verdict(listing, prices: list[Decimal] | None = None, today=None) ->
                           at_headroom, at_listing)
 
 
+def verdicts_for_rows(account, listings, today=None) -> dict[int, Verdict]:
+    """The market verdict of many listings (the dashboard), keyed by listing id.
+
+    The account's fresh confirmed offers are loaded in ONE query and grouped by product
+    here, so the number of offer queries does not grow with the number of listings.
+    """
+    today = today or timezone.localdate()
+    prices_by_product: dict[int, list[Decimal]] = {}
+    fresh = CompetitorOffer.objects.for_account(account).filter(
+        status="confirmed", last_seen__date__gte=_fresh_cutoff(today))
+    for product_id, price in fresh.values_list("product_id", "latest_price"):
+        prices_by_product.setdefault(product_id, []).append(price)
+    return {
+        listing.pk: listing_verdict(
+            listing, sorted(prices_by_product.get(listing.product_id, [])), today)
+        for listing in listings
+    }
+
+
 def alert_is_active(listing, verdict: Verdict) -> bool:
     """An alert shows for a cheaper/squeezed/losing verdict, unless the seller dismissed
     it and the competitor has not got cheaper since."""

@@ -155,3 +155,34 @@ def test_dismiss_alert_on_nodata_writes_nothing(setup):
     account, _, listing = setup
     dismiss_alert(listing, listing_verdict(listing))
     assert PriceAlertDismissal.objects.for_account(account).count() == 0
+
+
+def test_verdicts_for_rows_matches_listing_verdict(setup):
+    from market.services import verdicts_for_rows
+
+    account, product, listing = setup
+    add_offer(product, 90)  # cheaper than the listing at 99
+    other = make_listing(make_product(account, sku="NODATA"), price="50")
+    result = verdicts_for_rows(account, [listing, other])
+    assert result[listing.pk] == listing_verdict(listing)
+    assert result[other.pk].kind == "nodata"
+
+
+def test_verdicts_for_rows_query_count(setup):
+    """The account's offers are loaded in ONE query, however many listings there are."""
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    from market.services import verdicts_for_rows
+
+    account, product, listing = setup
+
+    def offer_queries(listings):
+        with CaptureQueriesContext(connection) as ctx:
+            verdicts_for_rows(account, listings)
+        return sum("market_competitoroffer" in q["sql"] for q in ctx.captured_queries)
+
+    few = [listing, make_listing(make_product(account, sku="P2"), price="50")]
+    many = few + [make_listing(make_product(account, sku=f"M{n}"), price="60") for n in range(4)]
+    assert offer_queries(few) == 1
+    assert offer_queries(many) == 1

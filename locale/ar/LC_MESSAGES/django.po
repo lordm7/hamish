@@ -349,8 +349,8 @@ msgstr "لا هامش: لا إيرادات"
 msgid "No listings match these filters"
 msgstr "لا توجد عروض تطابق هذه التصفية"
 
-msgid "Try another channel or status, or show every listing again."
-msgstr "جرّب قناة أو حالة أخرى، أو اعرض جميع العروض مجددًا."
+msgid "Try another channel, status or market result, or show every listing again."
+msgstr "جرّب قناة أو حالة أو نتيجة سوق أخرى، أو اعرض جميع العروض مجددًا."
 
 msgid "Clear filters"
 msgstr "مسح التصفية"
@@ -1991,3 +1991,9 @@ msgstr "رسالة السوق الأسبوعية"
 
 msgid "A short weekly email when competitor prices need your attention. Your own prices and costs are never sent anywhere."
 msgstr "رسالة قصيرة كل أسبوع عندما تحتاج أسعار المنافسين إلى انتباهك. أسعارك وتكاليفك لا تُرسل إلى أي جهة."
+
+msgid "Market"
+msgstr "السوق"
+
+msgid "All market results"
+msgstr "جميع نتائج السوق"

@@ -1,0 +1,4 @@
+{% load i18n %}{% comment %}
+The market verdict badge (colour + icon + word), shared by the product page and the
+dashboard. Context: kind (best | cheaper | squeezed | losing | nodata).
+{% endcomment %}{% if kind == "best" %}<span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Best price" %}</span>{% elif kind == "cheaper" %}<span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Cheaper competitor" %}</span>{% elif kind == "squeezed" %}<span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Squeezed" %}</span>{% elif kind == "losing" %}<span class="badge badge-loss">{% include "partials/icon.html" with name="down" %}{% translate "Losing" %}</span>{% else %}<span class="badge badge-neutral">{% include "partials/icon.html" with name="info" %}{% translate "No market data" %}</span>{% endif %}

@@ -8,6 +8,7 @@ Filters and sorting are plain GET parameters, so every state has its own URL:
 
     ?channel=<code>   only listings on this channel (codes the seller really uses)
     ?status=<status>  loss | thin | nocost | unknown | ok
+    ?market=<kind>    best | cheaper | squeezed | losing | nodata (market check verdict)
     ?sort=<key>       margin (default, worst first) | profit | name
 
 The filter form and the column headers send these with htmx (hx-get) and swap only
@@ -36,6 +37,7 @@ from catalog.services import (
     filter_and_sort,
 )
 from integrations.models import StoreConnection
+from market.services import verdicts_for_rows
 from web.breakdown import tone_class
 from web.views.htmx import vary_on_htmx
 
@@ -46,6 +48,15 @@ STATUS_LABELS = {
     "nocost": _("Cost missing"),
     "unknown": _("Fees unknown"),
     "ok": _("Profitable"),
+}
+
+# The words of the market filter: the same words as partials/market_badge.html.
+MARKET_LABELS = {
+    "best": _("Best price"),
+    "cheaper": _("Cheaper competitor"),
+    "squeezed": _("Squeezed"),
+    "losing": _("Losing"),
+    "nodata": _("No market data"),
 }
 
 
@@ -71,11 +82,21 @@ class DashboardView(AccountRequiredMixin, View):
         status = request.GET.get("status", "")
         if status not in STATUSES:
             status = ""
+        market = request.GET.get("market", "")
+        if market not in MARKET_LABELS:
+            market = ""
         sort = request.GET.get("sort", "")
         if sort not in SORT_KEYS:
             sort = "margin"
 
         rows = filter_and_sort(all_rows, channel, status, sort)
+        # Market verdicts: one offer query for the whole table (market depends on catalog,
+        # so this is done here and not in catalog.services).
+        verdicts = verdicts_for_rows(account, [row.listing for row in rows])
+        for row in rows:
+            row.market = verdicts[row.listing.pk]
+        if market:
+            rows = [row for row in rows if row.market.kind == market]
         for row in rows:
             # Same colour rule as the cards: "at most" figures muted, others by status.
             row.tone_class = tone_class(row.status, row.upper_bound)
@@ -84,7 +105,8 @@ class DashboardView(AccountRequiredMixin, View):
 
         def url_with(**changes):
             """The dashboard URL for the current filters with some values changed."""
-            params = {"channel": channel, "status": status, "sort": sort, **changes}
+            params = {"channel": channel, "status": status, "market": market, "sort": sort,
+                      **changes}
             if params["sort"] == "margin":
                 params["sort"] = ""  # the default: keep the URL short
             query = urlencode({key: value for key, value in params.items() if value})
@@ -95,11 +117,12 @@ class DashboardView(AccountRequiredMixin, View):
             "total_rows": len(all_rows),
             "channel": channel,
             "status": status,
+            "market": market,
             "sort": sort,
-            "filtered": bool(channel or status),
+            "filtered": bool(channel or status or market),
             "show_sales": show_sales,
             "sort_urls": {key: url_with(sort=key) for key in SORT_KEYS},
-            "clear_url": url_with(channel="", status=""),
+            "clear_url": url_with(channel="", status="", market=""),
         }
 
         # An htmx filter or sort request only needs the table. (A history-restore
@@ -115,5 +138,6 @@ class DashboardView(AccountRequiredMixin, View):
             "thin_margin_pct": account.thin_margin_pct,
             "channel_choices": channel_choices,
             "status_choices": [(key, STATUS_LABELS[key]) for key in STATUSES],
+            "market_choices": list(MARKET_LABELS.items()),
         })
         return vary_on_htmx(render(request, "dashboard.html", context))

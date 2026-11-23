@@ -4,7 +4,7 @@
 The seller dashboard (web/views/dashboard.py): summary tiles for the whole shop, a filter
 bar, and the table of listings (partials/dashboard_table.html, swapped by htmx).
 Context: has_products, total_rows, summary (catalog.services.dashboard_summary),
-thin_margin_pct, channel_choices, status_choices, plus everything the table partial needs.
+thin_margin_pct, channel_choices, status_choices, market_choices, plus everything the table partial needs.
 {% endcomment %}
 {% block title %}{% translate "Dashboard" %} | Hamish{% endblock title %}
 
@@ -80,6 +80,15 @@ thin_margin_pct, channel_choices, status_choices, plus everything the table part
             <option value="">{% translate "All statuses" %}</option>
             {% for key, label in status_choices %}
               <option value="{{ key }}"{% if key == status %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="filter-market" class="text-sm font-medium">{% translate "Market" %}</label>
+          <select id="filter-market" name="market" class="select">
+            <option value="">{% translate "All market results" %}</option>
+            {% for key, label in market_choices %}
+              <option value="{{ key }}"{% if key == market %} selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
         </div>

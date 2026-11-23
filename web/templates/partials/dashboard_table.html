@@ -27,6 +27,7 @@ form="" attribute still makes it part of the filter form, with or without htmx.
           </th>
           {% if show_sales %}<th scope="col" class="num">{% translate "Sold (30 days)" %}</th>{% endif %}
           <th scope="col">{% translate "Status" %}</th>
+          <th scope="col">{% translate "Market" %}</th>
         </tr></thead>
         <tbody>
           {% for row in rows %}
@@ -38,6 +39,7 @@ form="" attribute still makes it part of the filter form, with or without htmx.
               <td class="num {{ row.tone_class }}">{% if row.breakdown.margin_pct is not None %}{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="money">{{ row.breakdown.margin_pct|money }}%</span>{% else %}<span class="text-ink-faint" aria-hidden="true">—</span><span class="sr-only">{% translate "No margin: no revenue" %}</span>{% endif %}</td>
               {% if show_sales %}<td class="num">{% if row.sales is not None %}<span class="money">{{ row.sales.net_units }}</span>{% else %}<span class="text-ink-faint" aria-hidden="true">—</span>{% endif %}</td>{% endif %}
               <td>{% include "partials/badge.html" with status=row.status %}</td>
+              <td>{% if row.market.kind == "nodata" %}<span class="text-ink-faint" aria-hidden="true">—</span><span class="sr-only">{% translate "No market data" %}</span>{% else %}{% include "partials/market_badge.html" with kind=row.market.kind %}{% endif %}</td>
             </tr>
           {% endfor %}
         </tbody>
@@ -46,7 +48,7 @@ form="" attribute still makes it part of the filter form, with or without htmx.
   {% else %}
     <div class="empty-state">
       <h2 class="text-lg">{% translate "No listings match these filters" %}</h2>
-      <p class="mt-1.5">{% translate "Try another channel or status, or show every listing again." %}</p>
+      <p class="mt-1.5">{% translate "Try another channel, status or market result, or show every listing again." %}</p>
       <div class="mt-5"><a class="btn btn-secondary" href="{{ clear_url }}">{% translate "Clear filters" %}</a></div>
     </div>
   {% endif %}

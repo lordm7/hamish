@@ -6,17 +6,7 @@ so Arabic can order them naturally. "At most" (fees unknown / cost missing) is m
 {% endcomment %}<div class="rounded-lg border border-line p-4">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <p class="font-semibold">{% blocktranslate with channel=listing.channel.display_name %}Your {{ channel }} listing{% endblocktranslate %} · {% include "partials/amount.html" with value=listing.price %}</p>
-    {% if verdict.kind == "best" %}
-      <span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Best price" %}</span>
-    {% elif verdict.kind == "cheaper" %}
-      <span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Cheaper competitor" %}</span>
-    {% elif verdict.kind == "squeezed" %}
-      <span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Squeezed" %}</span>
-    {% elif verdict.kind == "losing" %}
-      <span class="badge badge-loss">{% include "partials/icon.html" with name="down" %}{% translate "Losing" %}</span>
-    {% else %}
-      <span class="badge badge-neutral">{% include "partials/icon.html" with name="info" %}{% translate "No market data" %}</span>
-    {% endif %}
+    {% include "partials/market_badge.html" with kind=verdict.kind %}
   </div>
 
   <div class="mt-2 flex flex-col gap-1 text-sm">
