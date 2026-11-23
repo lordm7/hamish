@@ -419,8 +419,20 @@ def market_dashboard(seller, fees):
 
 def test_dashboard_shows_market_badge(seller, fees):
     client = market_dashboard(seller, fees)
-    html = client.get(dashboard_url()).content.decode()
-    assert "Market" in html and "Best price" in html
+    rows = table_rows(client.get(dashboard_url()).content.decode())
+    ok_row = next(r for r in rows if "Product OK" in r)
+    nodata_row = next(r for r in rows if "Product NOCOST" in r)
+    assert "Best price" in ok_row
+    assert "—" in nodata_row and "No market data" in nodata_row
+
+
+def test_dashboard_filters_by_cheaper_market(seller, fees):
+    """A competitor at 80 vs our 100 (profit stays high): only that row is kept."""
+    client, account, _ = seller
+    add_confirmed_offer(add(account, "OK", cost="20"), "80")
+    add(account, "NOCOST")
+    rows = table_rows(client.get(dashboard_url(query="market=cheaper")).content.decode())
+    assert len(rows) == 1 and "Product OK" in rows[0] and "Cheaper competitor" in rows[0]
 
 
 def test_dashboard_filters_by_market(seller, fees):
