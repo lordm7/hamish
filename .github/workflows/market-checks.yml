@@ -1,0 +1,40 @@
+# Market check jobs (`manage.py run_market_checks`), run against the production database
+# like sync-stores.yml (Render's free plan has no cron jobs). Secrets: see docs/deploy.md.
+#   * every day 02:00 UTC (05:00 Riyadh): check the products that are due, as many as
+#     today's shared search budget allows.
+#   * Sundays 03:00 UTC (06:00 Riyadh): send the weekly summary emails only (--limit 0).
+name: Market checks
+on:
+  schedule:
+    - cron: "0 2 * * *"   # daily checks
+    - cron: "0 3 * * 0"   # Sunday: weekly summary emails
+  workflow_dispatch:       # "Run workflow" button: runs the daily checks
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    env:
+      DEBUG: "false"
+      SECRET_KEY: ${{ secrets.SECRET_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ADMIN_URL: ${{ secrets.ADMIN_URL }}
+      FIELD_ENCRYPTION_KEY: ${{ secrets.FIELD_ENCRYPTION_KEY }}
+      SALLA_CLIENT_ID: ${{ secrets.SALLA_CLIENT_ID }}
+      SALLA_CLIENT_SECRET: ${{ secrets.SALLA_CLIENT_SECRET }}
+      SALLA_WEBHOOK_SECRET: ${{ secrets.SALLA_WEBHOOK_SECRET }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      MARKET_PROVIDER: ${{ secrets.MARKET_PROVIDER }}
+      EMAIL_URL: ${{ secrets.EMAIL_URL }}
+      # The sender must be on the email provider's verified domain (as on Render).
+      DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL }}
+      SITE_URL: ${{ secrets.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install
+      - run: uv sync --locked --no-dev
+      - name: Daily market checks
+        if: github.event.schedule != '0 3 * * 0'
+        run: uv run python manage.py run_market_checks
+      - name: Weekly summary emails
+        if: github.event.schedule == '0 3 * * 0'
+        run: uv run python manage.py run_market_checks --summaries --limit 0

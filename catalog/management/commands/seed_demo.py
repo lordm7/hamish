@@ -31,6 +31,11 @@ Safe to run again: users match on email, products on (account, SKU), costs on
 overrides, actual fees, the Salla connection and its order lines (scoped with
 for_account), then recreates them.
 
+Market check: both accounts are marked is_demo (they always use the fake offer provider
+and the weekly job skips them). Their competitor offers come from market/demo.py and
+are written straight into the database: seeding never runs a search. Every run replaces
+the demo accounts' offers, checks and dismissed alerts, so the story is fresh again.
+
 Password: the env var DEMO_PASSWORD; if it is unset, "demo12345" but only when
 settings.DEBUG is True. With DEBUG off the command also needs --force (and refuses
 without DEMO_PASSWORD), so nobody seeds a production database by accident.
@@ -54,6 +59,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import Account, Membership
+from ai.validation import domain_of, normalise_url, platform_for
 from catalog.models import (
     AccountFeeOverride,
     ActualFeeSummary,
@@ -63,6 +69,8 @@ from catalog.models import (
     ProductCost,
 )
 from integrations.models import DEMO_MERCHANT_PREFIX, OrderLine, StoreConnection
+from market.demo import DEMO_CATALOG, DEMO_CONFIRMED_URLS
+from market.models import CompetitorOffer, MarketCheck, OfferPrice, PriceAlertDismissal
 
 DEBUG_DEFAULT_PASSWORD = "demo12345"
 # Every demo Account name starts with this; used to recognise our own demo accounts.
@@ -513,12 +521,14 @@ class Command(BaseCommand):
         )
         membership = Membership.objects.select_related("account").filter(user=user).first()
         if membership is None:
-            account = Account.objects.create(**seller["account"])
+            # is_demo: the fake market provider only, and no weekly checks or emails.
+            account = Account.objects.create(**seller["account"], is_demo=True)
             Membership.objects.create(user=user, account=account, role="owner")
         else:
             account = membership.account
             for field, value in seller["account"].items():
                 setattr(account, field, value)
+            account.is_demo = True
             account.save()
         return account
 
@@ -568,6 +578,7 @@ class Command(BaseCommand):
                 )
         if seller is ELECTRONICS:
             self._fill_salla_demo(account, channels["salla"])
+        self._fill_market_demo(account)
 
     def _fill_salla_demo(self, account, salla):
         """The make-believe Salla connection and 90 days of generated, non-PII order lines.
@@ -601,3 +612,33 @@ class Command(BaseCommand):
                         "unit_price_ex_vat": unit_ex_vat,
                     },
                 )
+
+    def _fill_market_demo(self, account):
+        """Competitor offers from market.demo, written directly: no search is ever run.
+
+        Old demo offers, checks and dismissed alerts are deleted first (scoped to this
+        demo account), so every run tells the same story with fresh "last seen" dates.
+        Each seeded product gets one successful "fake" MarketCheck, like a real run.
+        """
+        CompetitorOffer.objects.for_account(account).delete()  # price history goes too
+        MarketCheck.objects.for_account(account).delete()
+        PriceAlertDismissal.objects.for_account(account).delete()
+        now = timezone.now()
+        products = Product.objects.for_account(account).filter(name_en__in=DEMO_CATALOG)
+        for product in products:
+            offers = DEMO_CATALOG[product.name_en]
+            for found in offers:
+                url = normalise_url(found.url)
+                offer = CompetitorOffer.objects.create(
+                    account=account, product=product, url=url, domain=domain_of(url),
+                    platform=platform_for(domain_of(url)), store_name=found.store_name,
+                    title=found.title, latest_price=found.price, last_seen=now,
+                    status="confirmed" if url in DEMO_CONFIRMED_URLS else "pending",
+                )
+                OfferPrice.objects.create(
+                    account=account, offer=offer, price=found.price, seen_at=now)
+            MarketCheck.objects.create(
+                account=account, product=product, trigger="weekly", status="done",
+                started_at=now, finished_at=now, provider="fake", model="fake-1",
+                found=len(offers), kept=len(offers),
+            )

@@ -1,0 +1,1 @@
+{% load i18n %}{% comment %}Subject of the weekly market email (market/emails.py). One line.{% endcomment %}{% translate "Hamish: your weekly market check" %}

@@ -113,6 +113,15 @@ In GitHub -> Settings -> Secrets and variables -> Actions add: `SECRET_KEY`, `DA
 `SALLA_WEBHOOK_SECRET` (same values as Render). Test it from Actions -> Sync stores ->
 "Run workflow". GitHub pauses scheduled workflows after 60 days without repository activity.
 
+### Market checks (`run_market_checks`)
+`.github/workflows/market-checks.yml` runs `manage.py run_market_checks` every day at 05:00
+Riyadh time (as many due products as the daily search budget allows) and, on Sundays at
+06:00, `run_market_checks --summaries --limit 0` (the weekly summary emails only). It needs
+the same secrets as the nightly sync plus `GEMINI_API_KEY`, `MARKET_PROVIDER` (`gemini`),
+`EMAIL_URL`, `DEFAULT_FROM_EMAIL` (same as Render) and `SITE_URL` (the public address, e.g. `https://hamish.onrender.com`, used for
+the link in the email). Set every one of them: an unset secret reaches the app as an empty
+value, not as the default. Demo accounts are never checked or emailed.
+
 ## 8. Backups
 
 Neon's free plan keeps only a 6-hour history window and 1 manual snapshot, so keep your own dump:

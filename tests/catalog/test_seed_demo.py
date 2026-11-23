@@ -232,3 +232,74 @@ def test_demo_actual_return_rate_shown_for_one_product():
     # Too few sales to judge from: the seller's own rate stays in use.
     assert actual_return_rate(electronics, products.get(sku="ELC-EARB"), salla, today) is None
     assert actual_return_rate(electronics, products.get(sku="ELC-STND"), salla, today) is None
+
+
+# --- Market check demo data (Plan 3) --------------------------------------------------
+
+
+def market_verdicts(account):
+    """Every listing's market verdict, computed by the real verdict rules."""
+    from market.services import listing_verdict
+
+    listings = Listing.objects.for_account(account).select_related("product", "account")
+    return [listing_verdict(listing) for listing in listings]
+
+
+def test_demo_has_every_market_verdict_and_pending_matches():
+    from market.models import CompetitorOffer, MarketCheck, OfferPrice
+
+    call_command("seed_demo")
+    accounts = [demo_account(email) for email in DEMO_EMAILS]
+    assert all(account.is_demo for account in accounts)
+
+    verdicts = [v for account in accounts for v in market_verdicts(account)]
+    kinds = {v.kind for v in verdicts}
+    assert kinds == {"best", "cheaper", "squeezed", "losing", "nodata"}
+    # At least one "best" shows the headroom suggestion (room to raise the price).
+    assert any(v.kind == "best" and v.headroom_price for v in verdicts)
+
+    pending = sum(
+        CompetitorOffer.objects.for_account(a).filter(status="pending").count() for a in accounts
+    )
+    assert pending >= 2
+    for account in accounts:
+        offers = CompetitorOffer.objects.for_account(account)
+        seeded = set(offers.values_list("product_id", flat=True))
+        checks = MarketCheck.objects.for_account(account)
+        # One successful (fake) check per seeded product, and a price row per offer.
+        assert sorted(checks.values_list("product_id", flat=True)) == sorted(seeded)
+        assert set(checks.values_list("status", "provider")) == {("done", "fake")}
+        assert OfferPrice.objects.for_account(account).count() == offers.count()
+
+    # Running again (and with --reset) refreshes the offers instead of piling them up.
+    counts = [CompetitorOffer.objects.for_account(a).count() for a in accounts]
+    call_command("seed_demo")
+    call_command("seed_demo", reset=True)
+    assert [CompetitorOffer.objects.for_account(a).count() for a in accounts] == counts
+    assert [MarketCheck.objects.for_account(a).count() for a in accounts] == [
+        len(set(CompetitorOffer.objects.for_account(a).values_list("product_id", flat=True)))
+        for a in accounts
+    ]
+
+
+def test_seed_demo_never_calls_a_real_provider(monkeypatch):
+    """Seeding writes the demo offers itself: no search provider (and no network) is used.
+
+    The Gemini provider does not exist yet (Task 10), so we block every way to a search
+    instead: the provider factory, run_check, the fake provider and the HTTP client.
+    """
+
+    def no_search(*args, **kwargs):
+        raise AssertionError("seed_demo must not run a market search")
+
+    monkeypatch.setattr("market.providers.provider_for", no_search)
+    monkeypatch.setattr("market.services.provider_for", no_search)
+    monkeypatch.setattr("market.services.run_check", no_search)
+    monkeypatch.setattr("ai.fake.FakeOfferProvider.search", no_search)
+    monkeypatch.setattr("integrations.http.client", no_search)
+
+    call_command("seed_demo")
+
+    from market.models import CompetitorOffer
+
+    assert CompetitorOffer.objects.for_account(demo_account(DEMO_EMAILS[0])).exists()

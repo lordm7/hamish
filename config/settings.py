@@ -234,6 +234,10 @@ MARKET_SEARCH_DAILY_LIMIT = env.int("MARKET_SEARCH_DAILY_LIMIT", default=20)
 # Manual "check now" runs per account per day.
 MARKET_MANUAL_PER_ACCOUNT_DAILY = env.int("MARKET_MANUAL_PER_ACCOUNT_DAILY", default=3)
 
+# The site's public address, for absolute links in emails sent outside a request
+# (the weekly market email). No trailing slash needed.
+SITE_URL = env("SITE_URL", default="http://localhost:8000")
+
 # --- Production hardening (only when DEBUG is off) -------------------------------------
 # Check with: python manage.py check --deploy
 if not DEBUG:

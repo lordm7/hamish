@@ -1,0 +1,27 @@
+{% load i18n %}{% comment %}
+The weekly market email (market/emails.py::send_weekly_summaries). Plain text, rendered
+in Arabic. Context: account, summary (weekly_summary counts), url (the Market page).
+autoescape off: this is not HTML, so "&" in a shop name must stay "&".
+{% endcomment %}{% autoescape off %}{% translate "Hello," %}
+
+{% blocktranslate with name=account.name %}Here is this week's market check for {{ name }}.{% endblocktranslate %}
+
+{% blocktranslate with n=summary.alerts %}Price alerts (a competitor is cheaper than you): {{ n }}{% endblocktranslate %}
+{% blocktranslate with n=summary.pending %}Matches waiting for your confirmation: {{ n }}{% endblocktranslate %}
+
+{% translate "Your listings by market result:" %}
+- {% translate "Best price" %}: {{ summary.best }}
+- {% translate "Cheaper competitor" %}: {{ summary.cheaper }}
+- {% translate "Squeezed" %}: {{ summary.squeezed }}
+- {% translate "Losing" %}: {{ summary.losing }}
+- {% translate "No market data" %}: {{ summary.nodata }}
+
+{% translate "Prices as shown, delivery not included." %}
+
+{% translate "Review them on the Market page:" %}
+{{ url }}
+
+{% translate "You get this email because the weekly market email is on. You can turn it off in Settings." %}
+
+{% translate "The Hamish team" %}
+{% endautoescape %}

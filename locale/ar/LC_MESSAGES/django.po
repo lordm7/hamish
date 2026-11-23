@@ -1997,3 +1997,34 @@ msgstr "السوق"
 
 msgid "All market results"
 msgstr "جميع نتائج السوق"
+
+# =============================================================================
+# Weekly market email (market/emails.py, templates/market/email/)
+# =============================================================================
+
+msgid "Hamish: your weekly market check"
+msgstr "هامش: فحص السوق الأسبوعي"
+
+msgid "Hello,"
+msgstr "مرحبًا،"
+
+msgid "Here is this week's market check for %(name)s."
+msgstr "إليك فحص السوق لهذا الأسبوع لمتجر %(name)s."
+
+msgid "Price alerts (a competitor is cheaper than you): %(n)s"
+msgstr "تنبيهات الأسعار (منافس أرخص منك): %(n)s"
+
+msgid "Matches waiting for your confirmation: %(n)s"
+msgstr "نتائج بانتظار تأكيدك: %(n)s"
+
+msgid "Your listings by market result:"
+msgstr "عروضك حسب نتيجة السوق:"
+
+msgid "Review them on the Market page:"
+msgstr "راجعها في صفحة السوق:"
+
+msgid "You get this email because the weekly market email is on. You can turn it off in Settings."
+msgstr "تصلك هذه الرسالة لأن رسالة السوق الأسبوعية مفعّلة. يمكنك إيقافها من الإعدادات."
+
+msgid "The Hamish team"
+msgstr "فريق هامش"
