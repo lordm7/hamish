@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from ai.fake import FakeOfferProvider
 from ai.offers import FoundOffer, OfferQuery
+from ai.validation import normalise_url
 
 
 def _query(name_en="Kettle"):
@@ -25,3 +26,16 @@ def test_fake_uses_catalog():
 
 def test_fake_spends_no_budget():
     assert FakeOfferProvider().uses_budget is False
+
+
+def test_fake_urls_are_already_normalised():
+    for offer in FakeOfferProvider().search(_query()).offers:
+        assert normalise_url(offer.url) == offer.url
+
+
+def test_has_identifiers():
+    assert not _query().has_identifiers()
+    blank = OfferQuery(name_ar="", name_en="x", brand="  ", model_number="", barcode="")
+    assert not blank.has_identifiers()
+    with_barcode = OfferQuery(name_ar="", name_en="x", brand="", model_number="", barcode="1")
+    assert with_barcode.has_identifiers()

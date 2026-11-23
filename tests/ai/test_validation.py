@@ -36,6 +36,7 @@ def test_parse_price():
     assert parse_price("free") is None
     assert parse_price(0) is None
     assert parse_price("-5") is None
+    assert parse_price("1" + "0" * 30) is None  # too big to be a real price
 
 
 def test_validate_keeps_only_grounded_sar_offers():
@@ -51,3 +52,21 @@ def test_validate_keeps_only_grounded_sar_offers():
     assert len(kept) == 2
     assert dropped == 3
     assert kept[0].price == Decimal("99.00")  # first duplicate wins
+    assert kept[1].url == "https://amazon.sa/dp/B1"
+
+
+def test_validate_accepts_subdomain_but_not_lookalike():
+    raw = [
+        {"url": "https://shop.noon.com/a", "price": 10},
+        {"url": "https://evilnoon.com/a", "price": 10},
+    ]
+    kept, dropped = validate_offers(raw, {"noon.com"})
+    assert [o.url for o in kept] == ["https://shop.noon.com/a"]
+    assert dropped == 1
+
+
+def test_validate_drops_non_dict_items_instead_of_crashing():
+    raw = ["text", None, ["x"], {"url": "https://noon.com/a", "price": 5}]
+    kept, dropped = validate_offers(raw, {"noon.com"})
+    assert len(kept) == 1
+    assert dropped == 3

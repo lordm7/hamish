@@ -15,6 +15,8 @@ from pricing.money import parse_money, q
 # Query keys that only track clicks; they never change which product a link shows.
 _TRACKING_KEYS = {"ref", "fbclid", "gclid"}
 # Text around a price that we strip before parsing ("129 SAR", "129 ر.س").
+# Anything above this is model garbage, not a shelf price.
+MAX_PRICE = Decimal("10000000")
 _CURRENCY_WORDS = re.compile(r"SAR|ر\.س|ريال", re.IGNORECASE)
 
 
@@ -78,7 +80,8 @@ def parse_price(value: object) -> Decimal | None:
         amount = parse_money(text)
     except ValueError:
         return None
-    if amount <= 0:
+    # Reject zero and absurd sizes (rounding a huge number would raise).
+    if amount <= 0 or amount > MAX_PRICE:
         return None
     return q(amount)
 
@@ -92,6 +95,9 @@ def validate_offers(raw: list[dict], source_domains: set[str]) -> tuple[list[Fou
     kept: dict[str, FoundOffer] = {}
     dropped = 0
     for item in raw:
+        if not isinstance(item, dict):  # messy model output: count it, never crash
+            dropped += 1
+            continue
         url = normalise_url(str(item.get("url", "")))
         price = parse_price(item.get("price"))
         currency = str(item.get("currency", "SAR")).upper()

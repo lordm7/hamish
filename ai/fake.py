@@ -7,8 +7,8 @@ from ai.offers import FoundOffer, OfferQuery, SearchResult
 
 # (store name, url) for the three generated offers: noon, amazon.sa, a Salla store.
 _SHOPS = (
-    ("Noon", "https://www.noon.com/saudi-en/fake-offer"),
-    ("Amazon.sa", "https://www.amazon.sa/dp/FAKE000001"),
+    ("Noon", "https://noon.com/saudi-en/fake-offer"),
+    ("Amazon.sa", "https://amazon.sa/dp/FAKE000001"),
     ("Tech Zone", "https://techzone.salla.sa/p/fake-offer"),
 )
 
