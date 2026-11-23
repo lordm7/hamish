@@ -85,11 +85,13 @@ def test_second_check_updates_price_and_history(product):
 
 def test_rejected_offer_stays_rejected(product):
     run_check(product, "manual", StubProvider([offer(price="100")]))
-    set_offer_status(offers_of(product).get(), "rejected")
+    before = offers_of(product).get()
+    set_offer_status(before, "rejected")
     run_check(product, "weekly", StubProvider([offer(price="50")]))
     stored = offers_of(product).get()
     assert stored.status == "rejected"
     assert stored.latest_price == Decimal("100.00")
+    assert stored.last_seen == before.last_seen
     assert OfferPrice.objects.for_account(product.account).count() == 1
 
 
@@ -166,3 +168,40 @@ def test_platform_for_values_are_valid_choices():
     domains = ["amazon.sa", "noon.com", "a.salla.sa", "a.zid.store", "a.myshopify.com",
                "instagram.com", "tiktok.com", "other.example"]
     assert {platform_for(d) for d in domains} <= keys
+
+
+def test_confirmed_offer_reappearing_keeps_status_and_updates_price(product):
+    run_check(product, "manual", StubProvider([offer(price="100")]))
+    set_offer_status(offers_of(product).get(), "confirmed")
+    run_check(product, "weekly", StubProvider([offer(price="80")]))
+    stored = offers_of(product).get()
+    assert (stored.status, stored.latest_price) == ("confirmed", Decimal("80.00"))
+
+
+def test_url_variants_in_one_batch_give_one_price_row(product):
+    stored = record_offers(
+        product,
+        [offer("https://noon.com/x"), offer("http://www.noon.com/x/?utm_a=1")],
+        timezone.now(),
+    )
+    assert stored == 1
+    assert OfferPrice.objects.for_account(product.account).count() == 1
+
+
+def test_skipped_offers_count_as_dropped(product):
+    StoreConnection.objects.create(
+        account=product.account, provider="salla", merchant_id="M1",
+        store_domain="myshop.salla.sa", status="active",
+    )
+    found = [offer("https://myshop.salla.sa/p/1"), offer("https://noon.com/x")]
+    check = run_check(product, "manual", StubProvider(found))
+    assert (check.kept, check.dropped, check.found) == (1, 2, 3)  # stub reports 1 dropped
+
+
+def test_demo_account_uses_fake_provider_without_budget(db, settings):
+    settings.MARKET_SEARCH_DAILY_LIMIT = 0
+    account = make_account("Demo")
+    account.is_demo = True
+    account.save()
+    check = run_check(make_product(account), "manual")
+    assert (check.status, check.provider) == ("done", "fake")

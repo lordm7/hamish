@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 from typing import Literal
 
+from django.db import transaction
 from django.utils import timezone
 
 from ai.offers import FoundOffer, OfferSearchProvider, SearchFailed
@@ -56,19 +57,26 @@ def run_check(product, trigger: str, provider: OfferSearchProvider | None = None
         check.save()
         return check
 
-    record_offers(product, result.offers, started)
-    check.status = "done"
-    check.model = result.model
-    check.kept = len(result.offers)
-    check.dropped = result.dropped
-    check.found = check.kept + check.dropped
-    check.finished_at = timezone.now()
-    check.save()
+    # One transaction: offers and the check row are saved together or not at all.
+    with transaction.atomic():
+        stored = record_offers(product, result.offers, started)
+        check.status = "done"
+        check.model = result.model
+        check.kept = stored
+        # Offers we skipped (own store, rejected, duplicates) count as dropped.
+        check.dropped = result.dropped + (len(result.offers) - stored)
+        check.found = check.kept + check.dropped
+        check.finished_at = timezone.now()
+        check.save()
     return check
 
 
-def record_offers(product, offers: Iterable[FoundOffer], seen_at) -> None:
-    """Store offers for a product: new ones as pending, known ones get a new price."""
+@transaction.atomic
+def record_offers(product, offers: Iterable[FoundOffer], seen_at) -> int:
+    """Store offers for a product: new ones as pending, known ones get a new price.
+
+    Returns how many offers were stored or updated (skipped ones are not counted).
+    """
     account = product.account
     # The seller's own Salla store is not a competitor.
     own_domains = {
@@ -78,10 +86,13 @@ def record_offers(product, offers: Iterable[FoundOffer], seen_at) -> None:
         )
         if c.store_domain
     }
+    stored_count = 0
+    seen_urls = set()  # a URL appearing twice in one batch is recorded once
     for found in offers:
         url = normalise_url(found.url)
-        if url is None or domain_of(url) in own_domains:
+        if url is None or domain_of(url) in own_domains or url in seen_urls:
             continue
+        seen_urls.add(url)
         stored, created = CompetitorOffer.objects.for_account(account).get_or_create(
             product=product,
             url=url,
@@ -106,6 +117,8 @@ def record_offers(product, offers: Iterable[FoundOffer], seen_at) -> None:
         OfferPrice.objects.create(
             account=account, offer=stored, price=found.price, seen_at=seen_at
         )
+        stored_count += 1
+    return stored_count
 
 
 def set_offer_status(offer: CompetitorOffer, status: Literal["confirmed", "rejected"]) -> None:
