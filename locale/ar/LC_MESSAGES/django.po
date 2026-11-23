@@ -1809,3 +1809,142 @@ msgstr "يمكنك في أي وقت من الإعدادات تنزيل كل ما
 
 msgid "By creating an account you agree to how we handle your data, described on our <a href=\"%(privacy_url)s\">privacy page</a>."
 msgstr "بإنشاء حساب فأنت توافق على طريقة تعاملنا مع بياناتك الموضحة في <a href=\"%(privacy_url)s\">صفحة الخصوصية</a>."
+
+# =============================================================================
+# Market check (product page section)
+# =============================================================================
+
+msgid "Market check"
+msgstr "فحص السوق"
+
+msgid "Last checked"
+msgstr "آخر فحص"
+
+msgid "Google search"
+msgstr "بحث جوجل"
+
+msgid "Not checked yet."
+msgstr "لم يُفحص بعد."
+
+msgid "Demo data"
+msgstr "بيانات تجريبية"
+
+msgid "Check now"
+msgstr "افحص الآن"
+
+msgid "Searching… this can take up to 30 seconds"
+msgstr "جارٍ البحث… قد يستغرق ذلك حتى 30 ثانية"
+
+msgid "Is this your product?"
+msgstr "هل هذا منتجك؟"
+
+msgid "Confirmed competitors"
+msgstr "المنافسون المؤكَّدون"
+
+msgid "Prices as shown, delivery not included."
+msgstr "الأسعار كما تظهر، دون احتساب التوصيل."
+
+msgid "Open the offer"
+msgstr "افتح العرض"
+
+msgid "(opens in a new tab)"
+msgstr "(يُفتح في تبويب جديد)"
+
+msgid "seen"
+msgstr "شوهد"
+
+msgid "not seen recently"
+msgstr "لم يُشاهد مؤخرًا"
+
+msgid "Yes"
+msgstr "نعم"
+
+msgid "No"
+msgstr "لا"
+
+msgid "this is my product"
+msgstr "هذا منتجي"
+
+msgid "this is not my product"
+msgstr "هذا ليس منتجي"
+
+msgid "Your %(channel)s listing"
+msgstr "عرضك على %(channel)s"
+
+msgid "Best price"
+msgstr "أفضل سعر"
+
+msgid "Cheaper competitor"
+msgstr "منافس أرخص"
+
+msgid "Squeezed"
+msgstr "هامش مضغوط"
+
+msgid "Losing"
+msgstr "خسارة"
+
+msgid "No market data"
+msgstr "لا بيانات سوق"
+
+msgid "No confirmed competitor prices yet."
+msgstr "لا توجد أسعار منافسين مؤكَّدة بعد."
+
+msgid "Cheapest competitor:"
+msgstr "أرخص منافس:"
+
+msgid "You have the best price."
+msgstr "سعرك هو الأفضل."
+
+msgid "Highest price that is still the cheapest:"
+msgstr "أعلى سعر يبقى به الأرخص:"
+
+msgid "Extra profit per sale at that price:"
+msgstr "الربح الإضافي لكل عملية بيع بهذا السعر:"
+
+msgid "Can't confirm your profit at this price: add the missing fees or cost."
+msgstr "لا يمكن تأكيد ربحك بهذا السعر: أضف الرسوم أو التكلفة الناقصة."
+
+msgid "At their price your profit would be:"
+msgstr "بسعرهم سيكون ربحك:"
+
+msgid "Change your price?"
+msgstr "هل تريد تغيير سعرك؟"
+
+msgid "At their price your profit is at most:"
+msgstr "بسعرهم ربحك بحد أقصى:"
+
+msgid "That is below your target margin"
+msgstr "هذا أقل من هامش الربح المستهدف لديك"
+
+msgid "You can't win on price here without cutting costs."
+msgstr "لا يمكنك المنافسة بالسعر هنا دون خفض التكاليف."
+
+msgid "The real profit is lower: some fees or the cost are unknown."
+msgstr "الربح الفعلي أقل: بعض الرسوم أو التكلفة غير معروفة."
+
+msgid "At their price you would make no profit."
+msgstr "بسعرهم لن تحقق أي ربح."
+
+msgid "The real result is worse: some fees or the cost are unknown."
+msgstr "النتيجة الفعلية أسوأ: بعض الرسوم أو التكلفة غير معروفة."
+
+msgid "Daily search limit reached. Next check tomorrow."
+msgstr "بلغنا حد البحث اليومي. الفحص التالي غدًا."
+
+msgid "You've used today's manual checks. Next check tomorrow."
+msgstr "استخدمت فحوصاتك اليدوية لهذا اليوم. الفحص التالي غدًا."
+
+msgid "The search didn't work this time. Please try again later."
+msgstr "لم ينجح البحث هذه المرة. حاول مرة أخرى لاحقًا."
+
+msgid "Market check done: %(count)s new matches to review."
+msgstr "اكتمل فحص السوق: %(count)s نتائج جديدة للمراجعة."
+
+msgid "%(counter)s manual check left today"
+msgid_plural "%(counter)s manual checks left today"
+msgstr[0] "%(counter)s فحوصات يدوية متبقية اليوم"
+msgstr[1] "فحص يدوي واحد متبقٍ اليوم (%(counter)s)"
+msgstr[2] "فحصان يدويان متبقيان اليوم (%(counter)s)"
+msgstr[3] "%(counter)s فحوصات يدوية متبقية اليوم"
+msgstr[4] "%(counter)s فحصًا يدويًا متبقيًا اليوم"
+msgstr[5] "%(counter)s فحص يدوي متبقٍ اليوم"

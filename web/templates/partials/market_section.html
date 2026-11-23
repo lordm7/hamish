@@ -1,0 +1,57 @@
+{% load i18n %}{% comment %}
+The product page's Market check: when it was last run, "Is this your product?" rows,
+confirmed competitors and one verdict per listing. HTMX replaces this whole section
+(id "market-<product pk>", so a page with several products swaps the right one).
+Context: web/views/market.py market_context().
+{% endcomment %}<section id="{{ section_id }}" class="card flex flex-col gap-5" aria-labelledby="{{ section_id }}-heading">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h2 id="{{ section_id }}-heading" class="card-title">{% translate "Market check" %}</h2>
+      <p class="mt-1 text-sm text-ink-soft">
+        {% if last_check %}
+          {% translate "Last checked" %} <span class="money">{{ last_check.started_at|date:"SHORT_DATE_FORMAT" }}</span>
+          {% if not is_demo_data %}· {% translate "Google search" %}{% endif %}
+        {% else %}
+          {% translate "Not checked yet." %}
+        {% endif %}
+        {% if is_demo_data %}<span class="badge badge-neutral">{% include "partials/icon.html" with name="info" %}{% translate "Demo data" %}</span>{% endif %}
+      </p>
+    </div>
+    <form method="post" action="{% url 'market_check' product.pk %}" class="text-end"
+          hx-post="{% url 'market_check' product.pk %}" hx-target="#{{ section_id }}" hx-swap="outerHTML"
+          hx-indicator="#{{ section_id }}-busy" hx-disabled-elt="find button">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-secondary btn-sm"{% if not checks_left %} disabled{% endif %}>{% translate "Check now" %}</button>
+      <p class="mt-1 text-xs text-ink-soft">{% blocktranslate count counter=checks_left %}{{ counter }} manual check left today{% plural %}{{ counter }} manual checks left today{% endblocktranslate %}</p>
+    </form>
+  </div>
+  <p id="{{ section_id }}-busy" class="htmx-indicator text-sm text-ink-soft" role="status">{% translate "Searching… this can take up to 30 seconds" %}</p>
+
+  {% if pending %}
+    <div>
+      <h3 class="text-base font-semibold">{% translate "Is this your product?" %}</h3>
+      <ul class="mt-2 flex flex-col divide-y divide-line">
+        {% for offer in pending %}
+          {% include "partials/market_offer_row.html" %}
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if confirmed %}
+    <div>
+      <h3 class="text-base font-semibold">{% translate "Confirmed competitors" %}</h3>
+      <ul class="mt-2 flex flex-col divide-y divide-line">
+        {% for offer in confirmed %}
+          {% include "partials/market_offer_row.html" %}
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% for listing, verdict, alert_active in verdicts %}
+    {% include "partials/market_verdict.html" %}
+  {% endfor %}
+
+  <p class="text-xs text-ink-soft">{% translate "Prices as shown, delivery not included." %}</p>
+</section>

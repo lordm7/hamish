@@ -56,6 +56,7 @@ from web.forms import (
 )
 from web.views.common import category_labels, save_or_duplicate_error
 from web.views.htmx import is_htmx, section_response, vary_on_htmx
+from web.views.market import market_context
 
 # The ids of the two swappable sections on the product page (see the module docstring).
 COSTS_SECTION = "costs-section"
@@ -286,6 +287,7 @@ class ProductDetailView(AccountRequiredMixin, View):
         context = {
             **costs_context(request, product),
             **listings_context(request, product),
+            **market_context(request, product),
         }
         return render(request, "products/detail.html", context)
 

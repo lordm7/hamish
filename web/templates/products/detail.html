@@ -30,8 +30,10 @@ Context: product, plus costs_context() and listings_context() from web/views/pro
 
   <div class="mt-8 grid items-start gap-8 lg:grid-cols-3">
     {# Wide column: one card per channel. Task 9 adds each listing's profit breakdown. #}
-    <div class="lg:col-span-2">
+    <div class="flex flex-col gap-8 lg:col-span-2">
       {% include "partials/listing_section.html" %}
+      {# Competitor prices and what they mean for each listing (web/views/market.py). #}
+      {% include "partials/market_section.html" %}
     </div>
 
     <div class="flex flex-col gap-8">

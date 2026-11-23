@@ -1,0 +1,33 @@
+{% load i18n %}{% comment %}
+One competitor offer in the Market check section. Context: offer, section_id, product.
+A waiting offer (status "pending") gets Yes / No buttons; a confirmed one shows when it
+was last seen, and "not seen recently" once it no longer counts toward the verdict.
+{% endcomment %}<li class="flex flex-wrap items-center justify-between gap-3 py-2">
+  <div class="min-w-0">
+    <p class="text-sm">
+      <span class="font-semibold">{{ offer.get_platform_display }}</span>
+      {% if offer.store_name %}· <bdi>{{ offer.store_name }}</bdi>{% endif %}
+    </p>
+    {% if offer.title %}<p class="truncate text-sm text-ink-soft"><bdi>{{ offer.title }}</bdi></p>{% endif %}
+    <p class="text-sm text-ink-soft">
+      <a class="underline" href="{{ offer.url }}" target="_blank" rel="noopener noreferrer">{% translate "Open the offer" %}<span class="sr-only"> {% translate "(opens in a new tab)" %}</span></a>
+      {% if offer.status == "confirmed" %}
+        · {% translate "seen" %} <span class="money">{{ offer.last_seen|date:"SHORT_DATE_FORMAT" }}</span>
+        {% if not offer.is_fresh %}
+          <span class="badge badge-neutral">{% include "partials/icon.html" with name="question" %}{% translate "not seen recently" %}</span>
+        {% endif %}
+      {% endif %}
+    </p>
+  </div>
+  <div class="flex items-center gap-3">
+    <p class="font-semibold">{% include "partials/amount.html" with value=offer.latest_price %}</p>
+    {% if offer.status == "pending" %}
+      <form method="post" action="{% url 'offer_confirm' offer.pk %}" hx-post="{% url 'offer_confirm' offer.pk %}" hx-target="#{{ section_id }}" hx-swap="outerHTML">
+        {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% translate "Yes" %}<span class="sr-only"> {% translate "this is my product" %}</span></button>
+      </form>
+      <form method="post" action="{% url 'offer_reject' offer.pk %}" hx-post="{% url 'offer_reject' offer.pk %}" hx-target="#{{ section_id }}" hx-swap="outerHTML">
+        {% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% translate "No" %}<span class="sr-only"> {% translate "this is not my product" %}</span></button>
+      </form>
+    {% endif %}
+  </div>
+</li>

@@ -44,6 +44,7 @@ from pricing.engine import ListingInputs, Target, breakdown, target_price
 from web.breakdown import breakdown_context
 from web.forms import PublicCalculatorForm
 from web.views.htmx import is_htmx, vary_on_htmx
+from web.views.market import market_context
 from web.views.products import costs_context, listings_context, target_form
 
 ZERO = Decimal("0")
@@ -90,7 +91,8 @@ class TargetForListingView(AccountRequiredMixin, View):
 
         # No JavaScript: the whole product page, with the result in this listing's card.
         product = listing.product
-        context = {**costs_context(request, product), **listings_context(request, product)}
+        context = {**costs_context(request, product), **listings_context(request, product),
+                   **market_context(request, product)}
         for item in context["listings"]:
             if item.pk == listing.pk:
                 item.target_form, item.target = form, target

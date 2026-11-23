@@ -1,0 +1,58 @@
+{% load i18n money %}{% comment %}
+What the competitor prices mean for one listing: a status (colour + icon + word) and
+the facts. Context: listing, verdict (pricing.market.Verdict), alert_active,
+target_margin_pct. Facts are label + amount pairs, never sentences with numbers inside,
+so Arabic can order them naturally. "At most" (fees unknown / cost missing) is muted.
+{% endcomment %}<div class="rounded-lg border border-line p-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <p class="font-semibold">{% blocktranslate with channel=listing.channel.display_name %}Your {{ channel }} listing{% endblocktranslate %} · {% include "partials/amount.html" with value=listing.price %}</p>
+    {% if verdict.kind == "best" %}
+      <span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Best price" %}</span>
+    {% elif verdict.kind == "cheaper" %}
+      <span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Cheaper competitor" %}</span>
+    {% elif verdict.kind == "squeezed" %}
+      <span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Squeezed" %}</span>
+    {% elif verdict.kind == "losing" %}
+      <span class="badge badge-loss">{% include "partials/icon.html" with name="down" %}{% translate "Losing" %}</span>
+    {% else %}
+      <span class="badge badge-neutral">{% include "partials/icon.html" with name="info" %}{% translate "No market data" %}</span>
+    {% endif %}
+  </div>
+
+  <div class="mt-2 flex flex-col gap-1 text-sm">
+    {% if verdict.kind == "nodata" %}
+      <p class="text-ink-soft">{% translate "No confirmed competitor prices yet." %}</p>
+    {% else %}
+      <p>{% translate "Cheapest competitor:" %} {% include "partials/amount.html" with value=verdict.competitor_price %}</p>
+    {% endif %}
+
+    {% if verdict.kind == "best" %}
+      <p>{% translate "You have the best price." %}</p>
+      {% if verdict.headroom_price %}
+        <p>{% translate "Highest price that is still the cheapest:" %} {% include "partials/amount.html" with value=verdict.headroom_price %}</p>
+        <p>{% translate "Extra profit per sale at that price:" %} {% include "partials/amount.html" with value=verdict.headroom_gain %}</p>
+      {% endif %}
+
+    {% elif verdict.kind == "cheaper" %}
+      {% if verdict.upper_bound %}
+        <p class="text-ink-soft">{% translate "Can't confirm your profit at this price: add the missing fees or cost." %}</p>
+      {% else %}
+        <p>{% translate "At their price your profit would be:" %} {% include "partials/amount.html" with value=verdict.profit %} (<span class="money">{{ verdict.margin_pct|plain_number }}%</span>)</p>
+        <p>{% translate "Change your price?" %}</p>
+      {% endif %}
+
+    {% elif verdict.kind == "squeezed" %}
+      <p{% if verdict.upper_bound %} class="text-ink-soft"{% endif %}>{% if verdict.upper_bound %}{% translate "At their price your profit is at most:" %}{% else %}{% translate "At their price your profit would be:" %}{% endif %} {% include "partials/amount.html" with value=verdict.profit %} (<span class="money">{{ verdict.margin_pct|plain_number }}%</span>)</p>
+      <p>{% translate "That is below your target margin" %} (<span class="money">{{ target_margin_pct|plain_number }}%</span>). {% translate "You can't win on price here without cutting costs." %}</p>
+      {% if verdict.upper_bound %}<p class="text-ink-soft">{% translate "The real profit is lower: some fees or the cost are unknown." %}</p>{% endif %}
+
+    {% elif verdict.kind == "losing" %}
+      {% if verdict.profit < 0 %}
+        <p>{% translate "At their price your profit would be:" %} {% include "partials/amount.html" with value=verdict.profit %}</p>
+      {% else %}
+        <p>{% translate "At their price you would make no profit." %}</p>
+      {% endif %}
+      {% if verdict.upper_bound %}<p class="text-ink-soft">{% translate "The real result is worse: some fees or the cost are unknown." %}</p>{% endif %}
+    {% endif %}
+  </div>
+</div>

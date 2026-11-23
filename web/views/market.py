@@ -1,0 +1,142 @@
+"""The "Market check" section of the product page: check now, then Yes / No per offer.
+
+It follows the HTMX pattern documented in web/views/products.py: every action is a
+POST that works without JavaScript (it redirects back to the product page) and, with
+HTMX, answers with the updated section plus the flash message out of band.
+
+Tenant safety: the product or offer is loaded ONLY with get_owned_or_404(...,
+account=request.account, ...), so another seller's id answers 404. Each seller's
+offers, confirmations and rejections stay in their own account.
+
+The section id is per product ("market-<pk>"), so one page can show several products'
+sections (the Market page does) and an HTMX response always replaces the right one.
+"""
+
+from datetime import timedelta
+
+from django.contrib import messages
+from django.db.models import prefetch_related_objects
+from django.shortcuts import redirect
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.views import View
+
+from accounts.mixins import AccountRequiredMixin, get_owned_or_404
+from catalog.models import Product
+from market.budget import manual_checks_left
+from market.models import FRESH_DAYS, CompetitorOffer
+from market.providers import provider_for
+from market.services import (
+    BudgetExhausted,
+    ManualLimitReached,
+    alert_is_active,
+    last_done_check,
+    listing_verdict,
+    run_check,
+    set_offer_status,
+)
+from web.views.htmx import is_htmx, section_response
+
+SECTION_TEMPLATE = "partials/market_section.html"
+
+
+def market_section_id(product):
+    """The HTML id of one product's Market check section (also the HTMX swap target)."""
+    return f"market-{product.pk}"
+
+
+def market_context(request, product):
+    """Everything partials/market_section.html needs for one product."""
+    account = request.account
+    today = timezone.localdate()
+    fresh_since = today - timedelta(days=FRESH_DAYS)
+
+    offers = list(CompetitorOffer.objects.for_account(account).filter(product=product))
+    pending = [o for o in offers if o.status == "pending"]
+    confirmed = sorted((o for o in offers if o.status == "confirmed"),
+                       key=lambda o: o.latest_price)
+    for offer in confirmed:
+        # An offer not seen for 14 days is shown, but no longer counts toward the verdict.
+        offer.is_fresh = timezone.localtime(offer.last_seen).date() >= fresh_since
+
+    # One verdict per listing, all judged against the same fresh confirmed prices.
+    # (same rule as services.fresh_confirmed_prices, from the offers already loaded)
+    prices = [o.latest_price for o in confirmed if o.is_fresh]  # cheapest first
+    listings = product.listings.select_related("channel", "account").order_by("channel_id")
+    # Load the product's costs once: each verdict asks "is a cost entered?" (cost_on uses
+    # the prefetched costs), so the queries do not grow with the number of listings.
+    prefetch_related_objects([product], "costs")
+    verdicts = []
+    for listing in listings:
+        listing.product = product  # already loaded; saves a query per listing
+        verdict = listing_verdict(listing, prices, today)
+        verdicts.append((listing, verdict, alert_is_active(listing, verdict)))
+
+    return {
+        "product": product,
+        "section_id": market_section_id(product),
+        "pending": pending,
+        "confirmed": confirmed,
+        "last_check": last_done_check(product),
+        "checks_left": manual_checks_left(account),
+        "verdicts": verdicts,
+        "target_margin_pct": account.target_margin_pct,
+        # The fake provider invents the offers: say so instead of "Google search".
+        "is_demo_data": provider_for(account).name == "fake",
+    }
+
+
+def market_response(request, product):
+    """Success for every action: the section (HTMX) or back to the product page (no JS)."""
+    if is_htmx(request):
+        return section_response(request, SECTION_TEMPLATE, market_context(request, product),
+                                market_section_id(product))
+    return redirect(reverse("product_detail", args=[product.pk]) + "#" + market_section_id(product))
+
+
+class MarketCheckView(AccountRequiredMixin, View):
+    """POST: search for competitor offers for this product now (a "manual" check)."""
+
+    def post(self, request, pk):
+        product = get_owned_or_404(Product, account=request.account, pk=pk)
+        try:
+            check = run_check(product, "manual")
+        except BudgetExhausted:
+            messages.warning(request, _("Daily search limit reached. Next check tomorrow."))
+        except ManualLimitReached:
+            messages.warning(request,
+                             _("You've used today's manual checks. Next check tomorrow."))
+        else:
+            if check.status == "done":
+                waiting = CompetitorOffer.objects.for_account(request.account).filter(
+                    product=product, status="pending").count()
+                messages.success(
+                    request,
+                    _("Market check done: %(count)s new matches to review.") % {"count": waiting},
+                )
+            else:
+                messages.error(
+                    request, _("The search didn't work this time. Please try again later."))
+        return market_response(request, product)
+
+
+class OfferAnswerView(AccountRequiredMixin, View):
+    """POST: the seller answers "Is this your product?" (confirm or reject one offer)."""
+
+    new_status = ""  # "confirmed" or "rejected", set by the two subclasses below
+
+    def post(self, request, pk):
+        offer = get_owned_or_404(CompetitorOffer, account=request.account, pk=pk)
+        # Only a waiting offer can be answered; a repeated click changes nothing.
+        if offer.status == "pending":
+            set_offer_status(offer, self.new_status)
+        return market_response(request, offer.product)
+
+
+class OfferConfirmView(OfferAnswerView):
+    new_status = "confirmed"
+
+
+class OfferRejectView(OfferAnswerView):
+    new_status = "rejected"

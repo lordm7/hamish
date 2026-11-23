@@ -1,0 +1,189 @@
+"""The Market check section on the product page: check now, confirm, reject."""
+
+from datetime import timedelta
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+from django.utils import timezone
+
+from ai.offers import SearchFailed, SearchResult
+from market.models import CompetitorOffer, MarketCheck
+from tests.factories import make_cost, make_listing, make_product, make_schedule
+
+pytestmark = pytest.mark.django_db
+
+HX = {"HTTP_HX_REQUEST": "true"}
+
+
+@pytest.fixture(autouse=True)
+def _limits(settings):
+    settings.MARKET_SEARCH_DAILY_LIMIT = 20
+    settings.MARKET_MANUAL_PER_ACCOUNT_DAILY = 3
+    settings.MARKET_PROVIDER = "fake"
+
+
+@pytest.fixture
+def seller(client, two_accounts):
+    account_a, _ = two_accounts
+    client.force_login(account_a.memberships.get().user)
+    return client, account_a
+
+
+@pytest.fixture
+def product(seller):
+    _, account = seller
+    return make_product(account, sku="M-1", name_en="Kettle")
+
+
+def make_offer(product, price="99", status="pending", url="https://noon.com/x", days_ago=0):
+    return CompetitorOffer.objects.create(
+        account=product.account, product=product, url=url, domain="noon.com",
+        platform="noon", store_name="TechZone", title="Kettle", status=status,
+        latest_price=Decimal(price), last_seen=timezone.now() - timedelta(days=days_ago),
+    )
+
+
+def check_url(product):
+    return reverse("market_check", args=[product.pk])
+
+
+def test_check_now_htmx_returns_section_with_pending_rows(seller, product):
+    client, _ = seller
+    response = client.post(check_url(product), **HX)
+    assert response.status_code == 200
+    assert response["HX-Retarget"] == f"#market-{product.pk}"
+    html = response.content.decode()
+    assert f'id="market-{product.pk}"' in html
+    assert "Is this your product?" in html
+    assert CompetitorOffer.objects.for_account(product.account).filter(
+        status="pending").count() == 3
+    assert "Market check done: 3 new matches to review." in html
+
+
+def test_check_now_without_js_redirects_to_product(seller, product):
+    client, _ = seller
+    response = client.post(check_url(product))
+    assert response.status_code == 302
+    assert response.url.startswith(reverse("product_detail", args=[product.pk]))
+
+
+def test_confirm_then_verdict_shows(seller, product):
+    client, _ = seller
+    make_schedule("noon")
+    make_cost(product, purchase="20")
+    make_listing(product, "noon", price="150")
+    offer = make_offer(product, price="130")
+    response = client.post(reverse("offer_confirm", args=[offer.pk]), **HX)
+    offer.refresh_from_db()
+    assert offer.status == "confirmed"
+    html = response.content.decode()
+    assert "Cheaper competitor" in html
+    assert "130.00" in html
+
+
+def test_reject_removes_row(seller, product):
+    client, _ = seller
+    offer = make_offer(product)
+    response = client.post(reverse("offer_reject", args=[offer.pk]), **HX)
+    offer.refresh_from_db()
+    assert offer.status == "rejected"
+    assert "TechZone" not in response.content.decode()
+
+
+class CountingProvider:
+    name = "stub"
+    uses_budget = True
+
+    def __init__(self):
+        self.calls = 0
+
+    def search(self, query):
+        self.calls += 1
+        return SearchResult(offers=(), dropped=0, provider="stub", model="stub")
+
+
+def test_budget_message(seller, product, settings, monkeypatch):
+    client, _ = seller
+    settings.MARKET_SEARCH_DAILY_LIMIT = 0
+    stub = CountingProvider()
+    monkeypatch.setattr("market.services.provider_for", lambda account: stub)
+    response = client.post(check_url(product), **HX)
+    assert "Daily search limit reached. Next check tomorrow." in response.content.decode()
+    assert stub.calls == 0
+
+
+def test_manual_limit_message(seller, product, settings):
+    client, _ = seller
+    settings.MARKET_MANUAL_PER_ACCOUNT_DAILY = 1
+    client.post(check_url(product), **HX)
+    response = client.post(check_url(product), **HX)
+    assert "You&#x27;ve used today&#x27;s manual checks. Next check tomorrow." in (
+        response.content.decode())
+    assert MarketCheck.objects.for_account(product.account).count() == 1
+
+
+def test_failed_search_message(seller, product, monkeypatch):
+    class Failing(CountingProvider):
+        def search(self, query):
+            raise SearchFailed("boom")
+
+    monkeypatch.setattr("market.services.provider_for", lambda account: Failing())
+    client, _ = seller
+    response = client.post(check_url(product), **HX)
+    assert "The search didn&#x27;t work this time. Please try again later." in (
+        response.content.decode())
+
+
+def test_demo_data_badge_with_fake_provider(seller, product):
+    client, _ = seller
+    client.post(check_url(product), **HX)
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert "Demo data" in html
+    assert "Google search" not in html
+
+
+def test_stale_confirmed_offer_marked_not_seen_recently(seller, product):
+    client, _ = seller
+    make_offer(product, status="confirmed", days_ago=30)
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert "not seen recently" in html
+
+
+def test_section_on_product_page_with_no_data(seller, product):
+    client, _ = seller
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert f'id="market-{product.pk}"' in html
+    assert "Prices as shown, delivery not included." in html
+
+
+def test_get_not_allowed(seller, product):
+    client, _ = seller
+    offer = make_offer(product)
+    for name, obj in (("market_check", product), ("offer_confirm", offer),
+                      ("offer_reject", offer)):
+        assert client.get(reverse(name, args=[obj.pk])).status_code == 405
+
+
+def test_other_sellers_offer_is_404(seller, two_accounts):
+    client, _ = seller
+    other = make_product(two_accounts[1], sku="B-9")
+    offer = make_offer(other)
+    assert client.post(reverse("offer_confirm", args=[offer.pk])).status_code == 404
+    assert client.post(check_url(other)).status_code == 404
+
+
+def test_arabic_section_is_translated(seller, product):
+    """The Arabic page shows the translated section, with no English UI strings left."""
+    client, _ = seller
+    make_schedule("noon")
+    make_cost(product, purchase="20")
+    make_listing(product, "noon", price="150")
+    make_offer(product, price="130", status="confirmed", url="https://noon.com/a")
+    make_offer(product, price="120", url="https://noon.com/b")
+    client.post(check_url(product))  # also adds the demo offers
+    html = client.get(f"/ar/products/{product.pk}/").content.decode()
+    assert "فحص السوق" in html
+    for english in ("Check now", "Is this your product?", "Cheaper competitor",
+                    "Confirmed competitors", "delivery not included", "manual check"):
+        assert english not in html

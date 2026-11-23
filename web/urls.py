@@ -5,7 +5,7 @@ Every view here requires a logged-in seller and only ever loads that seller's ro
 
 from django.urls import path
 
-from web.views import calculators, products, settings
+from web.views import calculators, market, products, settings
 
 urlpatterns = [
     path("products/", products.ProductListView.as_view(), name="product_list"),
@@ -28,6 +28,11 @@ urlpatterns = [
          name="listing_delete"),
     # The target-price calculator on each listing's profit card (POST only).
     path("listings/<int:pk>/target/", calculators.target_for_listing, name="listing_target"),
+    # Market check on the product page: all POST only (HTMX, or a redirect without JS).
+    path("products/<int:pk>/market/check/", market.MarketCheckView.as_view(),
+         name="market_check"),
+    path("offers/<int:pk>/confirm/", market.OfferConfirmView.as_view(), name="offer_confirm"),
+    path("offers/<int:pk>/reject/", market.OfferRejectView.as_view(), name="offer_reject"),
     # Account settings and the seller's own fee rates (overrides).
     path("settings/", settings.SettingsView.as_view(), name="settings"),
     path("settings/sync/", settings.SyncNowView.as_view(), name="sync_now"),

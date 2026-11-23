@@ -24,6 +24,8 @@ imperative (the standard in Saudi apps).
 | Listing                  | عرض البيع                          |
 | Channel                  | قناة البيع                         |
 | Target price             | السعر المستهدف                     |
+| Market check             | فحص السوق                          |
+| Competitor               | المنافس                            |
 
 ## Conventions
 

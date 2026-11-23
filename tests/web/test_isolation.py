@@ -9,8 +9,10 @@ from decimal import Decimal
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 
 from catalog.models import AccountFeeOverride, Listing, Product, ProductCost
+from market.models import CompetitorOffer
 from tests.factories import channel, make_cost, make_listing, make_product
 
 pytestmark = pytest.mark.django_db
@@ -26,7 +28,17 @@ URLS_WITH_PK = [
     ("listing_delete", "listing"),
     ("listing_target", "listing"),
     ("override_delete", "override"),
+    ("market_check", "product"),
+    ("offer_confirm", "offer"),
+    ("offer_reject", "offer"),
 ]
+
+
+def make_offer_for(product):
+    """A pending competitor offer owned by the product's account."""
+    return CompetitorOffer.objects.create(
+        account=product.account, product=product, url="https://noon.com/x", domain="noon.com",
+        platform="noon", latest_price=Decimal("90"), last_seen=timezone.now())
 
 
 @pytest.fixture
@@ -39,8 +51,9 @@ def setup(client, two_accounts):
     other_listing = make_listing(other_product, "noon", price="50")
     other_override = AccountFeeOverride.objects.create(
         account=account_b, channel=channel("salla"), payment_pct=Decimal("0.02"))
+    other_offer = make_offer_for(other_product)
     return {"account_a": account_a, "product": other_product, "listing": other_listing,
-            "override": other_override}
+            "override": other_override, "offer": other_offer}
 
 
 # A POST body that would be valid for each form, so a 404 can only come from the lookup.
@@ -54,12 +67,15 @@ VALID_POST = {
 def expected_status(name, method):
     """404 everywhere, except the wrong method on a one-method page.
 
-    The product page only answers GET and the target calculator only POST, so the other
+    The product page only answers GET; the target calculator and the market check,
+    confirm and reject actions only answer POST, so the other
     method gets 405 Method Not Allowed for EVERY id (own, foreign or missing; see
     test_detail_post_is_405_for_own_product_too), which reveals nothing about whether
     another seller's id exists.
     """
-    wrong_method = {("product_detail", "post"), ("listing_target", "get")}
+    wrong_method = {("product_detail", "post"), ("listing_target", "get"),
+                    ("market_check", "get"), ("offer_confirm", "get"),
+                    ("offer_reject", "get")}
     return 405 if (name, method) in wrong_method else 404
 
 
@@ -99,6 +115,7 @@ def test_isolation_posts_change_nothing(client, setup):
     assert Listing.objects.for_account(product.account).count() == 1
     assert AccountFeeOverride.objects.for_account(product.account).count() == 1
     assert Product.objects.for_account(setup["account_a"]).count() == 0
+    assert CompetitorOffer.objects.unscoped().get(pk=setup["offer"].pk).status == "pending"
 
 
 ALL_URLS = [("product_list", None), ("product_create", None), ("settings", None),
@@ -111,7 +128,8 @@ def test_anonymous_redirected_to_login(client, two_accounts, name, kind):
     listing = make_listing(product)
     override = AccountFeeOverride.objects.create(
         account=two_accounts[0], channel=channel("salla"), payment_pct=Decimal("0.02"))
-    objects = {"product": product, "listing": listing, "override": override}
+    objects = {"product": product, "listing": listing, "override": override,
+               "offer": make_offer_for(product)}
     url = reverse(name, args=[objects[kind].pk] if kind else [])
     response = client.get(url)
     assert response.status_code == 302
