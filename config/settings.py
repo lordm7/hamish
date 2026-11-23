@@ -147,6 +147,8 @@ TEMPLATES = [
                 "django.template.context_processors.i18n",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                # The nav bell count (only for logged-in sellers).
+                "market.context_processors.market_bell",
             ],
         },
     },

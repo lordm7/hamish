@@ -210,19 +210,17 @@ def dismiss_alert(listing, verdict: Verdict) -> None:
     )
 
 
-def bell_count(account, today=None) -> int:
-    """The nav bell: offers waiting for confirmation + listings with an active alert.
+def _alert_listings(account, today) -> list[tuple[int, int]]:
+    """(listing id, product id) of every listing with an active alert, without the engine.
 
-    Runs on every page, so it never calls the profit engine: all three alert kinds mean
-    "the listing price is above the cheapest fresh confirmed price". Offers, listings and
-    dismissals are each loaded in one query, whatever the number of listings.
+    All three alert kinds mean "the listing price is above the cheapest fresh confirmed
+    price", unless the seller dismissed it and the competitor has not got cheaper since.
+    Offers, listings and dismissals are each loaded in one query, whatever the number
+    of listings.
     """
-    today = today or timezone.localdate()
-    offers = CompetitorOffer.objects.for_account(account)
-    pending = offers.filter(status="pending").count()
-
     cheapest = {}  # product id -> cheapest fresh confirmed price
-    fresh = offers.filter(status="confirmed", last_seen__date__gte=_fresh_cutoff(today))
+    fresh = CompetitorOffer.objects.for_account(account).filter(
+        status="confirmed", last_seen__date__gte=_fresh_cutoff(today))
     for product_id, price in fresh.values_list("product_id", "latest_price"):
         if product_id not in cheapest or price < cheapest[product_id]:
             cheapest[product_id] = price
@@ -232,7 +230,7 @@ def bell_count(account, today=None) -> int:
             "listing_id", "cheapest_at_dismissal"
         )
     )
-    alerts = 0
+    alerts = []
     for listing_id, product_id, price in Listing.objects.for_account(account).values_list(
         "id", "product_id", "price"
     ):
@@ -241,5 +239,23 @@ def bell_count(account, today=None) -> int:
             continue
         if listing_id in dismissed and low >= dismissed[listing_id]:
             continue
-        alerts += 1
-    return pending + alerts
+        alerts.append((listing_id, product_id))
+    return alerts
+
+
+def bell_count(account, today=None) -> int:
+    """The nav bell: offers waiting for confirmation + listings with an active alert.
+
+    Runs on every page, so it never calls the profit engine (see _alert_listings).
+    """
+    today = today or timezone.localdate()
+    pending = CompetitorOffer.objects.for_account(account).filter(status="pending").count()
+    return pending + len(_alert_listings(account, today))
+
+
+def attention_product_ids(account, today=None) -> set[int]:
+    """Products with a pending offer or an active alert: the ones the Market page lists."""
+    today = today or timezone.localdate()
+    pending = CompetitorOffer.objects.for_account(account).filter(
+        status="pending").values_list("product_id", flat=True)
+    return set(pending) | {product_id for _, product_id in _alert_listings(account, today)}

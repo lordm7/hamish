@@ -552,3 +552,16 @@ def test_dashboard_uses_overrides_too(seller):
 def test_account_defaults_unchanged():
     """The settings form must not change the model defaults the calculator relies on."""
     assert Account._meta.get_field("thin_margin_pct").default == 10
+
+
+def test_market_email_setting_saves(seller):
+    """Owner unticks "Weekly market email": the account stores False."""
+    client, account_a, _ = seller
+    assert account_a.market_email is True
+    # An unchecked checkbox is simply absent from the POST.
+    response = client.post(reverse("settings"), {
+        "name": "Shop A", "target_margin_pct": "20", "thin_margin_pct": "10",
+    })
+    assert response.status_code == 302
+    account_a.refresh_from_db()
+    assert account_a.market_email is False

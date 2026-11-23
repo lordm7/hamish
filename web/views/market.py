@@ -16,7 +16,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.db.models import prefetch_related_objects
-from django.shortcuts import redirect
+from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
@@ -32,6 +32,7 @@ from market.services import (
     BudgetExhausted,
     ManualLimitReached,
     alert_is_active,
+    attention_product_ids,
     dismiss_alert,
     last_done_check,
     listing_verdict,
@@ -96,6 +97,27 @@ def market_response(request, product):
         return section_response(request, SECTION_TEMPLATE, market_context(request, product),
                                 market_section_id(product))
     return redirect(reverse("product_detail", args=[product.pk]) + "#" + market_section_id(product))
+
+
+class MarketView(AccountRequiredMixin, View):
+    """GET: every product that needs attention (offers to review or a price alert).
+
+    Each product is rendered with the same section as the product page, so check, Yes/No,
+    set price and "Not now" all work here too (their answers replace "market-<pk>").
+    """
+
+    def get(self, request):
+        account = request.account
+        products = Product.objects.for_account(account).filter(
+            pk__in=attention_product_ids(account)).order_by("name_en", "id")
+        sections = [
+            render_to_string(SECTION_TEMPLATE, market_context(request, product), request=request)
+            for product in products
+        ]
+        return render(request, "market.html", {
+            "sections": sections,
+            "checks_left": manual_checks_left(account),
+        })
 
 
 class MarketCheckView(AccountRequiredMixin, View):

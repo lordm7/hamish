@@ -29,6 +29,7 @@ urlpatterns = [
     # The target-price calculator on each listing's profit card (POST only).
     path("listings/<int:pk>/target/", calculators.target_for_listing, name="listing_target"),
     # Market check on the product page: all POST only (HTMX, or a redirect without JS).
+    path("market/", market.MarketView.as_view(), name="market"),
     path("products/<int:pk>/market/check/", market.MarketCheckView.as_view(),
          name="market_check"),
     path("listings/<int:pk>/market/set-price/", market.SetPriceView.as_view(),

@@ -269,6 +269,7 @@ def test_arabic_pages_have_no_english_ui_words(settings):
         "/ar/",
         "/ar/calculator/",
         "/ar/dashboard/",
+        "/ar/market/",
         f"/ar/products/{product.pk}/",
         f"/ar/products/{product.pk}/edit/",
         # Form pages: labels, placeholders, help text are prime leak spots.

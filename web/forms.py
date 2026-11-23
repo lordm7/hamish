@@ -687,12 +687,14 @@ class AccountSettingsForm(forms.ModelForm):
 
     class Meta:
         model = Account
-        fields = ["name", "vat_registered", "target_margin_pct", "thin_margin_pct"]
+        fields = ["name", "vat_registered", "target_margin_pct", "thin_margin_pct",
+                  "market_email"]
         labels = {
             "name": _("Business name"),
             "vat_registered": VAT_REGISTERED_LABEL,
             "target_margin_pct": _("Target margin (%)"),
             "thin_margin_pct": _("Thin-margin line (%)"),
+            "market_email": _("Weekly market email"),
         }
         help_texts = {
             "vat_registered": format_lazy(
@@ -703,6 +705,8 @@ class AccountSettingsForm(forms.ModelForm):
                                    "calculator on each product starts here."),
             "thin_margin_pct": _("Profitable sales below this margin are marked "
                                  "“Thin margin”."),
+            "market_email": _("A short weekly email when competitor prices need your "
+                              "attention. Your own prices and costs are never sent anywhere."),
         }
         field_classes = {"target_margin_pct": MoneyField, "thin_margin_pct": MoneyField}
 

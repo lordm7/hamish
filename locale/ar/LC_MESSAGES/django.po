@@ -1963,3 +1963,31 @@ msgstr "تم تعيين السعر إلى %(price)s في هامش. غيّره ف
 
 msgid "The nightly Salla sync will put the old price back until you change it on Salla."
 msgstr "ستعيد المزامنة الليلية مع سلة السعر القديم إلى أن تغيّره في سلة."
+
+# =============================================================================
+# Market page, bell, weekly email setting
+# =============================================================================
+
+msgid "Market check: %(counter)s item needs attention"
+msgid_plural "Market check: %(counter)s items need attention"
+msgstr[0] "فحص السوق: %(counter)s عناصر تحتاج إلى انتباهك"
+msgstr[1] "فحص السوق: عنصر واحد يحتاج إلى انتباهك (%(counter)s)"
+msgstr[2] "فحص السوق: عنصران يحتاجان إلى انتباهك (%(counter)s)"
+msgstr[3] "فحص السوق: %(counter)s عناصر تحتاج إلى انتباهك"
+msgstr[4] "فحص السوق: %(counter)s عنصرًا يحتاج إلى انتباهك"
+msgstr[5] "فحص السوق: %(counter)s عنصر يحتاج إلى انتباهك"
+
+msgid "Competitor offers to review and prices to look at."
+msgstr "عروض منافسين للمراجعة وأسعار تستحق النظر."
+
+msgid "Searches left today"
+msgstr "عمليات البحث المتبقية اليوم"
+
+msgid "Nothing needs your attention. Hamish checks your products every week."
+msgstr "لا شيء يحتاج إلى انتباهك. هامش يفحص منتجاتك كل أسبوع."
+
+msgid "Weekly market email"
+msgstr "رسالة السوق الأسبوعية"
+
+msgid "A short weekly email when competitor prices need your attention. Your own prices and costs are never sent anywhere."
+msgstr "رسالة قصيرة كل أسبوع عندما تحتاج أسعار المنافسين إلى انتباهك. أسعارك وتكاليفك لا تُرسل إلى أي جهة."

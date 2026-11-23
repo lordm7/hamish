@@ -384,8 +384,9 @@ def test_detail_query_count_does_not_grow_per_fee_row(seller, django_assert_max_
     # + 1: a Salla listing also asks for its last 30 days of real sales (one query).
     assert three_listings - one_listing <= 2 * 6 + 1
 
-    # 32 for the cards + the Market check section (about 7 queries, none per listing).
-    with django_assert_max_num_queries(38):
+    # 32 for the cards + the Market check section (about 7 queries, none per listing)
+    # + 4 for the nav bell (fixed, whatever the number of listings).
+    with django_assert_max_num_queries(42):
         html = detail_html(client, product)
     assert html.count('class="breakdown') == 3
 

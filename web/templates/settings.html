@@ -30,6 +30,7 @@ override_form, can_edit (False for members who are not owners: read-only), inlin
         {% include "partials/field.html" with field=form.target_margin_pct %}
         {% include "partials/field.html" with field=form.thin_margin_pct %}
       </div>
+      {% include "partials/field.html" with field=form.market_email %}
       {% if can_edit %}
         <div><button class="btn btn-primary" type="submit">{% translate "Save settings" %}</button></div>
       {% endif %}
