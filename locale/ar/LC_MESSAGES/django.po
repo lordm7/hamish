@@ -1948,3 +1948,18 @@ msgstr[2] "فحصان يدويان متبقيان اليوم (%(counter)s)"
 msgstr[3] "%(counter)s فحوصات يدوية متبقية اليوم"
 msgstr[4] "%(counter)s فحصًا يدويًا متبقيًا اليوم"
 msgstr[5] "%(counter)s فحص يدوي متبقٍ اليوم"
+
+msgid "Set price to"
+msgstr "تعيين السعر إلى"
+
+msgid "Not now"
+msgstr "ليس الآن"
+
+msgid "There's no safe price to suggest right now."
+msgstr "لا يوجد سعر آمن لاقتراحه الآن."
+
+msgid "Price set to %(price)s in Hamish. Change it on %(channel)s too."
+msgstr "تم تعيين السعر إلى %(price)s في هامش. غيّره في %(channel)s أيضًا."
+
+msgid "The nightly Salla sync will put the old price back until you change it on Salla."
+msgstr "ستعيد المزامنة الليلية مع سلة السعر القديم إلى أن تغيّره في سلة."

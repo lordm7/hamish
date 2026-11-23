@@ -31,6 +31,10 @@ urlpatterns = [
     # Market check on the product page: all POST only (HTMX, or a redirect without JS).
     path("products/<int:pk>/market/check/", market.MarketCheckView.as_view(),
          name="market_check"),
+    path("listings/<int:pk>/market/set-price/", market.SetPriceView.as_view(),
+         name="market_set_price"),
+    path("listings/<int:pk>/market/dismiss/", market.DismissAlertView.as_view(),
+         name="market_dismiss"),
     path("offers/<int:pk>/confirm/", market.OfferConfirmView.as_view(), name="offer_confirm"),
     path("offers/<int:pk>/reject/", market.OfferRejectView.as_view(), name="offer_reject"),
     # Account settings and the seller's own fee rates (overrides).

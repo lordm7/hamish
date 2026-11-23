@@ -55,4 +55,23 @@ so Arabic can order them naturally. "At most" (fees unknown / cost missing) is m
       {% if verdict.upper_bound %}<p class="text-ink-soft">{% translate "The real result is worse: some fees or the cost are unknown." %}</p>{% endif %}
     {% endif %}
   </div>
+
+  {% if verdict.can_set_price or alert_active %}
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      {% if verdict.can_set_price %}
+        <form method="post" action="{% url 'market_set_price' listing.pk %}"
+              hx-post="{% url 'market_set_price' listing.pk %}" hx-target="#{{ section_id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">{% translate "Set price to" %} {% include "partials/amount.html" with value=verdict.competitor_price %}</button>
+        </form>
+      {% endif %}
+      {% if alert_active %}
+        <form method="post" action="{% url 'market_dismiss' listing.pk %}"
+              hx-post="{% url 'market_dismiss' listing.pk %}" hx-target="#{{ section_id }}" hx-swap="outerHTML" hx-disabled-elt="find button">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm">{% translate "Not now" %}</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
 </div>

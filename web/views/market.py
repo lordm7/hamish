@@ -17,13 +17,14 @@ from datetime import timedelta
 from django.contrib import messages
 from django.db.models import prefetch_related_objects
 from django.shortcuts import redirect
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views import View
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
-from catalog.models import Product
+from catalog.models import Listing, Product
 from market.budget import manual_checks_left
 from market.models import FRESH_DAYS, CompetitorOffer
 from market.providers import provider_for
@@ -31,11 +32,13 @@ from market.services import (
     BudgetExhausted,
     ManualLimitReached,
     alert_is_active,
+    dismiss_alert,
     last_done_check,
     listing_verdict,
     run_check,
     set_offer_status,
 )
+from web.templatetags.money import money
 from web.views.htmx import is_htmx, section_response
 
 SECTION_TEMPLATE = "partials/market_section.html"
@@ -142,3 +145,56 @@ class OfferConfirmView(OfferAnswerView):
 
 class OfferRejectView(OfferAnswerView):
     new_status = "rejected"
+
+
+class SetPriceView(AccountRequiredMixin, View):
+    """POST: set the listing's price to the cheapest competitor price (one click).
+
+    The price is NEVER read from the request. The server recomputes the verdict and
+    only acts when it says matching the competitor is safe (profitable, above the target
+    margin, nothing unknown); otherwise nothing changes and the seller is told why.
+    Hamish only changes its own number: the seller must change it on the channel too.
+    """
+
+    def post(self, request, pk):
+        listing = get_owned_or_404(Listing, account=request.account, pk=pk)
+        product = listing.product
+        verdict = listing_verdict(listing)
+        if not verdict.can_set_price:
+            messages.warning(request, _("There's no safe price to suggest right now."))
+            return market_response(request, product)
+
+        listing.price = verdict.competitor_price
+        listing.save(update_fields=["price"])
+        text = _("Price set to %(price)s in Hamish. Change it on %(channel)s too.") % {
+            "price": money(listing.price),
+            "channel": listing.channel.display_name,
+        }
+        if product.source == "salla":
+            # The nightly sync copies prices from Salla, so it would undo this change.
+            text += " " + _("The nightly Salla sync will put the old price back "
+                            "until you change it on Salla.")
+        messages.success(request, text)
+
+        response = market_response(request, product)
+        if is_htmx(request):
+            # The profit card on the page changed too: swap the listings section out of band.
+            # (imported here: web.views.products imports this module for market_context)
+            from web.views.products import listings_context
+
+            context = listings_context(request, product)
+            context["oob"] = True
+            response.content += render_to_string(
+                "partials/listing_section.html", context, request=request).encode()
+        return response
+
+
+class DismissAlertView(AccountRequiredMixin, View):
+    """POST: "Not now": hide this listing's alert until the competitor gets cheaper."""
+
+    def post(self, request, pk):
+        listing = get_owned_or_404(Listing, account=request.account, pk=pk)
+        verdict = listing_verdict(listing)
+        if alert_is_active(listing, verdict):
+            dismiss_alert(listing, verdict)
+        return market_response(request, listing.product)

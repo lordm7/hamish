@@ -196,3 +196,128 @@ def test_done_message_counts_only_new_matches(seller, product, monkeypatch):
     monkeypatch.setattr("market.services.provider_for", lambda account: CountingProvider())
     response = client.post(check_url(product), **HX)
     assert "Market check done: 0 new matches to review." in response.content.decode()
+
+
+# --- Set price / Not now ---------------------------------------------------------------
+
+
+def set_price_url(listing):
+    return reverse("market_set_price", args=[listing.pk])
+
+
+def dismiss_url(listing):
+    return reverse("market_dismiss", args=[listing.pk])
+
+
+def cheaper_setup(product, listing_price="150", competitor="130", channel_code="noon"):
+    """A costed listing with one confirmed, cheaper competitor offer (a safe set-price)."""
+    make_schedule(channel_code)
+    make_cost(product, purchase="20")
+    listing = make_listing(product, channel_code, price=listing_price)
+    make_offer(product, price=competitor, status="confirmed")
+    return listing
+
+
+def test_set_price_uses_server_price(seller, product):
+    client, _ = seller
+    listing = cheaper_setup(product)
+    # A price in the body is ignored: the server uses the competitor price.
+    response = client.post(set_price_url(listing), {"price": "1"}, **HX)
+    assert response.status_code == 200
+    listing.refresh_from_db()
+    assert listing.price == Decimal("130.00")
+    assert "Price set to 130.00 in Hamish." in response.content.decode()
+
+
+def test_set_price_refused_when_squeezed(seller, product):
+    client, _ = seller
+    make_schedule("noon")
+    make_cost(product, purchase="120")  # at 130 the profit is below the target margin
+    listing = make_listing(product, "noon", price="150")
+    make_offer(product, price="130", status="confirmed")
+    response = client.post(set_price_url(listing), **HX)
+    listing.refresh_from_db()
+    assert listing.price == Decimal("150.00")
+    assert "no safe price to suggest" in response.content.decode()
+
+
+def test_set_price_refused_when_upper_bound(seller, product):
+    client, _ = seller
+    make_schedule("noon")  # no cost entered: profit is only "at most"
+    listing = make_listing(product, "noon", price="150")
+    make_offer(product, price="130", status="confirmed")
+    response = client.post(set_price_url(listing), **HX)
+    listing.refresh_from_db()
+    assert listing.price == Decimal("150.00")
+    assert "no safe price to suggest" in response.content.decode()
+
+
+def test_set_price_salla_reminder(seller, product):
+    client, _ = seller
+    listing = cheaper_setup(product)
+    product.source = "salla"
+    product.save()
+    html = client.post(set_price_url(listing), **HX).content.decode()
+    assert "nightly Salla sync will put the old price back" in html
+
+
+def test_set_price_no_salla_reminder_for_manual_product(seller, product):
+    client, _ = seller
+    listing = cheaper_setup(product)
+    html = client.post(set_price_url(listing), **HX).content.decode()
+    assert "Salla sync" not in html
+
+
+def test_set_price_swaps_listings_oob(seller, product):
+    client, _ = seller
+    listing = cheaper_setup(product)
+    html = client.post(set_price_url(listing), **HX).content.decode()
+    assert 'id="listings-section"' in html
+    assert 'hx-swap-oob="true"' in html
+
+
+def test_set_price_without_js_redirects(seller, product):
+    client, _ = seller
+    listing = cheaper_setup(product)
+    response = client.post(set_price_url(listing))
+    assert response.status_code == 302
+    listing.refresh_from_db()
+    assert listing.price == Decimal("130.00")
+
+
+def test_dismiss_hides_alert_until_cheaper(seller, product):
+    from market.services import alert_is_active, listing_verdict
+    client, _ = seller
+    listing = cheaper_setup(product)
+    assert alert_is_active(listing, listing_verdict(listing))
+    client.post(dismiss_url(listing), **HX)
+    assert not alert_is_active(listing, listing_verdict(listing))
+    # A competitor who gets cheaper brings the alert back.
+    make_offer(product, price="120", status="confirmed", url="https://noon.com/y")
+    assert alert_is_active(listing, listing_verdict(listing))
+
+
+def test_dismiss_does_nothing_without_an_alert(seller, product):
+    from market.models import PriceAlertDismissal
+    client, _ = seller
+    make_schedule("noon")
+    make_cost(product, purchase="20")
+    listing = make_listing(product, "noon", price="100")
+    make_offer(product, price="130", status="confirmed")  # we are the cheapest: no alert
+    client.post(dismiss_url(listing), **HX)
+    assert not PriceAlertDismissal.objects.for_account(product.account).exists()
+
+
+def test_set_price_and_dismiss_get_not_allowed(seller, product):
+    client, _ = seller
+    listing = cheaper_setup(product)
+    assert client.get(set_price_url(listing)).status_code == 405
+    assert client.get(dismiss_url(listing)).status_code == 405
+
+
+def test_verdict_shows_set_price_and_not_now_buttons(seller, product):
+    client, _ = seller
+    listing = cheaper_setup(product)
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert set_price_url(listing) in html
+    assert dismiss_url(listing) in html

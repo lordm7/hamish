@@ -31,6 +31,8 @@ URLS_WITH_PK = [
     ("market_check", "product"),
     ("offer_confirm", "offer"),
     ("offer_reject", "offer"),
+    ("market_set_price", "listing"),
+    ("market_dismiss", "listing"),
 ]
 
 
@@ -75,7 +77,8 @@ def expected_status(name, method):
     """
     wrong_method = {("product_detail", "post"), ("listing_target", "get"),
                     ("market_check", "get"), ("offer_confirm", "get"),
-                    ("offer_reject", "get")}
+                    ("offer_reject", "get"), ("market_set_price", "get"),
+                    ("market_dismiss", "get")}
     return 405 if (name, method) in wrong_method else 404
 
 
