@@ -49,10 +49,15 @@ def market_verdict(
         headroom_gain = None
         # Room to raise the price and still be the cheapest (1 SAR under the competitor).
         candidate = cheapest - 1
+        # Only suggest it when it is provable (known fees and cost), profitable and
+        # actually earns more than today; never a loss-making or unprovable price.
         if (candidate > listing_price and not upper_bound
-                and at_headroom is not None and at_listing is not None):
-            headroom_price = candidate
-            headroom_gain = at_headroom.profit - at_listing.profit
+                and at_headroom is not None and at_listing is not None
+                and at_headroom.profit > 0):
+            gain = at_headroom.profit - at_listing.profit
+            if gain > 0:
+                headroom_price = candidate
+                headroom_gain = gain
         return Verdict(
             "best", cheapest,
             at_listing.profit if at_listing else None,

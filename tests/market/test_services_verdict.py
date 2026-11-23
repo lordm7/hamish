@@ -117,8 +117,7 @@ def test_bell_ignores_stale_offers_and_other_accounts(setup):
     assert bell_count(other) == 2
 
 
-def test_bell_query_count_does_not_grow_with_listings(setup, django_assert_num_queries,
-                                                       django_assert_max_num_queries):
+def test_bell_query_count_does_not_grow_with_listings(setup, django_assert_max_num_queries):
     account, product, _ = setup
     add_offer(product, 90)
 
@@ -137,3 +136,22 @@ def test_bell_query_count_does_not_grow_with_listings(setup, django_assert_num_q
     assert count_queries() == few
     with django_assert_max_num_queries(few):
         assert bell_count(account) == 6
+
+
+def test_best_with_incomplete_fees_at_listing_price_has_no_headroom():
+    account = make_account("Shop C")
+    make_schedule(referral_pct=D("0.15"), complete=False)  # fees only partly known
+    product = make_product(account)
+    make_cost(product, purchase="40")
+    listing = make_listing(product, price="99")
+    add_offer(product, 120)
+    v = listing_verdict(listing)
+    assert v.kind == "best"
+    assert v.upper_bound
+    assert v.headroom_price is None
+
+
+def test_dismiss_alert_on_nodata_writes_nothing(setup):
+    account, _, listing = setup
+    dismiss_alert(listing, listing_verdict(listing))
+    assert PriceAlertDismissal.objects.for_account(account).count() == 0

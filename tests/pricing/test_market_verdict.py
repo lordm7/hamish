@@ -85,3 +85,29 @@ def test_losing_at_zero_or_negative_profit():
             v = market_verdict(D("120"), D("110"), at("110", profit, "-1"), TARGET, upper_bound)
             assert v.kind == "losing"
             assert not v.can_set_price
+
+
+def test_headroom_withheld_when_breakdowns_missing():
+    base = dict(listing_price=D("115"), cheapest=D("124"), at_cheapest=at("124", "30", "30"),
+                target_margin_pct=TARGET, upper_bound=False)
+    assert market_verdict(**base, at_listing=at("115", "21", "22")).headroom_price is None
+    assert market_verdict(**base, at_headroom=at("123", "29", "29")).headroom_price is None
+
+
+def test_one_sar_gap_has_no_headroom():
+    v = market_verdict(D("98"), D("99"), at("99", "20", "20"), TARGET, False,
+                       at_headroom=at("98", "19", "19"), at_listing=at("98", "19", "19"))
+    assert v.kind == "best"
+    assert v.headroom_price is None
+
+
+def test_headroom_withheld_when_headroom_not_profitable_or_no_gain():
+    for headroom_profit in ("0", "-2"):
+        v = market_verdict(D("115"), D("124"), at("124", "30", "30"), TARGET, False,
+                           at_headroom=at("123", headroom_profit, "0"),
+                           at_listing=at("115", "-5", "-5"))
+        assert v.headroom_price is None and v.headroom_gain is None
+    # Profitable but no better than today (gain 0): not a suggestion.
+    v = market_verdict(D("115"), D("124"), at("124", "30", "30"), TARGET, False,
+                       at_headroom=at("123", "10", "10"), at_listing=at("115", "10", "10"))
+    assert v.headroom_price is None

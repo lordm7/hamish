@@ -375,7 +375,8 @@ def listing_breakdown(listing: Listing, on: date | None = None) -> Breakdown:
 
 
 def _actuals_as_rates(fees: FeeRule, listing: Listing, on: date) -> FeeRule:
-    """For the target-price search only: turn actual referral/payment amounts into rates.
+    """For the target-price search and listing_breakdown_at: turn actual referral/payment
+    amounts into rates.
 
     An actual referral of 14.85 SAR seen at a 99.00 price is really 15% of the price. If
     we kept 14.85 fixed, every candidate price would pay the same fee and the suggested

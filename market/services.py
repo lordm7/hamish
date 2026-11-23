@@ -180,6 +180,11 @@ def listing_verdict(listing, prices: list[Decimal] | None = None, today=None) ->
         at_listing = listing_breakdown_at(listing, listing.price, today)
         if cheapest - 1 > listing.price:
             at_headroom = listing_breakdown_at(listing, cheapest - 1, today)
+    # Fee bands can differ by price, so incomplete fees at the listing or headroom price
+    # also make the profit there an upper bound (no headroom suggestion).
+    for extra in (at_listing, at_headroom):
+        if extra is not None and "fees_incomplete" in extra.warnings:
+            upper_bound = True
     return market_verdict(listing.price, cheapest, at_cheapest, target, upper_bound,
                           at_headroom, at_listing)
 
@@ -197,6 +202,8 @@ def alert_is_active(listing, verdict: Verdict) -> bool:
 
 def dismiss_alert(listing, verdict: Verdict) -> None:
     """Hide the alert until the cheapest competitor price drops below today's."""
+    if verdict.kind not in ALERT_KINDS:
+        return  # nothing to dismiss (and no competitor price to remember)
     PriceAlertDismissal.objects.for_account(listing.account).update_or_create(
         listing=listing,
         defaults={"account": listing.account, "cheapest_at_dismissal": verdict.competitor_price},
