@@ -142,12 +142,8 @@ def test_google_redirect_link_is_never_an_offer():
 
 
 def test_fence_with_prose_around_it():
-    fenced = "```json
-" + offer_json("https://www.noon.com/p/1") + "
-```"
-    text = "Here you go:
-" + fenced + "
-Hope it helps."
+    fenced = "```json\n" + offer_json("https://www.noon.com/p/1") + "\n```"
+    text = "Here you go:\n" + fenced + "\nHope it helps."
     chunks = [{"web": {"uri": "https://vertexaisearch.cloud.google.com/x", "title": "noon.com"}}]
     assert len(search_with(answer(text, chunks)).offers) == 1
 
