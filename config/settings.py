@@ -106,6 +106,7 @@ INSTALLED_APPS = [
     "allauth.account",
     "accounts",
     "catalog",
+    "market",  # market check: competitor offers and price alerts
     "integrations",  # shop connections (Salla) and synced orders
     "privacy",  # privacy page, data export, account deletion (PDPL)
     "web",  # templates, static files and the `money` template filter
@@ -220,6 +221,16 @@ SALLA_CLIENT_ID = env("SALLA_CLIENT_ID", default="")
 SALLA_CLIENT_SECRET = env("SALLA_CLIENT_SECRET", default="")
 SALLA_WEBHOOK_SECRET = env("SALLA_WEBHOOK_SECRET", default="")
 SALLA_REDIRECT_URI = env("SALLA_REDIRECT_URI", default="")
+
+# --- Market check (competitor offer search) ---
+# "fake" (no network) or "gemini"; gemini without a key falls back to fake.
+MARKET_PROVIDER = env("MARKET_PROVIDER", default="fake")
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-2.5-flash")
+# Searches per Riyadh day across ALL accounts (protects the free tier).
+MARKET_SEARCH_DAILY_LIMIT = env.int("MARKET_SEARCH_DAILY_LIMIT", default=20)
+# Manual "check now" runs per account per day.
+MARKET_MANUAL_PER_ACCOUNT_DAILY = env.int("MARKET_MANUAL_PER_ACCOUNT_DAILY", default=3)
 
 # --- Production hardening (only when DEBUG is off) -------------------------------------
 # Check with: python manage.py check --deploy

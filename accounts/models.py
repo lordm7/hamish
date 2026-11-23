@@ -105,6 +105,10 @@ class Account(models.Model):
     vat_registered = models.BooleanField(default=False)
     target_margin_pct = models.DecimalField(max_digits=5, decimal_places=2, default=20)
     thin_margin_pct = models.DecimalField(max_digits=5, decimal_places=2, default=10)
+    # Set only by seed_demo: demo accounts use the fake market provider, never real search.
+    is_demo = models.BooleanField(default=False)
+    # Send the weekly market-check email (price alerts) to this account's owner.
+    market_email = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
