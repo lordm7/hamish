@@ -565,3 +565,18 @@ def test_market_email_setting_saves(seller):
     assert response.status_code == 302
     account_a.refresh_from_db()
     assert account_a.market_email is False
+
+
+def test_member_cannot_change_market_email(client, two_accounts):
+    """A non-owner member's POST is refused and the setting stays as it was."""
+    account_a, _ = two_accounts
+    member = make_user("member@example.com")
+    from accounts.models import Membership
+    Membership.objects.create(user=member, account=account_a, role="member")
+    client.force_login(member)
+    response = client.post(reverse("settings"), {
+        "name": "Shop A", "target_margin_pct": "20", "thin_margin_pct": "10",
+    })
+    assert response.status_code == 403
+    account_a.refresh_from_db()
+    assert account_a.market_email is True

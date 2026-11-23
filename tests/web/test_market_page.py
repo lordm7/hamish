@@ -91,3 +91,57 @@ def test_bell_absent_when_logged_out(client):
     html = client.get(reverse("calculator")).content.decode()
     assert "need attention" not in html
     assert 'href="' + reverse("market") + '"' not in html
+
+
+def test_dismissed_alert_drops_out_of_bell_and_page(seller):
+    client, account, _ = seller
+    make_schedule("amazon_sa")
+    product = make_product(account, sku="D-1", name_en="Dismiss Kettle")
+    make_cost(product, purchase="40")
+    listing = make_listing(product, "amazon_sa", price="120")
+    make_offer(product, price="99", status="confirmed")
+    assert f'id="market-{product.pk}"' in client.get(reverse("market")).content.decode()
+    assert "1 item needs attention" in client.get(reverse("dashboard")).content.decode()
+
+    client.post(reverse("market_dismiss", args=[listing.pk]))
+
+    assert f'id="market-{product.pk}"' not in client.get(reverse("market")).content.decode()
+    assert "0 items need attention" in client.get(reverse("dashboard")).content.decode()
+
+
+def test_market_page_query_count_does_not_grow_per_section(seller, django_assert_max_num_queries):
+    """Three sections: the bell's queries run once (in the nav), not once per section."""
+    client, account, _ = seller
+    make_schedule("amazon_sa")
+    for n in range(3):
+        product = make_product(account, sku=f"N-{n}", name_en=f"Kettle {n}")
+        make_offer(product, status="pending", url=f"https://noon.com/{n}")
+    client.get(reverse("market"))  # warm caches
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+    with CaptureQueriesContext(connection) as ctx:
+        client.get(reverse("market"))
+    three = len(ctx.captured_queries)
+    for n in range(3, 6):
+        product = make_product(account, sku=f"N-{n}", name_en=f"Kettle {n}")
+        make_offer(product, status="pending", url=f"https://noon.com/{n}")
+    with CaptureQueriesContext(connection) as ctx:
+        client.get(reverse("market"))
+    six = len(ctx.captured_queries)
+    # Per section cost is fixed and small; a bell run per section would add 4 each.
+    per_section = (six - three) / 3
+    assert per_section < 12, (three, six)
+
+
+def test_htmx_action_runs_no_bell_queries(seller, monkeypatch):
+    client, account, _ = seller
+    product = make_product(account, sku="H-1")
+    offer = make_offer(product, status="pending")
+    calls = []
+    import market.context_processors as cp
+    real = cp.bell_count
+    monkeypatch.setattr(cp, "bell_count", lambda *a, **k: calls.append(1) or real(*a, **k))
+    response = client.post(reverse("offer_reject", args=[offer.pk]),
+                           HTTP_HX_REQUEST="true")
+    assert response.status_code == 200
+    assert calls == []
