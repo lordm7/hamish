@@ -11,8 +11,8 @@ was last seen, and "not seen recently" once it no longer counts toward the verdi
     {% if offer.title %}<p class="truncate text-sm text-ink-soft"><bdi>{{ offer.title }}</bdi></p>{% endif %}
     <p class="text-sm text-ink-soft">
       <a class="underline" href="{{ offer.url }}" target="_blank" rel="noopener noreferrer">{% translate "Open the offer" %}<span class="sr-only"> {% translate "(opens in a new tab)" %}</span></a>
+      · {% translate "seen" %} <span class="money">{{ offer.last_seen|date:"SHORT_DATE_FORMAT" }}</span>
       {% if offer.status == "confirmed" %}
-        · {% translate "seen" %} <span class="money">{{ offer.last_seen|date:"SHORT_DATE_FORMAT" }}</span>
         {% if not offer.is_fresh %}
           <span class="badge badge-neutral">{% include "partials/icon.html" with name="question" %}{% translate "not seen recently" %}</span>
         {% endif %}

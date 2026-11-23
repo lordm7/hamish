@@ -93,13 +93,18 @@ def record_offers(product, offers: Iterable[FoundOffer], seen_at) -> int:
     """
     account = product.account
     # The seller's own Salla store is not a competitor.
+    # store_domain may or may not carry its scheme ("https://demo-store.salla.sa").
     own_domains = {
-        domain_of("https://" + c.store_domain)
+        domain_of(c.store_domain if "://" in c.store_domain else "https://" + c.store_domain)
         for c in StoreConnection.objects.for_account(account).filter(
             provider="salla", status="active"
         )
         if c.store_domain
     }
+    # A path-style store (https://salla.sa/<store>) has no domain of its own: never let
+    # the bare platform domain exclude every Salla offer.
+    own_domains.discard("salla.sa")
+    own_domains.discard("")
     stored_count = 0
     seen_urls = set()  # a URL appearing twice in one batch is recorded once
     for found in offers:

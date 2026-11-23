@@ -18,6 +18,7 @@ so Arabic can order them naturally. "At most" (fees unknown / cost missing) is m
 
     {% if verdict.kind == "best" %}
       <p>{% translate "You have the best price." %}</p>
+      {% if verdict.upper_bound %}<p class="text-ink-soft">{% translate "The real profit is lower: some fees or the cost are unknown." %}</p>{% endif %}
       {% if verdict.headroom_price %}
         <p>{% translate "Highest price that is still the cheapest:" %} {% include "partials/amount.html" with value=verdict.headroom_price %}</p>
         <p>{% translate "Extra profit per sale at that price:" %} {% include "partials/amount.html" with value=verdict.headroom_gain %}</p>
@@ -32,7 +33,7 @@ so Arabic can order them naturally. "At most" (fees unknown / cost missing) is m
       {% endif %}
 
     {% elif verdict.kind == "squeezed" %}
-      <p{% if verdict.upper_bound %} class="text-ink-soft"{% endif %}>{% if verdict.upper_bound %}{% translate "At their price your profit is at most:" %}{% else %}{% translate "At their price your profit would be:" %}{% endif %} {% include "partials/amount.html" with value=verdict.profit %} (<span class="money">{{ verdict.margin_pct|plain_number }}%</span>)</p>
+      <p{% if verdict.upper_bound %} class="text-ink-soft"{% endif %}>{% if verdict.upper_bound %}{% translate "At their price your profit is at most:" %}{% else %}{% translate "At their price your profit would be:" %}{% endif %} {% include "partials/amount.html" with value=verdict.profit %}{% if verdict.margin_pct is not None %} (<span class="money">{{ verdict.margin_pct|plain_number }}%</span>){% endif %}</p>
       <p>{% translate "That is below your target margin" %} (<span class="money">{{ target_margin_pct|plain_number }}%</span>). {% translate "You can't win on price here without cutting costs." %}</p>
       {% if verdict.upper_bound %}<p class="text-ink-soft">{% translate "The real profit is lower: some fees or the cost are unknown." %}</p>{% endif %}
 

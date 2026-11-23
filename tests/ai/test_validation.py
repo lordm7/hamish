@@ -1,6 +1,12 @@
 from decimal import Decimal
 
-from ai.validation import normalise_url, parse_price, platform_for, validate_offers
+from ai.validation import (
+    domain_of,
+    normalise_url,
+    parse_price,
+    platform_for,
+    validate_offers,
+)
 
 
 def test_normalise_url_variants():
@@ -70,3 +76,46 @@ def test_validate_drops_non_dict_items_instead_of_crashing():
     kept, dropped = validate_offers(raw, {"noon.com"})
     assert len(kept) == 1
     assert dropped == 3
+
+
+def _raw(**over):
+    item = {"url": "https://noon.com/x", "title": "T", "store": "Noon", "price": 10,
+            "currency": "SAR"}
+    item.update(over)
+    return item
+
+
+def test_malformed_url_is_dropped_not_raised():
+    assert normalise_url("http://[noon.com/x") is None
+    assert domain_of("http://[noon.com/x") == ""
+    offers, dropped = validate_offers([_raw(url="http://[noon.com/x")], {"noon.com"})
+    assert offers == [] and dropped == 1
+
+
+def test_overlong_url_dropped():
+    url = "https://noon.com/" + "a" * 500
+    offers, dropped = validate_offers([_raw(url=url)], {"noon.com"})
+    assert offers == [] and dropped == 1
+
+
+def test_overlong_domain_dropped():
+    domain = "a" * 201 + ".com"
+    offers, dropped = validate_offers([_raw(url=f"https://{domain}/x")], {domain})
+    assert offers == [] and dropped == 1
+
+
+def test_title_and_store_truncated():
+    offers, _ = validate_offers([_raw(title="t" * 400, store="s" * 300)], {"noon.com"})
+    assert len(offers[0].title) == 300 and len(offers[0].store_name) == 200
+
+
+def test_null_title_and_store_become_empty():
+    offers, _ = validate_offers([_raw(title=None, store=None)], {"noon.com"})
+    assert offers[0].title == ""
+    assert offers[0].store_name == "noon.com"  # falls back to the domain
+
+
+def test_store_key_is_read_with_store_name_fallback():
+    a, _ = validate_offers([_raw(store="Noon KSA")], {"noon.com"})
+    b, _ = validate_offers([_raw(store=None, store_name="Legacy")], {"noon.com"})
+    assert a[0].store_name == "Noon KSA" and b[0].store_name == "Legacy"

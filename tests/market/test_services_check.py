@@ -214,3 +214,27 @@ def test_demo_account_uses_fake_provider_without_budget(db, settings):
     account.save()
     check = run_check(make_product(account), "manual")
     assert (check.status, check.provider) == ("done", "fake")
+
+
+def _salla_store(product, domain):
+    StoreConnection.objects.create(
+        account=product.account, provider="salla", merchant_id="M2",
+        store_domain=domain, status="active",
+    )
+
+
+def test_own_store_domain_with_scheme_skipped(product):
+    """Real Salla data stores the domain WITH its scheme (user_info.json)."""
+    _salla_store(product, "https://demo-store.salla.sa")
+    record_offers(
+        product,
+        [offer("https://demo-store.salla.sa/p/1"), offer("https://noon.com/x")],
+        timezone.now(),
+    )
+    assert [o.domain for o in offers_of(product)] == ["noon.com"]
+
+
+def test_path_style_salla_store_does_not_exclude_other_salla_offers(product):
+    _salla_store(product, "https://salla.sa/mystore")
+    record_offers(product, [offer("https://other.salla.sa/p/1")], timezone.now())
+    assert [o.domain for o in offers_of(product)] == ["other.salla.sa"]

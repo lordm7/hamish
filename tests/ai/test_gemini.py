@@ -55,6 +55,7 @@ def test_parses_grounded_offers():
     assert len(result.offers) == 2  # the unlisted domain is dropped
     assert result.dropped == 1
     assert {o.price for o in result.offers} == {129, 135}
+    assert {o.store_name for o in result.offers} == {"Noon", "Amazon.sa"}
     assert (result.provider, result.model) == ("gemini", "gemini-2.5-flash")
 
 
@@ -174,3 +175,13 @@ def test_crafted_titles_add_no_source():
     ]
     result = search_with(answer(offer_json("https://www.noon.com/p/1"), chunks))
     assert result.offers == () and result.dropped == 1
+
+
+def test_unexpected_validation_error_is_bad_response(monkeypatch):
+    def boom(items, sources):
+        raise RuntimeError("surprise")
+
+    monkeypatch.setattr("ai.gemini.validate_offers", boom)
+    with pytest.raises(SearchFailed) as error:
+        provider_with(serving("gemini_ok.json")).search(QUERY)
+    assert error.value.code == "bad_response"

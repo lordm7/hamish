@@ -334,3 +334,57 @@ def test_verdict_shows_set_price_and_not_now_buttons(seller, product):
     html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
     assert set_price_url(listing) in html
     assert dismiss_url(listing) in html
+
+
+def _done_check(product, provider):
+    return MarketCheck.objects.create(
+        account=product.account, product=product, trigger="manual", status="done",
+        started_at=timezone.now(), provider=provider)
+
+
+def test_source_label_follows_last_check_provider(seller, product):
+    """The configured provider here is fake, but the last check was a real search."""
+    client, _ = seller
+    _done_check(product, "gemini")
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert "Google search" in html
+    assert "Demo data" not in html
+
+
+def test_pending_row_shows_seen_date(seller, product):
+    client, _ = seller
+    make_offer(product, status="pending")
+    html = client.get(reverse("product_detail", args=[product.pk])).content.decode()
+    assert "seen" in html and "Yes" in html
+
+
+def _verdict_html(**fields):
+    from decimal import Decimal as D
+
+    from django.template.loader import render_to_string
+
+    from pricing.market import Verdict
+
+    values = dict(kind="best", competitor_price=D("100"), profit=D("20"),
+                  margin_pct=D("20"), headroom_price=None, headroom_gain=None,
+                  upper_bound=False, can_set_price=False)
+    values.update(fields)
+
+    class L:
+        price = D("90")
+        pk = 1
+        channel = type("C", (), {"display_name": "Noon"})()
+
+    return render_to_string("partials/market_verdict.html", {
+        "listing": L(), "verdict": Verdict(**values), "alert_active": False,
+        "target_margin_pct": D("15"), "section_id": "market-1"})
+
+
+def test_best_with_upper_bound_names_what_is_missing():
+    assert "some fees or the cost are unknown" in _verdict_html(upper_bound=True)
+    assert "some fees or the cost are unknown" not in _verdict_html(upper_bound=False)
+
+
+def test_squeezed_without_margin_has_no_empty_percent():
+    html = _verdict_html(kind="squeezed", competitor_price=None, margin_pct=None)
+    assert 'money">%' not in html  # no empty "(%)"

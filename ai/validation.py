@@ -14,15 +14,20 @@ from pricing.money import parse_money, q
 
 # Query keys that only track clicks; they never change which product a link shows.
 _TRACKING_KEYS = {"ref", "fbclid", "gclid"}
-# Text around a price that we strip before parsing ("129 SAR", "129 ر.س").
 # Anything above this is model garbage, not a shelf price.
 MAX_PRICE = Decimal("10000000")
+# Longest values the CompetitorOffer columns hold (market/models.py).
+MAX_URL, MAX_DOMAIN, MAX_TITLE, MAX_STORE = 500, 200, 300, 200
+# Text around a price that we strip before parsing ("129 SAR", "129 ر.س").
 _CURRENCY_WORDS = re.compile(r"SAR|ر\.س|ريال", re.IGNORECASE)
 
 
 def domain_of(url: str) -> str:
     """The host of a URL, lower-case and without a leading "www."."""
-    host = (urlsplit(url).hostname or "").lower()
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:  # e.g. "http://[bad": the model's output is not trusted
+        return ""
     return host.removeprefix("www.")
 
 
@@ -33,7 +38,10 @@ def normalise_url(url: str) -> str | None:
     query keys; other keys are sorted. Returns None for non-http(s) or hostless links.
     """
     url = url.strip()
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
     if parts.scheme not in ("http", "https"):
         return None
     host = domain_of(url)
@@ -86,6 +94,11 @@ def parse_price(value: object) -> Decimal | None:
     return q(amount)
 
 
+def _text(value: object) -> str:
+    """A model-supplied text field: None becomes "" (never the word "None")."""
+    return "" if value is None else str(value)
+
+
 def validate_offers(raw: list[dict], source_domains: set[str]) -> tuple[list[FoundOffer], int]:
     """Keep only grounded SAR offers. Returns (kept offers, number dropped).
 
@@ -104,15 +117,20 @@ def validate_offers(raw: list[dict], source_domains: set[str]) -> tuple[list[Fou
         grounded = url is not None and any(
             _is_or_under(domain_of(url), d) for d in source_domains
         )
-        if not (grounded and price is not None and currency == "SAR"):
+        # Too long for the database columns: treat as garbage.
+        too_long = url is not None and (len(url) > MAX_URL or len(domain_of(url)) > MAX_DOMAIN)
+        if not (grounded and not too_long and price is not None and currency == "SAR"):
             dropped += 1
             continue
         if url in kept:
             continue
         kept[url] = FoundOffer(
             url=url,
-            title=str(item.get("title", "")),
-            store_name=str(item.get("store_name", "")) or domain_of(url),
+            title=_text(item.get("title"))[:MAX_TITLE],
+            # The prompt asks for "store"; "store_name" is accepted too.
+            store_name=(_text(item.get("store") or item.get("store_name")) or domain_of(url))[
+                :MAX_STORE
+            ],
             price=price,
         )
     return list(kept.values()), dropped

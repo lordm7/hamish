@@ -124,9 +124,11 @@ class GeminiSearchProvider:
             data = response.json()
             items = _parse_items(_answer_text(data))
             sources = _source_domains(data)
-        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            offers, dropped = validate_offers(items, sources)
+        except SearchFailed:
+            raise
+        except Exception:  # messy model output must never crash a check
             raise SearchFailed("bad_response") from None
-        offers, dropped = validate_offers(items, sources)
         return SearchResult(
             offers=tuple(offers), dropped=dropped, provider=self.name, model=self.model
         )

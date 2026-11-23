@@ -252,7 +252,8 @@ SALLA_WEBHOOK_SECRET = env("SALLA_WEBHOOK_SECRET", default="")
 SALLA_REDIRECT_URI = env("SALLA_REDIRECT_URI", default="")
 
 # --- Market check (competitor offer search) ---
-# "fake" (no network) or "gemini"; gemini without a key falls back to fake.
+# "fake" (no network) or "gemini". Without a Gemini key, real sellers get no market check
+# when DEBUG is off; the fake provider is used only for demo accounts and in DEBUG.
 MARKET_PROVIDER = env_or_default("MARKET_PROVIDER", "fake")
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env_or_default("GEMINI_MODEL", "gemini-2.5-flash")

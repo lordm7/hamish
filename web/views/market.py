@@ -79,18 +79,22 @@ def market_context(request, product):
         verdicts.append((listing, verdict, alert_is_active(listing, verdict)))
 
     provider = provider_for(account)  # None: market check not switched on (production)
+    last_check = last_done_check(product)
+    # The label says where the SHOWN offers came from: the last check's provider, or the
+    # current one when nothing has been checked yet.
+    source = last_check.provider if last_check else (provider.name if provider else "")
     return {
         "product": product,
         "section_id": market_section_id(product),
         "market_available": provider is not None,
         "pending": pending,
         "confirmed": confirmed,
-        "last_check": last_done_check(product),
+        "last_check": last_check,
         "checks_left": manual_checks_left(account),
         "verdicts": verdicts,
         "target_margin_pct": account.target_margin_pct,
         # The fake provider invents the offers: say so instead of "Google search".
-        "is_demo_data": provider is not None and provider.name == "fake",
+        "is_demo_data": source == "fake",
     }
 
 
