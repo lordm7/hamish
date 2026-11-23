@@ -10,14 +10,15 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 ## Stack & Key Commands
 - Language / framework: Python 3.14 (`.python-version`; dev and CI both use it), Django 5.2 LTS, HTMX, Tailwind (standalone CLI), PostgreSQL, Docker Compose
 - Install: `python -m pip install --user uv` (once), then `python -m uv sync` (uv uses Python 3.14 from `.python-version`); run uv as `python -m uv ...` if `uv` is not on PATH
-- Run/dev: `docker compose up -d db`, `uv run python manage.py migrate`, `uv run python manage.py runserver`. Needs a `.env` with `DEBUG=true` (copy `.env.example`) or a real `SECRET_KEY`: with DEBUG off, `config/settings.py::require_secret_key` refuses a missing/placeholder key (tests get a test key from `config/settings_test.py`; CI sets one)
+- Run/dev: `docker compose up -d db`, `uv run python manage.py migrate`, `uv run python manage.py runserver 0.0.0.0:8000` (bind all interfaces; the default 127.0.0.1 fails in browsers that try IPv6). Needs a `.env` with `DEBUG=true` (copy `.env.example`) or a real `SECRET_KEY`: with DEBUG off, `config/settings.py::require_secret_key` refuses a missing/placeholder key (tests get a test key from `config/settings_test.py`; CI sets one)
+- `DATABASE_URL` must use `127.0.0.1`, never `localhost`: on this PC `localhost` tries IPv6 first and each Postgres connect hangs ~130 s (Django opens one per request), which made every DB page and login take minutes (fixed 2026-11-23 in `.env` + `.env.example`; CI on Linux is unaffected)
 - Python 3.14 is pinned because on this PC Windows Application Control blocks psycopg-binary's DLL in a 3.13 venv; keep dev and CI on the same version
 - Fees: `uv run python manage.py load_fees` loads `catalog/fees/*.json` (idempotent; sources in `catalog/fees/SOURCES.md`; re-run after editing the JSON)
 - Demo data: `uv run python manage.py seed_demo [--reset]` (runs load_fees first; demo-electronics@ / demo-home@hamish.local; password from env `DEMO_PASSWORD`, default `demo12345` only when DEBUG; DEBUG off needs `--force` + DEMO_PASSWORD; refuses if a demo email belongs to a non-"Demo:" account; `--reset` wipes only the two demo accounts; statuses come from the real engine, tested in `tests/catalog/test_seed_demo.py`)
 - Test: `uv run pytest -v` (needs the docker db up); lint: `uv run ruff check .`
 - CSS: `python scripts/get_tailwind.py` (once, pinned Tailwind v4.3.3 into gitignored `bin/`), then `bin/tailwindcss -i web/static/src/input.css -o web/static/dist/app.css --minify` (`--watch` while editing); `dist/` is gitignored and tests never need it
 - i18n: `scripts/i18n.sh make` (extract strings via Docker) / `scripts/i18n.sh compile` (compile .mo); on Windows without gettext, compile with `python scratchpad/compile_po.py locale/ar/LC_MESSAGES/django.po locale/ar/LC_MESSAGES/django.mo`; glossary in `docs/i18n-glossary.md`; `LANGUAGE_CODE = "ar"` (Arabic default); template strings with literal `%` must be `%%` in the .po file (Django doubles `%` at both extraction and runtime)
-- Build: Dockerfile comes later; CI is `.github/workflows/ci.yml`
+- Build: `Dockerfile` + `scripts/docker-entrypoint.sh`; CI is `.github/workflows/ci.yml`; nightly sync: `.github/workflows/sync-stores.yml`
 
 ## Key Paths
 - Design spec (source of truth): `docs/superpowers/specs/2026-11-21-profit-core-design.md`
@@ -61,7 +62,9 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - 2026-11-21: Plan 1 merged into `main` (e5e20f9, 533 tests); feature branches merge locally into `main`. No git remote yet: add a GitHub remote before any push.
 - 2026-11-21: Python pinned to 3.14 for dev AND CI (not 3.13): Windows Application Control on this PC blocks psycopg-binary's DLL under 3.13.
 - 2026-11-21: Parked to Plan 2: FBA/FBN fulfilment bands (25 SAR price split), noon FBP as its own choice, "fees verified on" note for physical/"other" cards with no table fee, Arabic translations + default language "ar".
-- 2026-11-22: Plan 2 written (uncommitted, awaiting the user's review). Proposed rulings the user may override: Salla COD fee is info only (customer-paid, not a seller cost; Salla actuals = realised price + actual return rate); upserted non-PII `OrderLine` rows instead of a stored monthly aggregate table; per-connection `prices_include_vat` (default on); webhooks processed inline with a payload-free `WebhookDelivery` log (no queue on free hosts); gettext runs inside Docker (`scripts/i18n.sh`) since it is not installed on this PC.
+- 2026-11-22: Plan 2 executed and merged into main (a5caa87, 665 tests). 13 tasks, 17 commits. All 5 rulings approved: Salla COD fee = info only; non-PII OrderLine rows; per-connection prices_include_vat (default on); inline webhooks + payload-free delivery log; Arabic default. Hosting pick: Render + Neon + Resend. Deploy runbook in `docs/deploy.md`.
+- 2026-11-22: Deploy deferred — build impressive features first, deploy the polished version once. Deploy anytime in 30 min via `docs/deploy.md`.
+- 2026-11-23: Next feature = AI competitor search (Gemini API; key goes in `.env`, never committed). Goal: useful to both brand-new and established Saudi sellers. Design (draft, awaiting approval): `docs/superpowers/specs/2026-11-23-market-check-design.md` — approach A (Gemini + Google Search grounding), seller confirms matches, verdict vs cheapest confirmed price, built on a fake provider first; if free Gemini search fails, keep the fake provider (no approach B).
 
 ## Pending
 - [x] Write the Project 1 implementation plan (superpowers:writing-plans)
@@ -71,6 +74,8 @@ piece for AI & Automation roles, built over about 12 weeks. The user wants every
 - [x] Plan 2 deploy checklist: `SECURE_PROXY_SSL_HEADER` (behind the host's proxy); `SESSION_COOKIE_SECURE` and `CSRF_COOKIE_SECURE`; HSTS (`SECURE_HSTS_SECONDS`) and `SECURE_SSL_REDIRECT` when not DEBUG; `CSRF_TRUSTED_ORIGINS` for the real domain; a real email backend (email verification is mandatory when DEBUG is off); 404 and 500 templates; static file serving (WhiteNoise); rate limiting on the public calculator; a non-default admin path (not `/admin/`); `manage.py check --deploy` in CI; squash the migrations before the first deploy; load the fee tables once per test session (faster tests); editing and deleting a saved cost
 - [x] Write Plan 2 (Arabic translations, Salla connection, PDPL, deploy + checklist above, parked items in Decisions)
 - [x] Plan 2 Task 13: migrations squashed (one 0001_initial per app; catalog seed_channels ported into it), `docs/deploy.md` runbook (Render + Neon + Resend + GitHub Actions `sync-stores.yml`), `.env.production.example`
+- [x] Plan 2 executed (13 tasks, 665 tests) and merged into main (a5caa87)
 - [ ] USER: follow `docs/deploy.md` (accounts, push to GitHub, first deploy, `load_fees`, createsuperuser); browser walk + Salla app test still to do
-- [ ] USER: review Plan 2 + its rulings; then commit the plan and execute it subagent-driven on a feature branch
 - [ ] USER: register as a Salla Partner + ID verification (blocks the Salla connection)
+- [ ] Plan 3 (Market check) written: `docs/superpowers/plans/2026-11-23-plan3-market-check.md` (11 tasks, branch `feat/plan3-market-check`); awaiting the user's review + execution choice
+- [ ] USER: create a Gemini API key (aistudio.google.com → Get API key), put it in `.env` as `GEMINI_API_KEY` (never in chat/git); then Plan 3 Task 10 Step 7 (live spike)
