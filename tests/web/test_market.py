@@ -187,3 +187,12 @@ def test_arabic_section_is_translated(seller, product):
     for english in ("Check now", "Is this your product?", "Cheaper competitor",
                     "Confirmed competitors", "delivery not included", "manual check"):
         assert english not in html
+
+
+def test_done_message_counts_only_new_matches(seller, product, monkeypatch):
+    """An older pending offer is not "new": a check that finds nothing new says 0."""
+    client, _ = seller
+    make_offer(product)  # waiting from an earlier check
+    monkeypatch.setattr("market.services.provider_for", lambda account: CountingProvider())
+    response = client.post(check_url(product), **HX)
+    assert "Market check done: 0 new matches to review." in response.content.decode()

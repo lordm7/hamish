@@ -109,11 +109,13 @@ class MarketCheckView(AccountRequiredMixin, View):
                              _("You've used today's manual checks. Next check tomorrow."))
         else:
             if check.status == "done":
-                waiting = CompetitorOffer.objects.for_account(request.account).filter(
-                    product=product, status="pending").count()
+                # "New" = first stored during this check (older pending offers do not count).
+                new_matches = CompetitorOffer.objects.for_account(request.account).filter(
+                    product=product, status="pending", first_seen__gte=check.started_at).count()
                 messages.success(
                     request,
-                    _("Market check done: %(count)s new matches to review.") % {"count": waiting},
+                    _("Market check done: %(count)s new matches to review.")
+                    % {"count": new_matches},
                 )
             else:
                 messages.error(
