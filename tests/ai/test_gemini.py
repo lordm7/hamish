@@ -13,7 +13,11 @@ from integrations.http import client
 FIXTURES = Path(__file__).parent / "fixtures"
 KEY = "test-key-SECRET-123"
 QUERY = OfferQuery(
-    name_ar="غلاية", name_en="Acme Kettle", brand="Acme", model_number="K-17", barcode="6281234567890"
+    name_ar="غلاية",
+    name_en="Acme Kettle",
+    brand="Acme",
+    model_number="K-17",
+    barcode="6281234567890",
 )
 
 
@@ -32,7 +36,7 @@ def test_request_shape():
 
     def handler(request):
         seen.append(request)
-        return httpx.Response(200, json=json.loads((FIXTURES / "gemini_ok.json").read_text("utf-8")))
+        return serving("gemini_ok.json")(request)
 
     provider_with(handler).search(QUERY)
     request = seen[0]
