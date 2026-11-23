@@ -14,13 +14,15 @@ import json
 import re
 
 from ai.offers import OfferQuery, SearchFailed, SearchResult
-from ai.validation import domain_of, validate_offers
+from ai.validation import _is_or_under, domain_of, validate_offers
 from integrations.http import HostNotAllowed, HttpError, RequestTimeout, client
 
 BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 SEARCH_TIMEOUT_SECONDS = 30
-# A ```json ... ``` wrapper some models put around the answer.
-_FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL | re.IGNORECASE)
+# A ```json ... ``` block anywhere in the answer (models often add prose around it).
+_FENCE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
+# Google's own hosts (grounding redirect links, search pages) are plumbing, never a shop.
+_GOOGLE_BASES = ("google.com", "googleapis.com")
 
 
 def build_prompt(query: OfferQuery) -> str:
@@ -54,10 +56,15 @@ def _answer_text(data: dict) -> str:
 
 
 def _parse_items(text: str) -> list:
-    """The JSON array in the model's answer (a code fence is removed first)."""
-    match = _FENCE.match(text)
+    """The JSON array in the model's answer: the fenced block if there is one, else
+    the text from the first "[" to the last "]"."""
+    match = _FENCE.search(text)
     if match:
         text = match.group(1)
+    else:
+        start, end = text.find("["), text.rfind("]")
+        if start != -1 and end > start:
+            text = text[start : end + 1]
     items = json.loads(text)
     if not isinstance(items, list):
         raise SearchFailed("bad_response")
@@ -68,8 +75,8 @@ def _source_domains(data: dict) -> set[str]:
     """Domains Google says it used. The uri is often a Google redirect link, so a
     chunk title that looks like a domain ("noon.com") counts too."""
     domains: set[str] = set()
-    chunks = data["candidates"][0].get("groundingMetadata", {}).get("groundingChunks", [])
-    for chunk in chunks:
+    metadata = data["candidates"][0].get("groundingMetadata") or {}
+    for chunk in metadata.get("groundingChunks") or []:
         web = chunk.get("web") or {}
         if web.get("uri"):
             domains.add(domain_of(web["uri"]))
@@ -77,7 +84,8 @@ def _source_domains(data: dict) -> set[str]:
         if "." in title and " " not in title:
             domains.add(title.removeprefix("www."))
     domains.discard("")
-    return domains
+    # The uri host is usually Google's redirect host: never accept it as a source.
+    return {d for d in domains if not any(_is_or_under(d, b) for b in _GOOGLE_BASES)}
 
 
 class GeminiSearchProvider:
@@ -85,6 +93,7 @@ class GeminiSearchProvider:
     uses_budget = True  # every search spends free-tier quota
 
     def __init__(self, api_key: str, model: str, http=None):
+        # `http` has no type hint on purpose: ai/ must not import httpx (or its types).
         # Cheap on purpose: market_available() may build one per product. The HTTP
         # client is created on the first search.
         self._api_key = api_key

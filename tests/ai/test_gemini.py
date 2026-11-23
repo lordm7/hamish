@@ -96,3 +96,85 @@ def test_constructor_builds_no_http_client(monkeypatch):
 
     monkeypatch.setattr("ai.gemini.client", boom)
     GeminiSearchProvider(KEY, "gemini-2.5-flash")
+
+
+def answer(items_text: str, chunks) -> dict:
+    """A Gemini response with the given answer text and grounding chunks (None = no metadata)."""
+    candidate = {"content": {"role": "model", "parts": [{"text": items_text}]}}
+    if chunks is not None:
+        candidate["groundingMetadata"] = {"groundingChunks": chunks}
+    return {"candidates": [candidate]}
+
+
+def offer_json(url: str) -> str:
+    return json.dumps(
+        [{"url": url, "title": "Acme Kettle", "store": "X", "price": 100, "currency": "SAR"}]
+    )
+
+
+def search_with(data: dict):
+    return provider_with(lambda request: httpx.Response(200, json=data)).search(QUERY)
+
+
+def test_prompt_has_no_price_or_cost():
+    seen = []
+
+    def handler(request):
+        seen.append(request)
+        return serving("gemini_ok.json")(request)
+
+    provider_with(handler).search(QUERY)
+    prompt = json.loads(seen[0].content)["contents"][0]["parts"][0]["text"]
+    # Only the product identity and the word SAR; no amounts from the seller's data.
+    for secret in ("49.90", "129.00", "cost", "margin"):
+        assert secret not in prompt.lower()
+
+
+def test_google_redirect_link_is_never_an_offer():
+    redirect = "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA"
+    chunks = [{"web": {"uri": redirect, "title": "noon.com"}}]
+    result = search_with(answer(offer_json(redirect), chunks))
+    assert result.offers == () and result.dropped == 1
+    # Other Google hosts are infrastructure too, not shops.
+    chunks = [{"web": {"uri": "https://www.google.com/search?q=x", "title": "google.com"}}]
+    result = search_with(answer(offer_json("https://www.google.com/shop/1"), chunks))
+    assert result.offers == () and result.dropped == 1
+
+
+def test_fence_with_prose_around_it():
+    fenced = "```json
+" + offer_json("https://www.noon.com/p/1") + "
+```"
+    text = "Here you go:
+" + fenced + "
+Hope it helps."
+    chunks = [{"web": {"uri": "https://vertexaisearch.cloud.google.com/x", "title": "noon.com"}}]
+    assert len(search_with(answer(text, chunks)).offers) == 1
+
+
+def test_bare_array_with_prose_around_it():
+    text = "Result: " + offer_json("https://www.noon.com/p/1") + " done"
+    chunks = [{"web": {"uri": "https://vertexaisearch.cloud.google.com/x", "title": "noon.com"}}]
+    assert len(search_with(answer(text, chunks)).offers) == 1
+
+
+@pytest.mark.parametrize("chunks", [None, []])
+def test_no_grounding_drops_everything(chunks):
+    result = search_with(answer(offer_json("https://www.noon.com/p/1"), chunks))
+    assert result.offers == () and result.dropped == 1
+
+
+def test_null_grounding_metadata_drops_everything():
+    data = answer(offer_json("https://www.noon.com/p/1"), [])
+    data["candidates"][0]["groundingMetadata"] = None
+    result = search_with(data)
+    assert result.offers == () and result.dropped == 1
+
+
+def test_crafted_titles_add_no_source():
+    chunks = [
+        {"web": {"uri": "https://vertexaisearch.cloud.google.com/a", "title": "evil.com noon.com"}},
+        {"web": {"uri": "https://vertexaisearch.cloud.google.com/b", "title": "noonish"}},
+    ]
+    result = search_with(answer(offer_json("https://www.noon.com/p/1"), chunks))
+    assert result.offers == () and result.dropped == 1

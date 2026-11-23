@@ -123,12 +123,14 @@ starts gunicorn with `--timeout 60` so an inline search (up to 30 s) is not kill
 `.github/workflows/market-checks.yml` runs `manage.py run_market_checks` every day at 05:00
 Riyadh time (as many due products as the daily search budget allows) and, on Sundays at
 06:00, `run_market_checks --summaries --limit 0` (the weekly summary emails only). It needs
-the same secrets as the nightly sync plus `GEMINI_API_KEY`, `MARKET_PROVIDER` (`gemini`),
-`EMAIL_URL` and `DEFAULT_FROM_EMAIL` (same as Render). An unset secret reaches the app as an
-empty value; the settings treat that as "use the default", and an empty `SITE_URL` stops the
-job (DEBUG off). Until a real search provider is configured, real sellers' products are not
-checked at all (the fake provider is for demo accounts and development only). Demo accounts
-are refreshed with their fixed demo offers, so the demo never goes stale; they get no email.
+the same secrets as the nightly sync plus `MARKET_PROVIDER` (`gemini`), `GEMINI_API_KEY`,
+`EMAIL_URL`, `DEFAULT_FROM_EMAIL` and `SITE_URL` (same as Render); `GEMINI_MODEL`,
+`MARKET_SEARCH_DAILY_LIMIT` and `MARKET_MANUAL_PER_ACCOUNT_DAILY` are optional secrets. An
+unset secret reaches the app as an empty value, which the settings treat as "use the default"
+(an empty `SITE_URL` stops the job when DEBUG is off). Until a real search provider is
+configured, real sellers' products are not checked at all (the fake provider is for demo
+accounts and development only). Demo accounts are refreshed with their fixed demo offers, so
+the demo never goes stale; they get no email.
 
 ## 8. Backups
 

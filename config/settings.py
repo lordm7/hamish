@@ -69,6 +69,12 @@ def env_or_default(name, default):
     return env(name, default="") or default
 
 
+def env_int_or_default(name, default):
+    """Like env_or_default, for whole numbers: an empty value counts as unset."""
+    value = env(name, default="")
+    return int(value) if value.strip() else default
+
+
 def require_admin_url(debug, path):
     """Return the admin path, or refuse to start if DEBUG is off and it is guessable.
 
@@ -251,9 +257,9 @@ MARKET_PROVIDER = env_or_default("MARKET_PROVIDER", "fake")
 GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 GEMINI_MODEL = env_or_default("GEMINI_MODEL", "gemini-2.5-flash")
 # Searches per Riyadh day across ALL accounts (protects the free tier).
-MARKET_SEARCH_DAILY_LIMIT = env.int("MARKET_SEARCH_DAILY_LIMIT", default=20)
+MARKET_SEARCH_DAILY_LIMIT = env_int_or_default("MARKET_SEARCH_DAILY_LIMIT", 20)
 # Manual "check now" runs per account per day.
-MARKET_MANUAL_PER_ACCOUNT_DAILY = env.int("MARKET_MANUAL_PER_ACCOUNT_DAILY", default=3)
+MARKET_MANUAL_PER_ACCOUNT_DAILY = env_int_or_default("MARKET_MANUAL_PER_ACCOUNT_DAILY", 3)
 # May a REAL (non-demo) seller get the fake provider when no real one is configured?
 # Only in development: in production the fake would write made-up offers into real
 # sellers' accounts, so there the market check is simply off (provider_for -> None).

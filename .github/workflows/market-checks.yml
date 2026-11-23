@@ -27,6 +27,10 @@ jobs:
       SALLA_WEBHOOK_SECRET: ${{ secrets.SALLA_WEBHOOK_SECRET }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       MARKET_PROVIDER: ${{ secrets.MARKET_PROVIDER }}
+      # Empty values are safe: the settings treat an empty value as "use the default".
+      GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+      MARKET_SEARCH_DAILY_LIMIT: ${{ secrets.MARKET_SEARCH_DAILY_LIMIT }}
+      MARKET_MANUAL_PER_ACCOUNT_DAILY: ${{ secrets.MARKET_MANUAL_PER_ACCOUNT_DAILY }}
       EMAIL_URL: ${{ secrets.EMAIL_URL }}
       # The sender must be on the email provider's verified domain (as on Render).
       DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL }}
