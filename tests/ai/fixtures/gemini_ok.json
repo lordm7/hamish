@@ -1,0 +1,21 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "[{\"url\": \"https://www.noon.com/saudi-en/acme-kettle/N123/p/\", \"title\": \"Acme Kettle 1.7L\", \"store\": \"Noon\", \"price\": \"129.00\", \"currency\": \"SAR\"}, {\"url\": \"https://www.amazon.sa/dp/B000TEST01\", \"title\": \"Acme Kettle 1.7L\", \"store\": \"Amazon.sa\", \"price\": 135, \"currency\": \"SAR\"}, {\"url\": \"https://random-shop.example/kettle\", \"title\": \"Acme Kettle\", \"store\": \"Random\", \"price\": 99, \"currency\": \"SAR\"}]"
+          }
+        ]
+      },
+      "groundingMetadata": {
+        "groundingChunks": [
+          {"web": {"uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA", "title": "noon.com"}},
+          {"web": {"uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/BBB", "title": "amazon.sa"}},
+          {"web": {"uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/CCC", "title": "Acme Kettle review"}}
+        ]
+      }
+    }
+  ]
+}

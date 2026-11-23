@@ -56,3 +56,25 @@ def test_query_has_only_public_fields(db):
     assert "SECRET-SKU-77" not in text
     assert "987" not in text
     assert "Acme" in text
+
+
+def test_gemini_chosen_with_key(settings, db):
+    settings.MARKET_PROVIDER = "gemini"
+    settings.GEMINI_API_KEY = "secret"
+    settings.GEMINI_MODEL = "gemini-2.5-flash"
+    provider = provider_for(make_account("Shop"))
+    assert provider.name == "gemini"
+    assert provider.model == "gemini-2.5-flash"
+
+
+def test_market_available_builds_no_http_client(settings, db, monkeypatch):
+    """market_available runs once per due product: it must stay a cheap settings check."""
+
+    def boom(*args, **kwargs):
+        raise AssertionError("no HTTP client while checking availability")
+
+    monkeypatch.setattr("integrations.http.client", boom)
+    monkeypatch.setattr("ai.gemini.client", boom)
+    settings.MARKET_PROVIDER = "gemini"
+    settings.GEMINI_API_KEY = "secret"
+    assert market_available(make_account("Shop")) is True

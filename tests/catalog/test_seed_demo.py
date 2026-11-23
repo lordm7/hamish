@@ -285,8 +285,8 @@ def test_demo_has_every_market_verdict_and_pending_matches():
 def test_seed_demo_never_calls_a_real_provider(monkeypatch):
     """Seeding writes the demo offers itself: no search provider (and no network) is used.
 
-    The Gemini provider does not exist yet (Task 10), so we block every way to a search
-    instead: the provider factory, run_check, the fake provider and the HTTP client.
+    We block every way to a search: the provider factory, run_check, both providers and
+    the HTTP client.
     """
 
     def no_search(*args, **kwargs):
@@ -296,6 +296,7 @@ def test_seed_demo_never_calls_a_real_provider(monkeypatch):
     monkeypatch.setattr("market.services.provider_for", no_search)
     monkeypatch.setattr("market.services.run_check", no_search)
     monkeypatch.setattr("ai.fake.FakeOfferProvider.search", no_search)
+    monkeypatch.setattr("ai.gemini.GeminiSearchProvider.search", no_search)
     monkeypatch.setattr("integrations.http.client", no_search)
 
     call_command("seed_demo")

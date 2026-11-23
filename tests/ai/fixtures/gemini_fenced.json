@@ -1,0 +1,16 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {"text": "```json\n[{\"url\": \"https://www.noon.com/saudi-en/acme-kettle/N123/p/\", \"title\": \"Acme Kettle\", \"store\": \"Noon\", \"price\": \"129.00 SAR\", \"currency\": \"SAR\"}]\n```"}
+        ]
+      },
+      "groundingMetadata": {
+        "groundingChunks": [
+          {"web": {"uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AAA", "title": "noon.com"}}
+        ]
+      }
+    }
+  ]
+}

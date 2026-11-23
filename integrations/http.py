@@ -7,8 +7,16 @@ us call a server that is not on the allow-list.
 
 import httpx
 
-ALLOWED_HOSTS = frozenset({"api.salla.dev", "accounts.salla.sa"})
+ALLOWED_HOSTS = frozenset(
+    {"api.salla.dev", "accounts.salla.sa", "generativelanguage.googleapis.com"}
+)
 TIMEOUT_SECONDS = 20
+
+
+# Re-exported so other modules can catch network errors without importing httpx
+# themselves (a test lets only this file import it).
+RequestTimeout = httpx.TimeoutException
+HttpError = httpx.HTTPError
 
 
 class HostNotAllowed(Exception):
@@ -22,11 +30,13 @@ def _check_request(request: httpx.Request) -> None:
         raise HostNotAllowed(f"Host {request.url.host!r} is not on the allow-list.")
 
 
-def client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
+def client(
+    transport: httpx.BaseTransport | None = None, timeout: float = TIMEOUT_SECONDS
+) -> httpx.Client:
     """An HTTP client limited to the allow-listed hosts. `transport` is for tests
     (httpx.MockTransport). Redirects are not followed, so a redirect cannot leave the list."""
     return httpx.Client(
-        timeout=TIMEOUT_SECONDS,
+        timeout=timeout,
         transport=transport,
         follow_redirects=False,
         event_hooks={"request": [_check_request]},

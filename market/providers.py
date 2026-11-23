@@ -3,6 +3,7 @@
 from django.conf import settings
 
 from ai.fake import FakeOfferProvider
+from ai.gemini import GeminiSearchProvider
 from ai.offers import OfferQuery, OfferSearchProvider
 
 from .demo import DEMO_CATALOG
@@ -11,9 +12,11 @@ from .demo import DEMO_CATALOG
 def _real_provider() -> OfferSearchProvider | None:
     """The configured real search provider, or None when there is none.
 
-    Task 10: return GeminiSearchProvider(...) here (imported lazily) when
-    MARKET_PROVIDER is "gemini" and GEMINI_API_KEY is set.
+    Only a settings check: GeminiSearchProvider builds its HTTP client on the first
+    search, so asking "is a provider available?" costs nothing.
     """
+    if settings.MARKET_PROVIDER == "gemini" and settings.GEMINI_API_KEY:
+        return GeminiSearchProvider(settings.GEMINI_API_KEY, settings.GEMINI_MODEL)
     return None
 
 

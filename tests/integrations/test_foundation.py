@@ -85,6 +85,14 @@ def test_client_allows_salla_hosts():
     assert len(calls) == 2
 
 
+def test_client_allows_gemini_host():
+    calls = []
+    http = client(_recording_transport(calls), timeout=30)
+    url = "https://generativelanguage.googleapis.com/v1beta/models/m:generateContent"
+    assert http.post(url, json={}).status_code == 200
+    assert len(calls) == 1
+
+
 def test_client_refuses_other_host():
     calls = []
     with pytest.raises(HostNotAllowed):

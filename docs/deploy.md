@@ -115,6 +115,11 @@ In GitHub -> Settings -> Secrets and variables -> Actions add: `SECRET_KEY`, `DA
 "Run workflow". GitHub pauses scheduled workflows after 60 days without repository activity.
 
 ### Market checks (`run_market_checks`)
+Settings (Render and the GitHub secrets): `MARKET_PROVIDER` (`fake` or `gemini`), `GEMINI_API_KEY`,
+`GEMINI_MODEL` (default `gemini-2.5-flash`), `MARKET_SEARCH_DAILY_LIMIT` (20),
+`MARKET_MANUAL_PER_ACCOUNT_DAILY` (3), and `SITE_URL` (required when DEBUG is off). The container
+starts gunicorn with `--timeout 60` so an inline search (up to 30 s) is not killed.
+
 `.github/workflows/market-checks.yml` runs `manage.py run_market_checks` every day at 05:00
 Riyadh time (as many due products as the daily search budget allows) and, on Sundays at
 06:00, `run_market_checks --summaries --limit 0` (the weekly summary emails only). It needs
