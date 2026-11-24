@@ -388,3 +388,14 @@ def test_best_with_upper_bound_names_what_is_missing():
 def test_squeezed_without_margin_has_no_empty_percent():
     html = _verdict_html(kind="squeezed", competitor_price=None, margin_pct=None)
     assert 'money">%' not in html  # no empty "(%)"
+
+
+def test_market_dates_have_no_bidi_marks_in_arabic():
+    """Django's Arabic short date puts U+200F marks between the parts, which scrambles
+    the date ("232026/11/") inside an LTR run; the market partials use "j M Y" in <bdi>."""
+    from pathlib import Path
+
+    for name in ("market_offer_row.html", "market_section.html"):
+        text = Path("web/templates/partials", name).read_text(encoding="utf-8")
+        assert "SHORT_DATE_FORMAT" not in text
+        assert '<bdi>{{' in text

@@ -1,88 +1,89 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% comment %}
-The seller's products: name, SKU, today's landed cost (SAR), channel count, actions.
-Context: products (this page's rows, each with landed_cost_sar and channel_count),
-page_obj, is_paginated (from ListView, 25 per page).
+The seller's products: search, filters, sorting, then the results table.
+Context: products (this page's rows, each with landed_cost_sar, channel_count and
+listings_now), page_obj, is_paginated, total_count (all the seller's products), the
+current filters (search_term, channel, source, no_cost, sort), channels, filter_query
+and has_filters (from ProductListView).
+
+The filter form swaps only #product-results (partials/product_results.html) as the
+seller types, so the search feels instant. Without JavaScript the form submits normally.
 {% endcomment %}
 {% block title %}{% translate "Products" %} | Hamish{% endblock title %}
 
 {% block content %}
-<section class="container-page py-10">
+<section class="page page-flow">
   <div class="flex flex-wrap items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl">{% translate "Products" %}</h1>
+      <h1 class="page-title">{% translate "Products" %}</h1>
       <p class="mt-1 text-ink-soft">{% translate "What each product costs you and where you sell it." %}</p>
     </div>
-    {% if products %}
-      <a class="btn btn-primary" href="{% url 'product_create' %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add a product" %}</a>
+    {% if total_count %}
+      <div class="flex flex-wrap gap-2">
+        <a class="btn btn-secondary" href="{% url 'product_import' %}">{% translate "Import from a file" %}</a>
+        <a class="btn btn-primary" href="{% url 'product_create' %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add a product" %}</a>
+      </div>
     {% endif %}
   </div>
 
-  {% if has_salla_products %}
-    <nav class="mt-5 flex flex-wrap gap-2" aria-label="{% translate 'Filter by source' %}">
-      <a class="btn btn-sm {% if not source %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'product_list' %}"{% if not source %} aria-current="true"{% endif %}>{% translate "All" %}</a>
-      <a class="btn btn-sm {% if source == 'salla' %}btn-primary{% else %}btn-secondary{% endif %}" href="?source=salla"{% if source == 'salla' %} aria-current="true"{% endif %}>{% translate "Salla" %}</a>
-      <a class="btn btn-sm {% if source == 'manual' %}btn-primary{% else %}btn-secondary{% endif %}" href="?source=manual"{% if source == 'manual' %} aria-current="true"{% endif %}>{% translate "Added by hand" %}</a>
-    </nav>
-  {% endif %}
-
-  {% if products %}
-    <div class="table-wrap mt-6">
-      <table class="table">
-        <caption class="sr-only">{% translate "Your products" %}</caption>
-        <thead><tr>
-          <th scope="col">{% translate "Product" %}</th>
-          <th scope="col">{% translate "SKU" %}</th>
-          <th scope="col" class="num">{% translate "Landed cost (SAR)" %}</th>
-          <th scope="col" class="num">{% translate "Channels" %}</th>
-          <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
-        </tr></thead>
-        <tbody>
-          {% for product in products %}
-            <tr>
-              <td>
-                <a class="font-semibold" href="{% url 'product_detail' product.pk %}">{{ product.display_name }}</a>{% if product.source == "salla" %} <span class="badge badge-neutral">{% translate "Salla" %}</span>{% endif %}
-              </td>
-              <td>{% if product.sku %}<bdi dir="ltr">{{ product.sku }}</bdi>{% else %}<span class="text-ink-faint">&mdash;</span>{% endif %}</td>
-              <td class="num">
-                {% if product.landed_cost_sar is not None %}
-                  {% include "partials/amount.html" with value=product.landed_cost_sar hide_unit=True %}
-                {% else %}
-                  <span class="text-ink-faint" aria-hidden="true">&mdash;</span><span class="sr-only">{% translate "No cost yet" %}</span>
-                {% endif %}
-              </td>
-              <td class="num"><span class="money">{{ product.channel_count }}</span></td>
-              <td class="text-end">
-                <a class="btn btn-quiet btn-sm" href="{% url 'product_detail' product.pk %}">{% translate "Open" %}<span class="sr-only"> {{ product.display_name }}</span></a>
-                <a class="btn btn-quiet btn-sm" href="{% url 'product_edit' product.pk %}">{% translate "Edit" %}<span class="sr-only"> {{ product.display_name }}</span></a>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    {% if is_paginated %}
-      <nav class="mt-6 flex flex-wrap items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
-        <p class="text-sm text-ink-soft">
-          {% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages count product_count=page_obj.paginator.count %}Page <bdi>{{ number }}</bdi> of <bdi>{{ total }}</bdi> · {{ product_count }} product{% plural %}Page <bdi>{{ number }}</bdi> of <bdi>{{ total }}</bdi> · {{ product_count }} products{% endblocktranslate %}
-        </p>
-        <div class="flex gap-2">
-          {% if page_obj.has_previous %}
-            <a class="btn btn-secondary btn-sm" href="?{% if source %}source={{ source }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev">{% translate "Previous" %}</a>
-          {% endif %}
-          {% if page_obj.has_next %}
-            <a class="btn btn-secondary btn-sm" href="?{% if source %}source={{ source }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next">{% translate "Next" %}</a>
-          {% endif %}
+  {% if total_count %}
+    <form class="mt-6 flex flex-col gap-4" method="get" action="{% url 'product_list' %}" role="search"
+          hx-get="{% url 'product_list' %}" hx-target="#product-results" hx-push-url="true"
+          hx-trigger="submit, input changed delay:300ms, change">
+      <div class="field">
+        <label class="label" for="product-search">{% translate "Search" %}</label>
+        <input class="input" id="product-search" type="search" name="q" value="{{ search_term }}"
+               autocomplete="off" enterkeyhint="search"
+               placeholder="{% translate 'Name, SKU, barcode, ASIN or noon SKU' %}">
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="field">
+          <label class="label" for="product-channel">{% translate "Channel" %}</label>
+          <select class="select" id="product-channel" name="channel">
+            <option value="">{% translate "All channels" %}</option>
+            {% for option in channels %}
+              <option value="{{ option.code }}"{% if option.code == channel %} selected{% endif %}>{{ option.display_name }}</option>
+            {% endfor %}
+          </select>
         </div>
-      </nav>
-    {% endif %}
+        {% if has_salla_products %}
+          <div class="field">
+            <label class="label" for="product-source">{% translate "Where it came from" %}</label>
+            <select class="select" id="product-source" name="source">
+              <option value=""{% if not source %} selected{% endif %}>{% translate "All products" %}</option>
+              <option value="salla"{% if source == "salla" %} selected{% endif %}>{% translate "Salla" %}</option>
+              <option value="manual"{% if source == "manual" %} selected{% endif %}>{% translate "Added by hand" %}</option>
+            </select>
+          </div>
+        {% endif %}
+        <div class="field">
+          <label class="label" for="product-sort">{% translate "Sort by" %}</label>
+          <select class="select" id="product-sort" name="sort">
+            <option value="newest"{% if sort == "newest" %} selected{% endif %}>{% translate "Newest first" %}</option>
+            <option value="name"{% if sort == "name" %} selected{% endif %}>{% translate "Name" %}</option>
+            <option value="sku"{% if sort == "sku" %} selected{% endif %}>{% translate "SKU" %}</option>
+          </select>
+        </div>
+        <div class="field-check self-end pb-2">
+          <input type="checkbox" id="product-nocost" name="nocost" value="1"{% if no_cost %} checked{% endif %}>
+          <label for="product-nocost">{% translate "Only products with no cost yet" %}</label>
+        </div>
+      </div>
+      <noscript><button class="btn btn-secondary self-start" type="submit">{% translate "Search" %}</button></noscript>
+    </form>
+
+    <div id="product-results" class="mt-6" aria-live="polite">
+      {% include "partials/product_results.html" %}
+    </div>
   {% else %}
     <div class="empty-state mt-6">
       <h2 class="text-lg">{% translate "No products yet" %}</h2>
       <p class="mt-1.5">{% translate "Add your first product with its cost and the channels you sell on. Hamish then shows the profit on each one." %}</p>
-      <div class="mt-5"><a class="btn btn-primary" href="{% url 'product_create' %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add your first product" %}</a></div>
+      <div class="mt-5 flex flex-wrap justify-center gap-3">
+        <a class="btn btn-primary" href="{% url 'product_create' %}">{% include "partials/icon.html" with name="plus" %}{% translate "Add your first product" %}</a>
+        <a class="btn btn-secondary" href="{% url 'product_import' %}">{% translate "Import from a file" %}</a>
+      </div>
     </div>
   {% endif %}
 </section>

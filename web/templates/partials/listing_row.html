@@ -10,6 +10,8 @@ confirmation page. The card's id ("listing-<pk>") is the swap target.
       <p class="mt-0.5 text-sm text-ink-soft">
         {{ listing.fulfilment_label }}{% if listing.category_code %} · {{ listing.category_label }}{% endif %}
       </p>
+      {# The answer first: this channel's status, before the line-by-line detail. #}
+      <p class="mt-2">{% include "partials/badge.html" with status=listing.card.status %}</p>
     </div>
     <div class="ms-auto text-end">
       <p class="stat-label">{% translate "Price incl. VAT" %}</p>

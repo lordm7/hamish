@@ -1,0 +1,16 @@
+{% load i18n %}{% comment %}
+The signed-in app's top bar on phones and tablets (hidden from 1024px, where the
+sidebar is always visible). The menu button opens the sidebar as a drawer
+(web/static/js/app.js); the bell links to Market check with the same count.
+{% endcomment %}<header class="app-topbar">
+  <button class="app-icon-btn" type="button" data-drawer-open aria-controls="app-sidebar" aria-expanded="false" aria-label="{% translate 'Open menu' %}">{% include "partials/icon.html" with name="menu" %}</button>
+  <a class="app-brand" href="{% url 'dashboard' %}" aria-label="{% translate 'Hamish home' %}">
+    <span class="app-mark" aria-hidden="true">ه</span><span>{% translate "Hamish" %}</span>
+  </a>
+  {% with bell=market_bell_count|add:0 %}
+    <a class="app-icon-btn" href="{% url 'market' %}" aria-label="{% blocktranslate count counter=bell %}Market check: {{ counter }} item needs attention{% plural %}Market check: {{ counter }} items need attention{% endblocktranslate %}">
+      {% include "partials/icon.html" with name="bell" %}
+      {% if bell %}<span class="side-count app-bell-count" aria-hidden="true"><span class="money">{{ bell }}</span></span>{% endif %}
+    </a>
+  {% endwith %}
+</header>

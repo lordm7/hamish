@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% translate "Hamish: true profit for Saudi sellers" %}{% endblock title %}</title>
   <meta name="description" content="{% translate 'See the true profit on every product and every sales channel, after fees, 15% VAT, ads and returns.' %}">
-  {# Fonts: IBM Plex Sans Arabic (Arabic, drawn to match Plex) + IBM Plex Sans (Latin, tabular figures for money). #}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+  {# Coral design fonts: Outfit (English headings, big numbers), Inter (English body, tabular money), Tajawal (all Arabic). #}
+  {% block fonts %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap">{% endblock fonts %}
   {# Built by the Tailwind CLI (see README). The file is gitignored; tests never need it. #}
   <link rel="stylesheet" href="{% static 'dist/app.css' %}">
   {# htmx 2.0.11, vendored from https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js #}
@@ -16,9 +16,24 @@
   {% block extra_head %}{% endblock extra_head %}
 </head>
 {# hx-headers: every HTMX request sends the CSRF token, so hx-post passes Django's CSRF check. #}
-<body data-layout="hamish-base" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="{% block body_class %}{% endblock body_class %}" data-layout="hamish-base" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
-  {% include "partials/nav.html" %}
+  {% comment %}
+  Two frames share this template (docs/design/app-design-system.html):
+   - signed-in sellers get the app frame: the sidebar (partials/sidebar.html), a top bar
+     on phones (partials/app_topbar.html) and a slim footer;
+   - visitors get the public header and footer (the `header` / `footer` blocks).
+  A public page that keeps its own look for signed-in sellers too (the landing page)
+  passes public_page=True from its view.
+  {% endcomment %}
+  {% if request.account and not public_page %}
+  <div class="app-frame">
+    {% include "partials/sidebar.html" %}
+    <div class="app-main">
+      {% include "partials/app_topbar.html" %}
+  {% else %}
+  {% block header %}{% include "partials/nav.html" %}{% endblock header %}
+  {% endif %}
   {# #messages stays on the page as a live region; HTMX responses refill it out-of-band #}
   {# (partials/messages_oob.html), so screen readers announce "Saved" after inline forms. #}
   <div id="messages" role="status" aria-live="polite">{% include "partials/messages.html" %}</div>
@@ -27,16 +42,17 @@
       {% block content %}{% endblock content %}
     </main>
   {% endblock main %}
-  <footer class="border-t border-line mt-20">
-    <div class="container-page py-8 flex flex-col gap-3 md:flex-row md:items-center md:justify-between text-sm text-ink-faint">
-      <p>{% translate "Hamish shows estimates, not financial advice. Check important numbers against your own statements." %}</p>
-      <p class="flex items-center gap-5">
-        <a class="text-ink-soft hover:text-ink" href="{% url 'calculator' %}">{% translate "Free calculator" %}</a>
-        <a class="text-ink-soft hover:text-ink" href="{% url 'privacy' %}">{% translate "Privacy" %}</a>
-        <span>{% translate "Made for sellers in Saudi Arabia" %}</span>
-      </p>
+  {% if request.account and not public_page %}
+      <footer class="app-footer">
+        <p>{% translate "Hamish shows estimates, not financial advice. Check important numbers against your own statements." %}</p>
+        <a href="{% url 'privacy' %}">{% translate "Privacy" %}</a>
+      </footer>
     </div>
-  </footer>
+  </div>
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% else %}
+  {% block footer %}{% include "partials/footer.html" %}{% endblock footer %}
+  {% endif %}
   {% block extra_body %}{% endblock extra_body %}
 </body>
 </html>

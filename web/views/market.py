@@ -98,11 +98,44 @@ def market_context(request, product):
     }
 
 
+def card_rows(verdicts):
+    """The listing rows for a Market page card: (listing, verdict, alert_active, gap, size).
+
+    gap is the seller's price minus the cheapest competitor's (positive = they are
+    cheaper), None when there is no competitor price yet. size is its absolute value,
+    used for the "above by" / "below by" wording.
+    """
+    rows = []
+    for listing, verdict, alert_active in verdicts:
+        if verdict.competitor_price is None:
+            gap = None
+            size = None
+        else:
+            gap = listing.price - verdict.competitor_price
+            size = abs(gap)
+        rows.append((listing, verdict, alert_active, gap, size))
+    return rows
+
+
 def market_response(request, product):
-    """Success for every action: the section (HTMX) or back to the product page (no JS)."""
+    """Success for every action: the section (HTMX) or back to the product page (no JS).
+
+    For HTMX the answer also carries the product's card rows on the Market page, as an
+    out-of-band swap (partials/market_card_rows.html), so the card behind the details
+    window shows the new price and status straight away. On the product page that
+    element does not exist and htmx ignores it.
+    """
     if is_htmx(request):
-        return section_response(request, SECTION_TEMPLATE, market_context(request, product),
-                                market_section_id(product))
+        context = market_context(request, product)
+        response = section_response(request, SECTION_TEMPLATE, context,
+                                    market_section_id(product))
+        rows_html = render_to_string(
+            "partials/market_card_rows.html",
+            {"product": product, "rows": card_rows(context["verdicts"]), "oob": True},
+            request=request,
+        )
+        response.write(rows_html)
+        return response
     return redirect(reverse("product_detail", args=[product.pk]) + "#" + market_section_id(product))
 
 
@@ -117,12 +150,18 @@ class MarketView(AccountRequiredMixin, View):
         account = request.account
         products = Product.objects.for_account(account).filter(
             pk__in=attention_product_ids(account)).order_by("name_en", "id")
-        sections = [
-            render_to_string(SECTION_TEMPLATE, market_context(request, product), request=request)
-            for product in products
-        ]
+        # One card per product: a summary (each listing's price against the cheapest
+        # competitor) and a dialog with the full Market check section for the details.
+        cards = []
+        for product in products:
+            context = market_context(request, product)
+            cards.append({
+                "product": product,
+                "section": render_to_string(SECTION_TEMPLATE, context, request=request),
+                "rows": card_rows(context["verdicts"]),
+            })
         return render(request, "market.html", {
-            "sections": sections,
+            "cards": cards,
             "checks_left": manual_checks_left(account),
         })
 

@@ -1,11 +1,12 @@
 {% extends "allauth/layouts/base.html" %}
 {% comment %}
-Entrance pages (login, signup, password reset...): a single narrow column on a ledger panel.
+Entrance pages (login, signup, password reset...): one narrow white card on a soft
+coral glow, under the public coral nav (partials/nav.html). Styles: .auth-* in input.css.
 {% endcomment %}
 {% block main %}
-  <main id="main" class="flex-1 allauth-page">
-    <div class="container-page py-12 md:py-20">
-      <div class="auth-shell ledger">
+  <main id="main" class="flex-1 allauth-page auth-page">
+    <div class="container-page py-10 md:py-16">
+      <div class="auth-shell auth-card">
         {% block content %}{% endblock content %}
       </div>
     </div>

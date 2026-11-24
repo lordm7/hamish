@@ -244,8 +244,9 @@ def _check_stray(html, label, collector):
     text = _strip_to_visible_text(html)
     words = _latin_words(text)
     stray = {w for w in words if w.lower() not in LATIN_ALLOWLIST_LOWER}
-    # Ignore user-supplied English product names that naturally appear on some pages.
-    stray -= {"Test", "Widget", "Kettle", "Lamp"}
+    # Ignore user-supplied English product names that naturally appear on some pages,
+    # and the test seller's email (…@example.test) in the sidebar's account card.
+    stray -= {"Test", "Widget", "Kettle", "Lamp", "example", "test"}
     if stray:
         collector[label] = sorted(stray)
 

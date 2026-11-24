@@ -1,0 +1,81 @@
+{% load i18n %}{% comment %}
+The results of the product search: a count, the table (one page of rows) and the page
+links. Used by products/list.html and, alone, as the answer to an HTMX search request.
+Context: products, page_obj, is_paginated, total_count, filter_query, has_filters.
+{% endcomment %}
+{% if page_obj %}
+  <p class="text-sm text-ink-soft">
+    {% if has_filters %}
+      {% blocktranslate with matched=page_obj.paginator.count total=total_count %}<bdi>{{ matched }}</bdi> of <bdi>{{ total }}</bdi> products{% endblocktranslate %}
+    {% else %}
+      {% blocktranslate with total=total_count %}<bdi>{{ total }}</bdi> products{% endblocktranslate %}
+    {% endif %}
+  </p>
+{% endif %}
+
+{% if products %}
+  <div class="table-wrap mt-3">
+    <table class="table">
+      <caption class="sr-only">{% translate "Your products" %}</caption>
+      <thead><tr>
+        <th scope="col">{% translate "Product" %}</th>
+        <th scope="col">{% translate "SKU" %}</th>
+        <th scope="col">{% translate "Channels" %}</th>
+        <th scope="col" class="num">{% translate "Landed cost (SAR)" %}</th>
+        <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
+      </tr></thead>
+      <tbody>
+        {% for product in products %}
+          <tr>
+            <td>
+              <a class="font-semibold" href="{% url 'product_detail' product.pk %}">{{ product.display_name }}</a>{% if product.source == "salla" %} <span class="badge badge-neutral">{% translate "Salla" %}</span>{% endif %}
+            </td>
+            <td>{% if product.sku %}<bdi dir="ltr">{{ product.sku }}</bdi>{% else %}<span class="text-ink-faint">&mdash;</span>{% endif %}</td>
+            <td>
+              <div class="flex flex-wrap gap-1.5">
+                {% for listing in product.listings_now %}
+                  <span class="badge badge-neutral">{{ listing.channel.display_name }}</span>
+                {% empty %}
+                  <span class="text-ink-faint">{% translate "Not listed yet" %}</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td class="num">
+              {% if product.landed_cost_sar is not None %}
+                {% include "partials/amount.html" with value=product.landed_cost_sar hide_unit=True %}
+              {% else %}
+                <span class="text-ink-faint" aria-hidden="true">&mdash;</span><span class="sr-only">{% translate "No cost yet" %}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <a class="btn btn-quiet btn-sm" href="{% url 'product_detail' product.pk %}">{% translate "Open" %}<span class="sr-only"> {{ product.display_name }}</span></a>
+              <a class="btn btn-quiet btn-sm" href="{% url 'product_edit' product.pk %}">{% translate "Edit" %}<span class="sr-only"> {{ product.display_name }}</span></a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if is_paginated %}
+    <nav class="mt-6 flex flex-wrap items-center justify-between gap-3" aria-label="{% translate 'Pages' %}">
+      <p class="text-sm text-ink-soft">
+        {% blocktranslate with number=page_obj.number total=page_obj.paginator.num_pages %}Page <bdi>{{ number }}</bdi> of <bdi>{{ total }}</bdi>{% endblocktranslate %}
+      </p>
+      <div class="flex gap-2">
+        {% if page_obj.has_previous %}
+          <a class="btn btn-secondary btn-sm" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" rel="prev">{% translate "Previous" %}</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <a class="btn btn-secondary btn-sm" href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" rel="next">{% translate "Next" %}</a>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="empty-state mt-6">
+    <h2 class="text-lg">{% translate "No products match these filters" %}</h2>
+    <p class="mt-1.5">{% translate "Try a shorter search, or clear the filters to see every product." %}</p>
+    <div class="mt-5"><a class="btn btn-secondary" href="{% url 'product_list' %}">{% translate "Clear filters" %}</a></div>
+  </div>
+{% endif %}

@@ -1,0 +1,685 @@
+<title>Hamish App System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&family=Tajawal:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one centred column (1120px) of sections, like the approved Coral system page.
+   The dashboard mockups sit inside a container-query shell, so the SAME markup shows the
+   desktop layout in the window and the phone layout in the phone frame.
+   Single light look by choice: Hamish has no dark mode, so every colour is set explicitly. */
+:root {
+  color-scheme: light;
+  /* Brand: coral (approved) */
+  --coral-50: #FFF5F3; --coral-100: #FDE8E4; --coral-200: #F9CFC8; --coral-400: #F27A6E;
+  --coral-500: #DE4F42; --coral-600: #C4402F; --coral-700: #A8362A;
+  /* Neutrals: cool greys */
+  --ink: #14161C; --ink-soft: #4A4F5C; --ink-faint: #6B7180;
+  --line: #E7E8EC; --line-strong: #D3D5DC; --paper: #F7F7F9; --surface: #FFFFFF;
+  /* Status: colour + icon + word, never colour alone */
+  --ok: #17633E; --ok-wash: #E2F1E8;
+  --thin: #855000; --thin-wash: #FAEFD9;
+  --loss: #9F1D2B; --loss-wash: #F9E4E7;
+  --unknown: #56646A; --unknown-wash: #ECEEEF;
+  /* Type (user pick "B") */
+  --font-display: "Outfit", "Tajawal", system-ui, sans-serif;
+  --font-body: "Inter", "Tajawal", system-ui, sans-serif;
+  --font-ar: "Tajawal", "Inter", system-ui, sans-serif;
+  /* Radius + shadow */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px; --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(20,22,28,.04), 0 4px 16px rgba(20,22,28,.04);
+  --shadow-float: 0 2px 6px rgba(20,22,28,.06), 0 18px 44px rgba(20,22,28,.11);
+  --shadow-coral: 0 6px 18px rgba(222,79,66,.28);
+}
+* { box-sizing: border-box; }
+body { background: var(--surface); color: var(--ink-soft); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { font-family: var(--font-display); color: var(--ink); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+p { margin: 0; }
+[dir="rtl"] { font-family: var(--font-ar); }
+[dir="rtl"] :is(h1, h2, h3, h4) { font-family: var(--font-ar); font-weight: 800; letter-spacing: 0; }
+.money { font-family: var(--font-display); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.money small { font-size: .72em; color: var(--ink-faint); font-weight: 500; margin-inline-start: 3px; }
+a { color: var(--coral-700); }
+:focus-visible { outline: 2px solid var(--coral-500); outline-offset: 2px; }
+button, select { font: inherit; }
+svg { display: block; }
+.ico { width: 18px; height: 18px; flex: none; }
+[dir="rtl"] .flip { transform: scaleX(-1); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------- page header ---------- */
+.top { background: radial-gradient(110% 90% at 100% 0%, var(--coral-100) 0%, rgba(253,232,228,0) 55%), var(--surface);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 56px); padding-bottom: 44px; border-bottom: 1px solid var(--line); }
+.top .wrap { display: grid; gap: 14px; }
+.top h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 600; line-height: 1.1; }
+.top h1 em { font-style: normal; color: var(--coral-500); }
+.top p { max-width: 64ch; font-size: 1.05rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); font-size: .8rem; color: var(--ink-soft); }
+.pill b { color: var(--ink); font-weight: 600; }
+
+/* ---------- sections ---------- */
+section { padding-block: 56px; border-bottom: 1px solid var(--line); }
+section.alt { background: var(--paper); }
+section > .wrap { display: grid; gap: 28px; }
+.sec-head { display: grid; gap: 6px; max-width: 72ch; }
+.sec-head h2 { font-size: 1.75rem; font-weight: 600; }
+.sec-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; }
+.label { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); }
+.caption { font-size: .85rem; color: var(--ink-faint); }
+
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); gap: 4px; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: var(--r-sm); color: var(--ink-soft); font-weight: 600; font-size: .88rem; cursor: pointer; }
+.seg button[lang="ar"] { font-family: var(--font-ar); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+/* ---------- mock window + phone ---------- */
+.window { border: 1px solid var(--line); border-radius: var(--r-xl); overflow: hidden; background: var(--surface); box-shadow: var(--shadow-float); }
+.window-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.dots { display: inline-flex; gap: 6px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line-strong); }
+.dots i:first-child { background: var(--coral-400); }
+.window-bar span { font-size: .78rem; color: var(--ink-faint); }
+.phone-row { display: grid; gap: 32px; align-items: start; }
+@media (min-width: 860px) { .phone-row { grid-template-columns: 375px minmax(0, 1fr); } }
+.phone { width: 375px; max-width: 100%; height: 760px; border: 10px solid var(--ink); border-radius: 44px; overflow: hidden auto; background: var(--paper); box-shadow: var(--shadow-float); }
+.notes { display: grid; gap: 14px; padding: 0; margin: 0; list-style: none; }
+.notes li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.notes li .chip { margin-top: 1px; }
+.notes b { color: var(--ink); }
+
+/* ================= THE APP (container-query driven) ================= */
+.shell { container: app / inline-size; }
+.app { display: grid; grid-template-columns: 236px minmax(0, 1fr); background: var(--paper); min-height: 100%; }
+.side { background: var(--surface); border-inline-end: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 22px; }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--ink); padding-inline: 8px; }
+[dir="rtl"] .brand { font-family: var(--font-ar); font-weight: 800; }
+.mark { width: 30px; height: 30px; border-radius: 50%; background: var(--coral-500); color: #fff; display: grid; place-items: center; font: 800 1rem/1 var(--font-ar); padding-bottom: 2px; flex: none; }
+.side-group { display: grid; gap: 2px; }
+.side-label { font-size: .68rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); padding: 0 10px 6px; }
+[dir="rtl"] .side-label { letter-spacing: 0; font-size: .78rem; }
+.nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-md); color: var(--ink-soft); text-decoration: none; font-weight: 500; font-size: .9rem; border: 0; background: none; width: 100%; text-align: start; cursor: pointer; }
+.nav:hover { background: var(--paper); color: var(--ink); }
+.nav.active { background: var(--coral-50); color: var(--coral-700); font-weight: 600; box-shadow: inset 0 0 0 1px var(--coral-100); }
+.nav.active .ico { color: var(--coral-500); }
+.count { margin-inline-start: auto; min-width: 22px; height: 22px; padding: 0 7px; border-radius: var(--r-pill); background: var(--coral-500); color: #fff; font: 600 .72rem/22px var(--font-display); text-align: center; }
+.connected { margin-inline-start: auto; font-size: .72rem; color: var(--ok); background: var(--ok-wash); padding: 1px 8px; border-radius: var(--r-pill); font-weight: 600; }
+.side-foot { margin-top: auto; display: grid; gap: 8px; }
+.acct { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font: 600 .85rem/1 var(--font-display); flex: none; }
+.acct span.who { display: grid; min-width: 0; line-height: 1.3; }
+.acct b { color: var(--ink); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acct small { color: var(--ink-faint); font-size: .74rem; }
+.acct .out { margin-inline-start: auto; color: var(--ink-faint); }
+
+.topbar { display: none; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+.icon-btn { width: 38px; height: 38px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; color: var(--ink); position: relative; cursor: pointer; }
+.icon-btn .count { position: absolute; inset-block-start: -6px; inset-inline-end: -6px; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; font-size: .66rem; }
+
+.main { padding: 26px 28px 32px; display: grid; gap: 20px; align-content: start; min-width: 0; }
+.page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px; }
+.page-head .date { font-size: .8rem; color: var(--ink-faint); }
+.page-head h1 { font-size: 1.7rem; font-weight: 600; line-height: 1.2; }
+.page-head .sub { font-size: .9rem; max-width: 56ch; margin-top: 2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: var(--r-md); border: 1px solid transparent; font-weight: 600; font-size: .9rem; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.btn-primary { background: var(--coral-500); color: #fff; box-shadow: var(--shadow-coral); }
+.btn-primary:hover { background: var(--coral-600); }
+.btn-dark { background: var(--ink); color: #fff; }
+.btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.btn-ghost:hover { border-color: var(--ink-faint); }
+.btn-danger { background: var(--surface); color: var(--loss); border-color: #E9B8BF; }
+.btn-sm { min-height: 34px; padding: 0 12px; font-size: .82rem; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.card-head h2 { font-size: 1rem; font-weight: 600; }
+[dir="rtl"] .card-head h2 { font-weight: 700; }
+.tag { font-size: .72rem; color: var(--ink-faint); background: var(--paper); border: 1px solid var(--line); padding: 1px 9px; border-radius: var(--r-pill); }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 16px; display: grid; gap: 4px; align-content: start; }
+.kpi-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.chip { width: 32px; height: 32px; border-radius: 50%; background: var(--coral-100); color: var(--coral-600); display: grid; place-items: center; flex: none; }
+.chip .ico { width: 16px; height: 16px; }
+.chip.loss { background: var(--loss-wash); color: var(--loss); }
+.chip.thin { background: var(--thin-wash); color: var(--thin); }
+.kpi-label { font-size: .84rem; font-weight: 500; color: var(--ink-soft); }
+.kpi-num { font-family: var(--font-display); font-size: 1.9rem; font-weight: 600; color: var(--ink); line-height: 1.1; }
+.kpi-num.loss { color: var(--loss); } .kpi-num.thin { color: var(--thin); }
+.kpi-sub { font-size: .76rem; color: var(--ink-faint); line-height: 1.4; }
+
+.charts { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 14px; }
+/* bar chart: one scale, 0-50 %, gridlines every 10 */
+.bars { display: grid; gap: 8px; }
+.plot { position: relative; height: 184px; margin-inline-start: 40px; border-bottom: 1px solid var(--line-strong); }
+.gl { position: absolute; inset-inline: 0; border-top: 1px dashed var(--line); }
+.gl span { position: absolute; inset-inline-end: calc(100% + 8px); top: -9px; font: 500 .7rem/1 var(--font-display); color: var(--ink-faint); white-space: nowrap; }
+.gl.base { border-top: 0; }
+.threshold { position: absolute; inset-inline: 0; border-top: 2px dashed var(--thin); z-index: 1; }
+.key-line { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 600; color: var(--thin); }
+.key-line i { width: 22px; border-top: 2px dashed var(--thin); }
+.cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; z-index: 2; }
+.col { display: flex; justify-content: center; height: 100%; align-items: end; }
+.bar { width: min(56px, 55%); border-radius: 8px 8px 0 0; background: var(--coral-400); position: relative; }
+.bar.top-bar { background: var(--coral-500); }
+.bar span { position: absolute; bottom: calc(100% + 5px); left: 50%; transform: translateX(-50%); font: 600 .8rem/1 var(--font-display); color: var(--ink); white-space: nowrap; }
+.names { margin-inline-start: 40px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 4px; }
+.names b { display: block; font-size: .82rem; color: var(--ink); font-weight: 600; }
+.names small { font-size: .72rem; color: var(--ink-faint); }
+.foot { font-size: .76rem; color: var(--ink-faint); display: flex; gap: 6px; align-items: start; }
+.foot .ico { width: 14px; height: 14px; margin-top: 2px; }
+
+.gauge { position: relative; max-width: 260px; width: 100%; margin: 0 auto; }
+.gauge-center { position: absolute; inset-inline: 0; bottom: 2px; display: grid; justify-items: center; line-height: 1.15; }
+.gauge-big { font: 600 2rem/1 var(--font-display); color: var(--ink); }
+.gauge-big small { font-size: .9rem; color: var(--ink-faint); font-weight: 500; }
+.gauge-cap { font-size: .78rem; color: var(--ink-faint); margin-top: 4px; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.legend li { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.legend b { margin-inline-start: auto; font-family: var(--font-display); color: var(--ink); font-weight: 600; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.select { appearance: none; -webkit-appearance: none; height: 36px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236B7180' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; padding: 0 32px 0 12px; font-size: .84rem; color: var(--ink); cursor: pointer; }
+[dir="rtl"] .select { background-position: left 10px center; padding: 0 12px 0 32px; }
+.table-wrap { overflow-x: auto; margin-inline: -18px; }
+table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 640px; }
+th { text-align: start; font-size: .72rem; font-weight: 600; color: var(--ink-faint); padding: 10px 10px; background: var(--paper); border-block: 1px solid var(--line); }
+th:first-child, td:first-child { padding-inline-start: 18px; }
+th:last-child, td:last-child { padding-inline-end: 18px; }
+td { padding: 11px 10px; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: middle; }
+td.prod { min-width: 150px; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--coral-50); }
+.num { text-align: end; }
+td.prod a { color: var(--ink); font-weight: 600; text-decoration: none; }
+td.prod a:hover { color: var(--coral-700); text-decoration: underline; }
+.neg { color: var(--loss); font-weight: 600; }
+.muted { color: var(--ink-faint); }
+.dash { color: var(--ink-faint); }
+.table-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: .78rem; color: var(--ink-faint); }
+
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--r-pill); font-size: .76rem; font-weight: 600; white-space: nowrap; }
+.badge .ico { width: 13px; height: 13px; }
+.b-ok { background: var(--ok-wash); color: var(--ok); }
+.b-thin { background: var(--thin-wash); color: var(--thin); }
+.b-loss { background: var(--loss-wash); color: var(--loss); }
+.b-unknown { background: var(--unknown-wash); color: var(--unknown); }
+
+.row-cards { display: none; list-style: none; margin: 0; padding: 0; gap: 10px; }
+.rc { border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; display: grid; gap: 8px; }
+.rc-top { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.rc-top b { color: var(--ink); font-size: .88rem; line-height: 1.35; }
+.rc-meta { display: flex; gap: 10px; font-size: .76rem; color: var(--ink-faint); }
+.rc-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.rc-nums span { display: grid; font-size: .72rem; color: var(--ink-faint); }
+.rc-nums .money { font-size: 1rem; font-weight: 600; color: var(--ink); }
+.rc-nums .money.neg { color: var(--loss); }
+
+/* container sizes: the window is wide, the phone frame is narrow */
+@container app (max-width: 1000px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts { grid-template-columns: minmax(0, 1fr); }
+}
+@container app (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .topbar { display: flex; }
+  .main { padding: 18px 14px 28px; gap: 14px; }
+  .page-head h1 { font-size: 1.4rem; }
+  .page-head .btn { width: 100%; }
+  .kpi { padding: 13px; }
+  .kpi-num { font-size: 1.55rem; }
+  .table-wrap { display: none; }
+  .row-cards { display: grid; }
+  .card { padding: 14px; }
+  .filters .select { flex: 1 1 140px; }
+}
+
+/* ---------- components section ---------- */
+.specimens { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.spec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.spec h3 { font-size: 1.02rem; font-weight: 600; }
+.spec .rule { font-size: .82rem; color: var(--ink-faint); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stack { display: grid; gap: 6px; }
+.field { display: grid; gap: 5px; }
+.field label { font-size: .84rem; font-weight: 600; color: var(--ink); }
+.input { height: 42px; border: 1px solid var(--line-strong); border-radius: var(--r-md); padding: 0 12px; font: 500 .92rem var(--font-body); color: var(--ink); background: var(--surface); width: 100%; }
+.input:focus { outline: none; border-color: var(--coral-500); box-shadow: 0 0 0 3px var(--coral-100); }
+.input.err { border-color: var(--loss); }
+.help { font-size: .76rem; color: var(--ink-faint); }
+.errmsg { font-size: .76rem; color: var(--loss); font-weight: 600; display: flex; gap: 5px; align-items: center; }
+.errmsg .ico { width: 14px; height: 14px; }
+.toast { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); font-size: .85rem; }
+.toast.ok { background: var(--ok-wash); color: var(--ok); }
+.toast.bad { background: var(--loss-wash); color: var(--loss); }
+.toast .ico { width: 16px; height: 16px; }
+.empty { border: 1px dashed var(--coral-200); background: var(--coral-50); border-radius: var(--r-lg); padding: 22px; display: grid; justify-items: center; text-align: center; gap: 8px; }
+.empty .chip { width: 44px; height: 44px; }
+.empty h4 { font-size: 1rem; }
+.empty p { font-size: .82rem; max-width: 34ch; }
+.mini-side { border: 1px solid var(--line); border-radius: var(--r-md); padding: 8px; display: grid; gap: 2px; background: var(--surface); }
+.state { font-size: .68rem; color: var(--ink-faint); margin-inline-start: auto; }
+.atmost { font-size: .7rem; color: var(--ink-faint); font-weight: 500; margin-inline-end: 4px; }
+.mini-table { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.mini-table div { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 12px; font-size: .82rem; border-bottom: 1px solid var(--line); color: var(--ink); }
+.mini-table div:last-child { border-bottom: 0; }
+.mini-table div.hover { background: var(--coral-50); }
+
+.compare { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.compare ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 8px; }
+.compare li b { color: var(--ink); }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: s; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; }
+.steps li::before { content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--coral-500); color: #fff; display: grid; place-items: center; font: 700 .9rem/1 var(--font-display); }
+.steps b { color: var(--ink); }
+.steps p { font-size: .88rem; }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <span class="label">Hamish design · part 2</span>
+    <h1>The signed-in app, <em>in coral</em></h1>
+    <p>Layout and feel from the Salezy dashboard shot, built on the approved Coral system. Every number in the dashboard below is the demo seller's real figure, as the profit engine works it out today.</p>
+    <div class="meta">
+      <span class="pill">Layout from <b>Salezy</b></span>
+      <span class="pill">Builds on <b>Coral system (approved)</b></span>
+      <span class="pill">Fonts <b>Outfit · Inter · Tajawal</b></span>
+      <span class="pill">Data <b>Demo: Electronics Accessories, 23 Nov 2026</b></span>
+    </div>
+  </div>
+</header>
+
+<section class="alt" id="dashboard">
+  <div class="wrap">
+    <div class="sec-row">
+      <div class="sec-head">
+        <h2>The dashboard</h2>
+        <p>Summary first, detail below: four numbers, two charts, then every listing, worst margin first. Switch the language to see the right-to-left version.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Mockup language">
+        <button type="button" data-lang="en" aria-pressed="true">English</button>
+        <button type="button" data-lang="ar" lang="ar" aria-pressed="false">العربية</button>
+      </div>
+    </div>
+    <div class="window">
+      <div class="window-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span>Hamish · Dashboard</span></div>
+      <div class="shell" id="desk"></div>
+    </div>
+    <p class="caption">The table shows the first 8 of the demo seller's 24 listings here; the real page lists all of them. Market results are the ones the demo account shows today; "—" means no market data yet.</p>
+  </div>
+</section>
+
+<section id="phone">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>On a phone</h2>
+      <p>The same page at 375px. Nothing is hidden, only rearranged. The language switch above changes this one too.</p>
+    </div>
+    <div class="phone-row">
+      <div class="phone"><div class="shell" id="mob"></div></div>
+      <ul class="notes">
+        <li><span class="chip" data-i="menu"></span><span><b>The sidebar becomes a top bar.</b> Menu button, logo, and the market-alert bell with its count. The menu opens the same links as the sidebar.</span></li>
+        <li><span class="chip" data-i="grid"></span><span><b>Numbers go two by two.</b> The four summary cards sit in a 2 × 2 grid so all four fit on the first screen.</span></li>
+        <li><span class="chip" data-i="chart"></span><span><b>Charts stack.</b> Margin by channel first, then the profitable-listings gauge.</span></li>
+        <li><span class="chip" data-i="list"></span><span><b>Table rows become cards.</b> Today the phone table scrolls sideways. Each listing becomes a small card instead: name and status on top, then channel, price, profit and margin.</span></li>
+        <li><span class="chip" data-i="plus"></span><span><b>"Add a product" goes full width</b> under the heading, so it's easy to tap.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="frame">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>The app frame</h2>
+      <p>Every page after sign-in shares this frame: the sidebar on the start side (left in English, right in Arabic), and a page header with the page's main action on the end side.</p>
+    </div>
+    <div class="specimens">
+      <div class="spec">
+        <h3>Sidebar link states</h3>
+        <div class="mini-side">
+          <a class="nav" href="#frame"><span data-i="box"></span>Products<span class="state">default</span></a>
+          <a class="nav" href="#frame" style="background:var(--paper);color:var(--ink)"><span data-i="gear"></span>Settings<span class="state">hover</span></a>
+          <a class="nav active" href="#frame"><span data-i="grid"></span>Dashboard<span class="state">current page</span></a>
+          <a class="nav" href="#frame"><span data-i="search"></span>Market check<span class="count">9</span></a>
+          <a class="nav" href="#frame"><span data-i="sync"></span>Salla<span class="connected">Connected</span></a>
+        </div>
+        <p class="rule">The current page is coral on a coral wash. The coral count shows listings priced above a cheaper competitor (the same number as today's bell). Nothing else in the sidebar uses coral.</p>
+      </div>
+      <div class="spec">
+        <h3>Sidebar groups</h3>
+        <div class="stack">
+          <p><b style="color:var(--ink)">Menu</b>: Dashboard, Products, Market check, Settings.</p>
+          <p><b style="color:var(--ink)">Tools</b>: Free calculator, Salla connection.</p>
+          <p><b style="color:var(--ink)">Bottom</b>: language switch, then the account card (shop name, role, sign out).</p>
+        </div>
+        <p class="rule">Privacy moves into Settings, next to the account details, instead of taking a sidebar slot.</p>
+      </div>
+      <div class="spec">
+        <h3>Page header</h3>
+        <div class="page-head" style="align-items:center">
+          <div><p class="date" style="font-size:.78rem;color:var(--ink-faint)">Products</p><h1 style="font-size:1.35rem;font-weight:600">Portable SSD 1 TB</h1></div>
+          <a class="btn btn-primary btn-sm" href="#frame"><span data-i="plus"></span>Add a channel</a>
+        </div>
+        <p class="rule">Small line above (date or the parent page), the title, and one coral button for the page's main action. Other actions use the ghost or dark button.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="blocks">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Building blocks</h2>
+      <p>The pieces every app page is made from. Same tokens as the landing page; the old petrol colour is gone everywhere.</p>
+    </div>
+    <div class="specimens">
+      <div class="spec">
+        <h3>Buttons</h3>
+        <div class="row">
+          <a class="btn btn-primary" href="#blocks">Save cost</a>
+          <a class="btn btn-dark" href="#blocks">Check the market</a>
+          <a class="btn btn-ghost" href="#blocks">Cancel</a>
+          <a class="btn btn-danger" href="#blocks">Delete listing</a>
+        </div>
+        <p class="rule">One coral button per screen area. Destructive actions are crimson text on white, never filled.</p>
+      </div>
+      <div class="spec">
+        <h3>Status and market badges</h3>
+        <div class="row" id="badge-demo"></div>
+        <p class="rule">Always colour + icon + word. Status and market badges share the same four colour families, so one glance reads both.</p>
+      </div>
+      <div class="spec">
+        <h3>Summary card</h3>
+        <div class="kpi" style="max-width:240px">
+          <div class="kpi-top"><span class="chip loss" data-i="down"></span><span class="kpi-label">Losing money</span></div>
+          <div class="kpi-num loss">3</div>
+          <p class="kpi-sub">listings that lose money on each sale</p>
+        </div>
+        <p class="rule">Icon chip, label, one big number, one line that says what it counts. No "+12% vs last month" chips: Hamish doesn't keep margin history yet, so it can't show a trend honestly.</p>
+      </div>
+      <div class="spec">
+        <h3>Charts</h3>
+        <div class="stack">
+          <p><b style="color:var(--ink)">Bars:</b> coral, one fixed scale with gridlines, the value on top of each bar, and the thin-margin line drawn in amber.</p>
+          <p><b style="color:var(--ink)">Gauge:</b> uses the status colours, because it counts statuses.</p>
+          <p><b style="color:var(--ink)">Honesty:</b> listings marked "at most" are left out of averages, and the chart says how many.</p>
+        </div>
+        <p class="rule">Drawn on the server as HTML and SVG, no chart library. In Arabic the bars and the gauge run right to left.</p>
+      </div>
+      <div class="spec">
+        <h3>Table rows</h3>
+        <div class="mini-table">
+          <div><span>Power Bank · Noon</span><span class="money neg">−5.52</span><span class="badge b-loss"><span data-i="down"></span>Loss</span></div>
+          <div class="hover"><span>Portable SSD · Noon <span class="caption">(hover)</span></span><span class="money">2.26</span><span class="badge b-thin"><span data-i="alert"></span>Thin margin</span></div>
+          <div><span>Example: cost not entered</span><span><span class="atmost">at most</span><span class="money muted">12.40</span></span><span class="badge b-unknown"><span data-i="info"></span>Cost missing</span></div>
+        </div>
+        <p class="rule">Hovering a row gives a coral wash, and the product name links to its page. "At most" figures stay muted and never get a green badge.</p>
+      </div>
+      <div class="spec">
+        <h3>Form fields</h3>
+        <div class="field"><label for="f-price">Selling price (SAR, VAT included)</label><input class="input" id="f-price" value="309.00" inputmode="decimal"><span class="help">What the buyer pays on this channel.</span></div>
+        <div class="field"><label for="f-cost">Purchase price</label><input class="input err" id="f-cost" value="abc" aria-invalid="true" aria-describedby="f-cost-e"><span class="errmsg" id="f-cost-e"><span data-i="alert"></span>Enter a number, like 45.00</span></div>
+        <p class="rule">Focus shows a coral ring. Errors are crimson, linked to the field, and say how to fix it. Arabic digits still work.</p>
+      </div>
+      <div class="spec">
+        <h3>Messages</h3>
+        <div class="toast ok"><span data-i="check"></span>Cost saved. Profit cards updated.</div>
+        <div class="toast bad"><span data-i="alert"></span>Salla didn't accept the connection. Try connecting again.</div>
+        <p class="rule">Shown at the top of the main area, the same way messages appear today.</p>
+      </div>
+      <div class="spec">
+        <h3>Empty state</h3>
+        <div class="empty">
+          <span class="chip" data-i="box"></span>
+          <h4>Let's find your real profit</h4>
+          <p>Add a product with its cost and the channels you sell it on.</p>
+          <a class="btn btn-primary btn-sm" href="#blocks"><span data-i="plus"></span>Add your first product</a>
+        </div>
+        <p class="rule">A new seller sees this instead of empty charts. The wording is today's.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="changes">
+  <div class="wrap">
+    <div class="sec-head"><h2>From the Salezy shot to Hamish</h2></div>
+    <div class="compare">
+      <div class="spec">
+        <h3>Kept</h3>
+        <ul>
+          <li><b>White sidebar</b> with grouped links and a highlighted current page.</li>
+          <li><b>"Welcome back" header</b> with the date and one main button.</li>
+          <li><b>Four summary cards</b> with icon chips.</li>
+          <li><b>Big chart beside a half-circle gauge</b>, then the table card with its filters in the header.</li>
+          <li><b>Soft grey page, white cards</b>, thin borders, rounded corners.</li>
+        </ul>
+      </div>
+      <div class="spec">
+        <h3>Changed or left out</h3>
+        <ul>
+          <li><b>No trend chips or monthly charts.</b> They'd need history Hamish doesn't store yet. The charts show today's real split instead.</li>
+          <li><b>No search bar or avatar menu at the top.</b> Hamish has no search yet; the account lives in the sidebar card.</li>
+          <li><b>No "Boost with AI" upsell card.</b> Everything is free during beta.</li>
+          <li><b>Blue becomes coral</b>, and status colours stay separate from the brand colour.</li>
+          <li><b>Right-to-left Arabic</b>: the whole frame mirrors, numbers stay left-to-right.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="order">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Build order</h2>
+      <p>Each step ships with the tests green and a check in Chrome, in English and Arabic, on desktop and phone.</p>
+    </div>
+    <ol class="steps">
+      <li><div><b>Coral tokens and fonts for the whole app.</b><p>Petrol becomes coral in the one shared list of colours, plus Outfit, Inter and Tajawal. Every page changes at once.</p></div></li>
+      <li><div><b>The app frame.</b><p>Sidebar, phone top bar and menu, account card, page header. Replaces today's top navigation on signed-in pages.</p></div></li>
+      <li><div><b>The dashboard.</b><p>Summary cards, the two charts, the table card with filters, phone cards, and the empty state.</p></div></li>
+      <li><div><b>Product page, settings, market check, privacy.</b><p>Moved onto the same cards, buttons and fields, one page at a time.</p></div></li>
+      <li><div><b>Sign in, sign up and the free calculator.</b><p>Public pages get the landing page's floating nav and footer, so visitors see one product from the home page to their first profit card.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<script>
+/* Icons: stroke icons, 24px grid. "flip" marks the ones that mirror in Arabic. */
+const P = {
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  box: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  calc: '<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4"/>',
+  sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  chart: '<path d="M3 3v18h18"/><path d="M7 16v-4M12 16V8M17 16v-7"/>',
+  percent: '<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>'
+};
+const FLIP = new Set(["out"]);
+const ic = (n) => `<svg class="ico${FLIP.has(n) ? " flip" : ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+
+/* REAL data: demo seller "Demo: Electronics Accessories", engine output on 23 Nov 2026.
+   (catalog.services.all_dashboard_rows + dashboard_summary; first 8 rows of the default sort.) */
+const D = {
+  listings: 24, products: 10, loss: 3, thin: 4, avg: "24.96", avgCount: 21, excluded: 3, thinLine: 10, alerts: 9,
+  status: { ok: 14, thin: 4, loss: 3, incomplete: 3 },
+  channels: [
+    { en: "Salla", ar: "سلة", avg: 42.13, n: 8, of: 9 },
+    { en: "Amazon.sa", ar: "أمازون السعودية", avg: 16.01, n: 8, of: 9 },
+    { en: "Noon", ar: "نون", avg: 11.82, n: 5, of: 6 }
+  ],
+  rows: [
+    { en: "Power Bank 10,000 mAh", ar: "باور بانك 10,000 مللي أمبير", ch: 2, price: "79.00", profit: "−5.52", margin: "−8.03", st: "loss", mk: "best" },
+    { en: "Braided USB-C Cable 1 m", ar: "كابل USB-C مضفّر 1 متر", ch: 1, price: "24.00", profit: "−1.43", margin: "−6.85", st: "loss", mk: "" },
+    { en: "USB-C Wall Charger 20W", ar: "شاحن جداري USB-C بقوة 20 واط", ch: 2, price: "37.00", profit: "−1.19", margin: "−3.70", st: "loss", mk: "" },
+    { en: "Portable SSD 1 TB", ar: "قرص SSD محمول 1 تيرابايت", ch: 2, price: "309.00", profit: "2.26", margin: "0.84", st: "thin", mk: "losing" },
+    { en: "Portable SSD 1 TB", ar: "قرص SSD محمول 1 تيرابايت", ch: 1, price: "319.00", profit: "5.35", margin: "1.93", st: "thin", mk: "losing" },
+    { en: "Wireless Earbuds with Charging Case", ar: "سماعات أذن لاسلكية مع علبة شحن", ch: 1, price: "119.00", profit: "5.60", margin: "5.41", st: "thin", mk: "best" },
+    { en: "Wireless Keyboard and Mouse Set", ar: "طقم لوحة مفاتيح وماوس لاسلكي", ch: 1, price: "89.00", profit: "6.05", margin: "7.82", st: "thin", mk: "" },
+    { en: "Power Bank 10,000 mAh", ar: "باور بانك 10,000 مللي أمبير", ch: 1, price: "99.00", profit: "16.32", margin: "18.96", st: "ok", mk: "" }
+  ]
+};
+
+/* UI words: English from the app's templates; Arabic from locale/ar/LC_MESSAGES/django.po
+   (new words for the redesign are marked NEW). */
+const T = {
+  en: {
+    hamish: "Hamish", menu: "Menu", tools: "Tools", dashboard: "Dashboard", products: "Products", market: "Market check", settings: "Settings",
+    calc: "Free calculator", salla: "Salla", connected: "Connected", langOther: "العربية", shop: "Demo: Electronics Accessories", owner: "Owner",
+    date: "Monday, 23 November 2026", welcome: "Welcome back", sub: "Your true profit on each sale, per product and channel. Worst margins first.",
+    add: "Add a product", kListings: "Listings", kListingsSub: `across ${D.products} products`, kLoss: "Losing money", kLossSub: "listings that lose money on each sale",
+    kThin: "Thin margin", kThinSub: `below your ${D.thinLine}% threshold`, kAvg: "Average margin", kAvgSub: `of ${D.avgCount} listings with complete data · ${D.excluded} left out`,
+    barsTitle: "Average margin by channel", barsTag: "Complete data only", nOf: (n, of) => `${n} of ${of} listings`, thinLine: `Thin-margin line · ${D.thinLine}%`,
+    barsFoot: `${D.excluded} listings are left out: their fees or product cost are still unknown.`,
+    gaugeTitle: "Profitable listings", of: "of", gaugeCap: "listings profitable", incomplete: "Incomplete",
+    tableTitle: "Profit per listing", allCh: "All channels", allSt: "All statuses", allMk: "All market results",
+    product: "Product", channel: "Channel", price: "Price (SAR, VAT incl.)", profit: "Profit (SAR)", margin: "Margin", status: "Status", mk: "Market",
+    ok: "Profitable", thin: "Thin margin", loss: "Loss", best: "Best price", losing: "Losing", noMk: "No market data",
+    shown: `Showing 8 of ${D.listings} listings`, estimate: "Estimates, not financial advice.", sar: "SAR"
+  },
+  ar: {
+    hamish: "هامش", menu: "القائمة", tools: "أدوات", dashboard: "لوحة المتابعة", products: "المنتجات", market: "فحص السوق", settings: "الإعدادات",
+    calc: "حاسبة مجانية", salla: "سلة", connected: "متصل", langOther: "English", shop: "Demo: Electronics Accessories", owner: "المالك",
+    date: "الاثنين، 23 نوفمبر 2026", welcome: "أهلًا بعودتك", sub: "ربحك الحقيقي من كل عملية بيع، لكل منتج وقناة. الأضعف هامشًا أولًا.",
+    add: "أضف منتجًا", kListings: "عروض البيع", kListingsSub: `عبر ${D.products} منتجات`, kLoss: "يخسر", kLossSub: "عروض تخسر في كل عملية بيع",
+    kThin: "هامش ضعيف", kThinSub: `أقل من حد <bdi>${D.thinLine}%</bdi>`, kAvg: "متوسط الهامش", kAvgSub: `من ${D.avgCount} عرضًا ببيانات كاملة · ${D.excluded} مستبعدة`,
+    barsTitle: "متوسط الهامش حسب القناة", barsTag: "البيانات الكاملة فقط", nOf: (n, of) => `${n} من ${of} عروض`, thinLine: `حد الهامش الضعيف · <bdi>${D.thinLine}%</bdi>`,
+    barsFoot: `استُبعدت ${D.excluded} عروض لأن رسومها أو تكلفة منتجها ما زالت غير معروفة.`,
+    gaugeTitle: "العروض المربحة", of: "من", gaugeCap: "عرضًا مربحًا", incomplete: "بيانات ناقصة",
+    tableTitle: "الربح لكل عرض بيع", allCh: "جميع القنوات", allSt: "جميع الحالات", allMk: "جميع نتائج السوق",
+    product: "المنتج", channel: "قناة البيع", price: "السعر (ر.س، شامل الضريبة)", profit: "الربح (ر.س)", margin: "هامش الربح", status: "الحالة", mk: "السوق",
+    ok: "مربح", thin: "هامش ضعيف", loss: "خسارة", best: "أفضل سعر", losing: "خسارة", noMk: "لا بيانات سوق",
+    shown: `عرض 8 من ${D.listings} عرضًا`, estimate: "تقديرات وليست استشارات مالية.", sar: "ر.س"
+  }
+};
+
+const BADGE = { ok: ["b-ok", "check"], thin: ["b-thin", "alert"], loss: ["b-loss", "down"], best: ["b-ok", "check"], losing: ["b-loss", "down"] };
+const badge = (t, k) => `<span class="badge ${BADGE[k][0]}">${ic(BADGE[k][1])}${t[k]}</span>`;
+const mkCell = (t, k) => k ? badge(t, k) : `<span class="dash" aria-hidden="true">—</span><span class="sr" hidden>${t.noMk}</span>`;
+const neg = (s) => s.startsWith("−") ? " neg" : "";
+
+/* Half-circle gauge: four status segments, drawn left to right (mirrored in Arabic). */
+function gauge(lang) {
+  const s = D.status, total = D.listings, cx = 120, cy = 118, r = 96, gap = 0.025;
+  const parts = [["ok", s.ok, "var(--ok)"], ["thin", s.thin, "var(--thin)"], ["loss", s.loss, "var(--loss)"], ["inc", s.incomplete, "var(--line-strong)"]];
+  let a = Math.PI, paths = "";
+  const pt = (ang) => `${(cx + r * Math.cos(ang)).toFixed(2)} ${(cy - r * Math.sin(ang)).toFixed(2)}`;
+  for (const [, n, col] of parts) {
+    const sweep = Math.PI * n / total, a1 = a - sweep;
+    paths += `<path d="M ${pt(a - gap / 2)} A ${r} ${r} 0 0 1 ${pt(a1 + gap / 2)}" stroke="${col}" stroke-width="20" fill="none"/>`;
+    a = a1;
+  }
+  const mirror = lang === "ar" ? ` transform="translate(240 0) scale(-1 1)"` : "";
+  return `<svg viewBox="0 0 240 132" role="img" aria-label="${s.ok} / ${total}"><path d="M ${pt(Math.PI)} A ${r} ${r} 0 0 1 ${pt(0)}" stroke="var(--paper)" stroke-width="20" fill="none"/><g${mirror}>${paths}</g></svg>`;
+}
+
+function app(lang) {
+  const t = T[lang], ar = lang === "ar", chName = (i) => ar ? D.channels[i].ar : D.channels[i].en;
+  /* table rows use the channel order: 0 Salla, 1 Amazon.sa, 2 Noon */
+  const maxScale = 50, best = Math.max(...D.channels.map(c => c.avg));
+  const grid = [0, 10, 20, 30, 40, 50].map(v => `<div class="gl${v === 0 ? " base" : ""}" style="bottom:${v / maxScale * 100}%"><span>${v}%</span></div>`).join("");
+  const cols = D.channels.map(c => `<div class="col"><div class="bar${c.avg === best ? " top-bar" : ""}" style="height:${(c.avg / maxScale * 100).toFixed(2)}%"><span>${c.avg.toFixed(2)}%</span></div></div>`).join("");
+  const names = D.channels.map(c => `<div><b>${ar ? c.ar : c.en}</b><small>${t.nOf(c.n, c.of)}</small></div>`).join("");
+  const rows = D.rows.map(r => `<tr><td class="prod"><a href="#dashboard">${ar ? r.ar : r.en}</a></td><td>${chName(r.ch)}</td><td class="num"><span class="money">${r.price}</span></td><td class="num"><span class="money${neg(r.profit)}">${r.profit}</span></td><td class="num"><span class="money${neg(r.margin)}">${r.margin}%</span></td><td>${badge(t, r.st)}</td><td>${mkCell(t, r.mk)}</td></tr>`).join("");
+  const cards = D.rows.map(r => `<li class="rc"><div class="rc-top"><b>${ar ? r.ar : r.en}</b>${badge(t, r.st)}</div><div class="rc-meta"><span>${chName(r.ch)}</span><span><span class="money">${r.price}</span> ${t.sar}</span>${r.mk ? `<span style="margin-inline-start:auto">${badge(t, r.mk)}</span>` : ""}</div><div class="rc-nums"><span>${t.profit}<span class="money${neg(r.profit)}">${r.profit}</span></span><span>${t.margin}<span class="money${neg(r.margin)}">${r.margin}%</span></span></div></li>`).join("");
+  const sel = (id, label, opts) => `<select class="select" id="${id}" aria-label="${label}">${opts.map(o => `<option>${o}</option>`).join("")}</select>`;
+  const uid = lang + Math.random().toString(36).slice(2, 6);
+  return `<div class="app" dir="${ar ? "rtl" : "ltr"}" lang="${lang}">
+  <aside class="side">
+    <div class="brand"><span class="mark">ه</span><span>${t.hamish}</span></div>
+    <nav class="side-group"><span class="side-label">${t.menu}</span>
+      <a class="nav active" href="#dashboard" aria-current="page">${ic("grid")}${t.dashboard}</a>
+      <a class="nav" href="#dashboard">${ic("box")}${t.products}</a>
+      <a class="nav" href="#dashboard">${ic("search")}${t.market}<span class="count">${D.alerts}</span></a>
+      <a class="nav" href="#dashboard">${ic("gear")}${t.settings}</a>
+    </nav>
+    <div class="side-group"><span class="side-label">${t.tools}</span>
+      <a class="nav" href="#dashboard">${ic("calc")}${t.calc}</a>
+      <a class="nav" href="#dashboard">${ic("sync")}${t.salla}<span class="connected">${t.connected}</span></a>
+    </div>
+    <div class="side-foot">
+      <button class="nav" type="button" lang="${ar ? "en" : "ar"}">${ic("globe")}${t.langOther}</button>
+      <div class="acct"><span class="avatar">D</span><span class="who"><b lang="en">${t.shop}</b><small>${t.owner}</small></span><a class="out" href="#dashboard" aria-label="Sign out">${ic("out")}</a></div>
+    </div>
+  </aside>
+  <div class="topbar">
+    <button class="icon-btn" type="button" aria-label="${t.menu}">${ic("menu")}</button>
+    <div class="brand"><span class="mark">ه</span><span>${t.hamish}</span></div>
+    <button class="icon-btn" type="button" aria-label="${t.market}">${ic("bell")}<span class="count">${D.alerts}</span></button>
+  </div>
+  <main class="main">
+    <header class="page-head">
+      <div><p class="date">${t.date}</p><h1>${t.welcome}</h1><p class="sub">${t.sub}</p></div>
+      <a class="btn btn-primary" href="#dashboard">${ic("plus")}${t.add}</a>
+    </header>
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-top"><span class="chip">${ic("tag")}</span><span class="kpi-label">${t.kListings}</span></div><div class="kpi-num">${D.listings}</div><p class="kpi-sub">${t.kListingsSub}</p></div>
+      <div class="kpi"><div class="kpi-top"><span class="chip loss">${ic("down")}</span><span class="kpi-label">${t.kLoss}</span></div><div class="kpi-num loss">${D.loss}</div><p class="kpi-sub">${t.kLossSub}</p></div>
+      <div class="kpi"><div class="kpi-top"><span class="chip thin">${ic("alert")}</span><span class="kpi-label">${t.kThin}</span></div><div class="kpi-num thin">${D.thin}</div><p class="kpi-sub">${t.kThinSub}</p></div>
+      <div class="kpi"><div class="kpi-top"><span class="chip">${ic("percent")}</span><span class="kpi-label">${t.kAvg}</span></div><div class="kpi-num"><span class="money">${D.avg}%</span></div><p class="kpi-sub">${t.kAvgSub}</p></div>
+    </div>
+    <div class="charts">
+      <div class="card">
+        <div class="card-head"><h2>${t.barsTitle}</h2><span class="key-line"><i></i>${t.thinLine}</span></div>
+        <div class="bars">
+          <div class="plot">${grid}<div class="threshold" style="bottom:${D.thinLine / maxScale * 100}%"></div><div class="cols">${cols}</div></div>
+          <div class="names">${names}</div>
+        </div>
+        <p class="foot">${ic("info")}<span>${t.barsTag}. ${t.barsFoot}</span></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>${t.gaugeTitle}</h2></div>
+        <div class="gauge">${gauge(lang)}<div class="gauge-center"><span class="gauge-big"><bdi>${D.status.ok}</bdi> <small>${t.of} <bdi>${D.listings}</bdi></small></span><span class="gauge-cap">${t.gaugeCap}</span></div></div>
+        <ul class="legend">
+          <li><i style="background:var(--ok)"></i>${t.ok}<b>${D.status.ok}</b></li>
+          <li><i style="background:var(--thin)"></i>${t.thin}<b>${D.status.thin}</b></li>
+          <li><i style="background:var(--loss)"></i>${t.loss}<b>${D.status.loss}</b></li>
+          <li><i style="background:var(--line-strong)"></i>${t.incomplete}<b>${D.status.incomplete}</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>${t.tableTitle}</h2>
+        <div class="filters">${sel("c" + uid, t.channel, [t.allCh, ...D.channels.map(c => ar ? c.ar : c.en)])}${sel("s" + uid, t.status, [t.allSt, t.ok, t.thin, t.loss])}${sel("m" + uid, t.mk, [t.allMk, t.best, t.losing])}</div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th scope="col">${t.product}</th><th scope="col">${t.channel}</th><th scope="col" class="num">${t.price}</th><th scope="col" class="num">${t.profit}</th><th scope="col" class="num">${t.margin} ↑</th><th scope="col">${t.status}</th><th scope="col">${t.mk}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <ul class="row-cards">${cards}</ul>
+      <div class="table-foot"><span>${t.shown}</span><span>${t.estimate}</span></div>
+    </div>
+  </main>
+</div>`;
+}
+
+function render(lang) {
+  document.getElementById("desk").innerHTML = app(lang);
+  document.getElementById("mob").innerHTML = app(lang);
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => render(b.dataset.lang)));
+document.querySelectorAll("[data-i]").forEach(el => { el.insertAdjacentHTML("afterbegin", ic(el.dataset.i)); });
+document.getElementById("badge-demo").innerHTML = ["ok", "thin", "loss"].map(k => badge(T.en, k)).join("")
+  + `<span class="badge b-unknown">${ic("info")}Fees unknown</span>` + badge(T.en, "best")
+  + `<span class="badge b-thin">${ic("alert")}Cheaper competitor</span>` + badge(T.en, "losing");
+render("en");
+</script>

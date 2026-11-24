@@ -1,0 +1,67 @@
+{% load i18n money %}{% comment %}
+The dashboard's two charts, drawn from web/charts.py (no chart library):
+- bar_chart (margin_by_channel): average margin per channel, complete figures only,
+  with the seller's thin-margin line;
+- gauge (status_gauge): half circle of listings by status group.
+Both cover every listing, whatever the table filters. Each chart's numbers are also
+printed as text (bar values and names, the gauge legend), so nothing is colour-only.
+{% endcomment %}<div class="charts">
+  <section class="panel" aria-labelledby="bars-heading">
+    <div class="panel-head">
+      <h2 id="bars-heading" class="panel-title">{% translate "Average margin by channel" %}</h2>
+      <span class="chart-key"><i aria-hidden="true"></i>{% blocktranslate with pct=bar_chart.thin_margin_pct|floatformat:"-2" %}Thin-margin line · <bdi>{{ pct }}%</bdi>{% endblocktranslate %}</span>
+    </div>
+    <div class="bar-chart">
+      <div class="bar-plot">
+        {% for line in bar_chart.gridlines %}
+          <div class="bar-grid{% if forloop.first %} bar-grid-base{% endif %}" style="bottom: {{ line.bottom_pct|stringformat:'.2f' }}%" aria-hidden="true"><span class="bar-grid-label"><span class="money">{{ line.value }}%</span></span></div>
+        {% endfor %}
+        <div class="bar-thin" style="bottom: {{ bar_chart.thin_line_pct|stringformat:'.2f' }}%" aria-hidden="true"></div>
+        <ul class="bar-cols" style="--bars: {{ bar_chart.bars|length }}">
+          {% for bar in bar_chart.bars %}
+            <li class="bar-col">
+              <span class="sr-only">{{ bar.name }}:</span>
+              <span class="bar{% if bar.top %} bar-top{% endif %}" style="height: {{ bar.height_pct|stringformat:'.2f' }}%">
+                <span class="bar-value{% if bar.average is not None and bar.average < 0 %} text-loss{% endif %}">{% if bar.average is not None %}<span class="money">{{ bar.average|money }}%</span>{% else %}<span aria-hidden="true">—</span>{% endif %}</span>
+              </span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+      <ul class="bar-names" style="--bars: {{ bar_chart.bars|length }}" aria-hidden="true">
+        {% for bar in bar_chart.bars %}
+          <li><b>{{ bar.name }}</b>
+            <small>{% if bar.average is None %}{% translate "No complete data yet" %}{% else %}{% blocktranslate count total=bar.total with n=bar.counted %}<bdi>{{ n }}</bdi> of <bdi>{{ total }}</bdi> listing{% plural %}<bdi>{{ n }}</bdi> of <bdi>{{ total }}</bdi> listings{% endblocktranslate %}{% endif %}</small>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% if bar_chart.excluded %}
+      <p class="chart-foot">{% include "partials/icon.html" with name="info" %}<span>{% blocktranslate count n=bar_chart.excluded %}<bdi>{{ n }}</bdi> listing not counted: fees or cost unknown{% plural %}<bdi>{{ n }}</bdi> listings not counted: fees or cost unknown{% endblocktranslate %}</span></p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="gauge-heading">
+    <div class="panel-head">
+      <h2 id="gauge-heading" class="panel-title">{% translate "Profitable listings" %}</h2>
+    </div>
+    <div class="gauge">
+      <svg class="gauge-arcs" viewBox="0 0 240 132" role="img" aria-label="{% blocktranslate count total=gauge.total with ok=gauge.ok %}{{ ok }} of {{ total }} listing is profitable{% plural %}{{ ok }} of {{ total }} listings are profitable{% endblocktranslate %}">
+        <path d="{{ gauge.track }}" class="gauge-track"/>
+        {% for group in gauge.groups %}{% if group.path %}<path d="{{ group.path }}" class="gauge-{{ group.key }}"/>{% endif %}{% endfor %}
+      </svg>
+      <p class="gauge-center" aria-hidden="true">
+        <span class="gauge-big money">{{ gauge.ok }}</span>
+        <span class="gauge-of">{% blocktranslate with total=gauge.total %}of <bdi>{{ total }}</bdi>{% endblocktranslate %}</span>
+      </p>
+    </div>
+    <ul class="gauge-legend">
+      {% for group in gauge.groups %}
+        <li><i class="gauge-dot-{{ group.key }}" aria-hidden="true"></i>
+          {% if group.key == "ok" %}{% translate "Profitable" %}{% elif group.key == "thin" %}{% translate "Thin margin" %}{% elif group.key == "loss" %}{% translate "Loss" %}{% else %}{% translate "Incomplete" %}{% endif %}
+          <b class="money">{{ group.count }}</b>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>

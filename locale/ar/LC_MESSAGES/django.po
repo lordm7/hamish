@@ -803,9 +803,6 @@ msgstr "تكلفة مرتجع واحد"
 # products/form.html
 # =============================================================================
 
-msgid "Add a product"
-msgstr "أضف منتجًا"
-
 msgid "Only a name is required. You can fill in the rest later."
 msgstr "الاسم فقط مطلوب. يمكنك إكمال الباقي لاحقًا."
 
@@ -1447,9 +1444,6 @@ msgstr "سعر البيع شامل الضريبة"
 msgid "Profit you keep"
 msgstr "الربح الذي تحتفظ به"
 
-msgid "Profit per sale"
-msgstr "الربح لكل عملية بيع"
-
 # =============================================================================
 # Styleguide strings (DEBUG only, translated anyway for completeness)
 # =============================================================================
@@ -1564,10 +1558,6 @@ msgstr "مثال توضيحي"
 # Note: The profit_stats version uses identical msgid but through blocktranslate
 # =============================================================================
 
-#, python-format
-msgid "Of the %(price)s SAR price, %(profit)s SAR is profit"
-msgstr "من سعر %(price)s ر.س، الربح %(profit)s ر.س"
-
 # --- Edit and delete a saved cost ---
 
 msgid "Cost saved."
@@ -1608,8 +1598,8 @@ msgid "Your stores"
 msgstr "متاجرك"
 
 #, python-format
-msgid "Last synced %(when)s"
-msgstr "آخر مزامنة %(when)s"
+msgid "Last synced <bdi>%(when)s</bdi>"
+msgstr "آخر مزامنة <bdi>%(when)s</bdi>"
 
 msgid "Not synced yet."
 msgstr "لم تتم المزامنة بعد."
@@ -1881,7 +1871,7 @@ msgid "Squeezed"
 msgstr "هامش مضغوط"
 
 msgid "Losing"
-msgstr "خسارة"
+msgstr "تخسر بسعر المنافس"
 
 msgid "No market data"
 msgstr "لا بيانات سوق"
@@ -2031,3 +2021,691 @@ msgstr "فريق هامش"
 
 msgid "Market check isn't switched on yet."
 msgstr "فحص السوق غير مفعّل بعد."
+
+# =============================================================================
+# landing.html (coral redesign, 2026-11-23)
+# =============================================================================
+
+msgid "Hamish"
+msgstr "هامش"
+
+msgid "Features"
+msgstr "المزايا"
+
+msgid "True profit, per channel"
+msgstr "الربح الحقيقي لكل قناة"
+
+msgid "Know what every sale <em>really</em> leaves you"
+msgstr "اعرف كم يبقى لك <em>فعلاً</em> من كل بيعة"
+
+#, python-format
+msgid "Hamish works out the true profit on each product you sell on Amazon.sa, noon, Salla, Zid and Shopify, after marketplace fees, 15%% VAT, ads and returns. Per product, per channel, with every number explained."
+msgstr "هامش يحسب الربح الحقيقي لكل منتج تبيعه على أمازون السعودية ونون وسلة وزد وشوبيفاي، بعد رسوم المنصة وضريبة القيمة المضافة 15%% والإعلانات والمرتجعات. لكل منتج، على كل قناة، مع شرح كل رقم."
+
+msgid "Get started free"
+msgstr "ابدأ مجانًا"
+
+msgid "Every fee has a source"
+msgstr "لكل رسم مصدر"
+
+#, python-format
+msgid "%(channel)s · verified <bdi>%(date)s</bdi>"
+msgstr "%(channel)s · تم التحقق <bdi>%(date)s</bdi>"
+
+msgid "Hamish · Product page"
+msgstr "هامش · صفحة المنتج"
+
+msgid "Example"
+msgstr "مثال"
+
+msgid "Cheapest competitor"
+msgstr "أرخص منافس"
+
+#, python-format
+msgid "You could charge up to <span class=\"money\">%(price)s</span> SAR and still be the cheapest."
+msgstr "يمكنك رفع سعرك حتى <span class=\"money\">%(price)s</span> ر.س وتبقى الأرخص."
+
+msgid "Your listings"
+msgstr "عروض البيع"
+
+msgid "Wireless earbuds"
+msgstr "سماعات لاسلكية"
+
+msgid "Phone case"
+msgstr "غطاء جوال"
+
+msgid "USB-C cable"
+msgstr "كيبل USB-C"
+
+msgid "Made for the channels Saudi sellers use"
+msgstr "مصمَّم للقنوات التي يبيع عليها البائعون في السعودية"
+
+msgid "Your own shop"
+msgstr "متجرك الخاص"
+
+msgid "A smarter way to price what you sell"
+msgstr "طريقة أذكى لتسعير ما تبيعه"
+
+msgid "Hamish puts every cost between your price and your profit on one screen, so you can see which products and channels really pay."
+msgstr "هامش يضع كل تكلفة بين سعرك وربحك في شاشة واحدة، لترى أي المنتجات والقنوات تربح فعلاً."
+
+msgid "Your products, worst margins first"
+msgstr "منتجاتك، الأضعف هامشًا أولًا"
+
+msgid "Power bank"
+msgstr "شاحن متنقل"
+
+msgid "Every fee counted"
+msgstr "كل الرسوم محسوبة"
+
+msgid "Referral, fulfilment and payment fees for each channel and category."
+msgstr "عمولة البيع ورسوم التوصيل والتخزين ورسوم الدفع لكل قناة وفئة."
+
+msgid "VAT handled"
+msgstr "ضريبة القيمة المضافة محسوبة"
+
+msgid "ZATCA's share comes out before a single riyal counts as profit."
+msgstr "حصة هيئة الزكاة والضريبة والجمارك تُخصم قبل أن يُحسب أي ريال ربحًا."
+
+msgid "Sources you can check"
+msgstr "مصادر يمكنك مراجعتها"
+
+msgid "Every fee shows where it came from and the date we checked it."
+msgstr "كل رسم يوضّح مصدره وتاريخ تحققنا منه."
+
+msgid "Private by design"
+msgstr "خصوصيتك أساس التصميم"
+
+msgid "Your costs and prices stay in your account. Nothing is pooled or shared."
+msgstr "تكاليفك وأسعارك تبقى في حسابك. لا شيء يُجمع أو يُشارك."
+
+msgid "Built on real numbers, not guesses"
+msgstr "مبني على أرقام حقيقية، لا تخمينات"
+
+msgid "Sales channels"
+msgstr "قنوات بيع"
+
+msgid "Amazon.sa, noon, Salla, Zid, Shopify and your own shop."
+msgstr "أمازون السعودية ونون وسلة وزد وشوبيفاي ومتجرك الخاص."
+
+msgid "Prices with or without VAT, for registered and unregistered sellers."
+msgstr "أسعار شاملة الضريبة أو بدونها، للبائع المسجّل وغير المسجّل."
+
+msgid "Fee tables we check"
+msgstr "جداول الرسوم التي نراجعها"
+
+#, python-format
+msgid "verified <bdi>%(date)s</bdi>"
+msgstr "تم التحقق <bdi>%(date)s</bdi>"
+
+msgid "Fee tables are being loaded."
+msgstr "جارٍ تحميل جداول الرسوم."
+
+msgid "Each table links to the channel's own published fees."
+msgstr "كل جدول مرتبط بالرسوم التي تنشرها القناة نفسها."
+
+msgid "Fees with a source"
+msgstr "رسوم لها مصدر"
+
+msgid "Or clearly marked unknown, never guessed."
+msgstr "أو موضّحة بأنها غير معروفة، دون تخمين."
+
+msgid "Made-up fees"
+msgstr "رسوم مختلَقة"
+
+msgid "A fee we can't confirm shows as unknown, never as zero."
+msgstr "الرسم الذي لا نستطيع تأكيده يظهر غير معروف، لا صفرًا."
+
+msgid "Everything you need, in one place"
+msgstr "كل ما تحتاجه في مكان واحد"
+
+msgid "From one product's profit to your whole catalogue, and what your competitors charge."
+msgstr "من ربح منتج واحد إلى كل منتجاتك، وما يطلبه منافسوك."
+
+msgid "Competitor"
+msgstr "المنافس"
+
+msgid "You"
+msgstr "أنت"
+
+msgid "Hamish finds the cheapest competitor for each product and shows what their price would do to your profit. You confirm every match."
+msgstr "هامش يجد أرخص منافس لكل منتج ويوضّح أثر سعره على ربحك. وأنت تؤكد كل تطابق."
+
+msgid "Margin you want"
+msgstr "هامش الربح الذي تريده"
+
+msgid "Price to charge"
+msgstr "السعر المطلوب"
+
+msgid "Target price"
+msgstr "السعر المستهدف"
+
+msgid "Tell Hamish the margin you want and it works out the price, fees and VAT included."
+msgstr "أخبر هامش بهامش الربح الذي تريده، فيحسب لك السعر شاملًا الرسوم والضريبة."
+
+msgid "Worst margins first"
+msgstr "الأضعف هامشًا أولًا"
+
+msgid "One dashboard for every product on every channel, sorted so the problems are at the top."
+msgstr "لوحة واحدة لكل منتج على كل قناة، مرتّبة لتظهر المشكلات في الأعلى."
+
+msgid "Units sold, last 90 days"
+msgstr "الوحدات المباعة، آخر 90 يومًا"
+
+msgid "Actual return rate"
+msgstr "نسبة المرتجعات الفعلية"
+
+msgid "Real sales from Salla"
+msgstr "مبيعات حقيقية من سلة"
+
+msgid "Connect your Salla store read-only. Hamish uses your real orders and return rate, and never stores your customers' details."
+msgstr "اربط متجرك في سلة للقراءة فقط. هامش يستخدم طلباتك ونسبة مرتجعاتك الحقيقية، ولا يحفظ بيانات عملائك أبدًا."
+
+msgid "Numbers in these pictures are examples."
+msgstr "الأرقام في هذه الصور أمثلة."
+
+msgid "Three steps, about five minutes for your first product."
+msgstr "ثلاث خطوات، نحو خمس دقائق لمنتجك الأول."
+
+msgid "Free while Hamish is in beta"
+msgstr "مجاني طوال الفترة التجريبية"
+
+msgid "Every feature, no card, no limit on products or channels. Market check has a small daily limit while it runs on a free search plan."
+msgstr "كل المزايا، بلا بطاقة، وبلا حد للمنتجات أو القنوات. لفحص السوق حد يومي صغير ما دام يعمل على خطة بحث مجانية."
+
+msgid "Beta"
+msgstr "تجريبي"
+
+msgid "Free"
+msgstr "مجاني"
+
+msgid "Unlimited products and channels"
+msgstr "منتجات وقنوات بلا حدود"
+
+msgid "A profit card for every listing"
+msgstr "بطاقة ربح لكل عرض بيع"
+
+msgid "Market check for competitor prices"
+msgstr "فحص السوق لأسعار المنافسين"
+
+msgid "Read-only Salla connection"
+msgstr "ربط سلة للقراءة فقط"
+
+msgid "Arabic and English"
+msgstr "العربية والإنجليزية"
+
+msgid "Go to your dashboard"
+msgstr "اذهب إلى لوحة المتابعة"
+
+msgid "See your real profit in five minutes"
+msgstr "اعرف ربحك الحقيقي في خمس دقائق"
+
+msgid "Add one product, pick your channels, and Hamish shows every fee, line by line."
+msgstr "أضف منتجًا واحدًا واختر قنواتك، وسيعرض لك هامش كل رسم بندًا بندًا."
+
+msgid "Fees, VAT and costs"
+msgstr "الرسوم والضريبة والتكاليف"
+
+msgid "True profit for Saudi sellers, per product and per channel."
+msgstr "الربح الحقيقي للبائعين في السعودية، لكل منتج ولكل قناة."
+
+msgid "Footer"
+msgstr "تذييل الصفحة"
+
+msgid "Account"
+msgstr "الحساب"
+
+msgid "Trust"
+msgstr "الثقة"
+
+# styleguide.html / market partials (were missing before the redesign)
+
+msgid "set by VAT law"
+msgstr "يحددها نظام ضريبة القيمة المضافة"
+
+msgid "Profit"
+msgstr "الربح"
+
+# ---- App frame: sidebar + phone top bar (coral redesign, 2026-11-23)
+msgid "Menu"
+msgstr "القائمة"
+
+msgid "Tools"
+msgstr "أدوات"
+
+msgid "Connected"
+msgstr "متصل"
+
+msgid "Open menu"
+msgstr "افتح القائمة"
+
+msgid "Close menu"
+msgstr "أغلق القائمة"
+
+# ---- Dashboard redesign: header + charts (2026-11-23)
+msgid "Welcome back"
+msgstr "أهلًا بعودتك"
+
+msgid "Average margin by channel"
+msgstr "متوسط الهامش حسب القناة"
+
+msgid "Thin-margin line · <bdi>%(pct)s%%</bdi>"
+msgstr "حد الهامش الضعيف · <bdi>%(pct)s%%</bdi>"
+
+msgid "No complete data yet"
+msgstr "لا بيانات كاملة بعد"
+
+msgid "<bdi>%(n)s</bdi> of <bdi>%(total)s</bdi> listing"
+msgid_plural "<bdi>%(n)s</bdi> of <bdi>%(total)s</bdi> listings"
+msgstr[0] "<bdi>%(n)s</bdi> من <bdi>%(total)s</bdi> عرض"
+msgstr[1] "<bdi>%(n)s</bdi> من <bdi>%(total)s</bdi> عرض"
+msgstr[2] "<bdi>%(n)s</bdi> من <bdi>%(total)s</bdi> عرضين"
+msgstr[3] "<bdi>%(n)s</bdi> من <bdi>%(total)s</bdi> عروض"
+msgstr[4] "<bdi>%(n)s</bdi> من <bdi>%(total)s</bdi> عرضًا"
+msgstr[5] "<bdi>%(n)s</bdi> من <bdi>%(total)s</bdi> عرض"
+
+msgid "Profitable listings"
+msgstr "العروض المربحة"
+
+msgid "%(ok)s of %(total)s listing is profitable"
+msgid_plural "%(ok)s of %(total)s listings are profitable"
+msgstr[0] "العروض المربحة: %(ok)s من %(total)s"
+msgstr[1] "العروض المربحة: %(ok)s من %(total)s"
+msgstr[2] "العروض المربحة: %(ok)s من %(total)s"
+msgstr[3] "العروض المربحة: %(ok)s من %(total)s"
+msgstr[4] "العروض المربحة: %(ok)s من %(total)s"
+msgstr[5] "العروض المربحة: %(ok)s من %(total)s"
+
+msgid "of <bdi>%(total)s</bdi>"
+msgstr "من <bdi>%(total)s</bdi>"
+
+msgid "Incomplete"
+msgstr "بيانات ناقصة"
+
+# ---- Dashboard fixes (2026-11-23)
+msgid "from Salla"
+msgstr "من سلة"
+
+msgid "Who has to register?"
+msgstr "من يلزمه التسجيل؟"
+
+msgid "Amazon.sa"
+msgstr "أمازون السعودية"
+
+msgid "noon"
+msgstr "نون"
+
+msgid "Remember me"
+msgstr "تذكرني"
+
+# Products: list search, quick add, file import (2026-11-24).
+
+msgid "The file is larger than 2 MB. Split it into smaller files."
+msgstr "الملف أكبر من 2 ميغابايت. قسّمه إلى ملفات أصغر."
+
+msgid "Upload an Excel (.xlsx), CSV or PDF file."
+msgstr "ارفع ملف Excel (‎.xlsx) أو CSV أو PDF."
+
+msgid "We couldn't open this Excel file. Save it again as .xlsx and try again."
+msgstr "تعذّر فتح ملف Excel هذا. احفظه مرة أخرى بصيغة ‎.xlsx ثم حاول من جديد."
+
+msgid "We couldn't read this CSV file. Save it as UTF-8 CSV."
+msgstr "تعذّرت قراءة ملف CSV هذا. احفظه بصيغة UTF-8 CSV."
+
+msgid "We couldn't read this PDF. Export the product list as Excel or CSV instead."
+msgstr "تعذّرت قراءة ملف PDF هذا. صدّر قائمة المنتجات كملف Excel أو CSV بدلًا منه."
+
+msgid "No table found in this PDF. Export the product list as Excel or CSV instead."
+msgstr "لم نجد جدولًا في ملف PDF هذا. صدّر قائمة المنتجات كملف Excel أو CSV بدلًا منه."
+
+msgid "This PDF has no selectable text, so it may be a scan. Export the product list as Excel or CSV instead."
+msgstr "ملف PDF هذا لا يحتوي على نص يمكن تحديده، وربما يكون صورة ممسوحة. صدّر قائمة المنتجات كملف Excel أو CSV بدلًا منه."
+
+msgid "This SKU is also on row %(row)d of the file."
+msgstr "رمز SKU هذا موجود أيضًا في الصف %(row)d من الملف."
+
+msgid "The file has more than %(max)d products. Split it into smaller files."
+msgstr "يحتوي الملف على أكثر من %(max)d منتج. قسّمه إلى ملفات أصغر."
+
+msgid "The file has a header row but no products under it."
+msgstr "الملف فيه صف العناوين، لكن لا توجد تحته منتجات."
+
+msgid "We couldn't find the header row. Use the Hamish template: it needs a SKU column and a name column."
+msgstr "لم نجد صف العناوين. استخدم قالب هامش: يحتاج عمودًا لـ SKU وعمودًا للاسم."
+
+msgid "Enter a SKU."
+msgstr "أدخل رمز SKU."
+
+msgid "%(column)s is longer than %(max)d characters."
+msgstr "%(column)s أطول من %(max)d حرفًا."
+
+msgid "%(column)s is not a number."
+msgstr "%(column)s ليس رقمًا."
+
+msgid "%(column)s must be more than 0."
+msgstr "يجب أن يكون %(column)s أكبر من 0."
+
+msgid "Your own code for this product. It must be unique."
+msgstr "رمزك الخاص بهذا المنتج. يجب أن يكون فريدًا."
+
+msgid "The price must be more than 0."
+msgstr "يجب أن يكون السعر أكبر من 0."
+
+msgid "Product list"
+msgstr "قائمة المنتجات"
+
+msgid "<bdi>%(matched)s</bdi> of <bdi>%(total)s</bdi> products"
+msgstr "<bdi>%(matched)s</bdi> من أصل <bdi>%(total)s</bdi> منتج"
+
+msgid "Not listed yet"
+msgstr "غير معروض في أي قناة بعد"
+
+msgid "Page <bdi>%(number)s</bdi> of <bdi>%(total)s</bdi>"
+msgstr "صفحة <bdi>%(number)s</bdi> من <bdi>%(total)s</bdi>"
+
+msgid "No products match these filters"
+msgstr "لا توجد منتجات تطابق هذه التصفية"
+
+msgid "Try a shorter search, or clear the filters to see every product."
+msgstr "جرّب بحثًا أقصر، أو امسح التصفية لعرض كل المنتجات."
+
+msgid "Import products"
+msgstr "استيراد المنتجات"
+
+msgid "Import products from a file"
+msgstr "استيراد المنتجات من ملف"
+
+msgid "Send us your product list and we add every product for you. You check the list first. Nothing is saved until you confirm."
+msgstr "أرسل لنا قائمة منتجاتك وسنضيف كل منتج لك. تراجع القائمة أولًا، ولا يُحفظ شيء حتى تؤكد."
+
+msgid "Download the Excel template. It has one row of column headers."
+msgstr "حمّل قالب Excel. يحتوي على صف واحد بعناوين الأعمدة."
+
+msgid "Download the template"
+msgstr "تحميل القالب"
+
+msgid "Add one row per product. A SKU and a name are required. A selling price in a channel's column lists the product there."
+msgstr "أضف صفًا لكل منتج. رمز SKU والاسم مطلوبان. سعر البيع في عمود القناة يعرض المنتج فيها."
+
+msgid "Upload the file here. Excel (.xlsx), CSV and PDF are accepted, up to 1000 products and 2 MB."
+msgstr "ارفع الملف هنا. نقبل Excel وCSV وPDF، بحد أقصى 1000 منتج و2 ميغابايت."
+
+msgid "Check the preview. Rows with a problem are skipped and the reason is shown next to them."
+msgstr "راجع المعاينة. الصفوف التي فيها مشكلة تُتجاوز، ويظهر السبب بجانبها."
+
+msgid "PDF works when the PDF has a real table with text (not a scan). If a PDF does not work, export the list as Excel or CSV."
+msgstr "ملف PDF يعمل عندما يحتوي على جدول نصي حقيقي (وليس صورة ممسوحة). إن لم يعمل، صدّر القائمة كملف Excel أو CSV."
+
+msgid "Read the file"
+msgstr "اقرأ الملف"
+
+msgid "Check your products"
+msgstr "راجع منتجاتك"
+
+msgid "Upload another file"
+msgstr "ارفع ملفًا آخر"
+
+msgid "Nothing is saved until you confirm."
+msgstr "لا يُحفظ شيء حتى تؤكد."
+
+msgid "Ready to add:"
+msgstr "جاهز للإضافة:"
+
+msgid "Skipped:"
+msgstr "متجاوز:"
+
+msgid "Products in your file"
+msgstr "المنتجات في ملفك"
+
+msgid "Row"
+msgstr "الصف"
+
+msgid "No channel price"
+msgstr "بدون سعر في أي قناة"
+
+msgid "Ready"
+msgstr "جاهز"
+
+msgid "Import from a file"
+msgstr "استيراد من ملف"
+
+msgid "Search"
+msgstr "بحث"
+
+msgid "Name, SKU, barcode, ASIN or noon SKU"
+msgstr "الاسم أو SKU أو الباركود أو ASIN أو noon SKU"
+
+msgid "Where it came from"
+msgstr "مصدر المنتج"
+
+msgid "All products"
+msgstr "كل المنتجات"
+
+msgid "Sort by"
+msgstr "ترتيب حسب"
+
+msgid "Newest first"
+msgstr "الأحدث أولًا"
+
+msgid "Only products with no cost yet"
+msgstr "المنتجات التي ليس لها تكلفة بعد فقط"
+
+msgid "Name, SKU and the channels you sell it on. You can add the cost and the other details next."
+msgstr "الاسم و SKU والقنوات التي تبيع فيها. يمكنك إضافة التكلفة والتفاصيل الأخرى لاحقًا."
+
+msgid "Name and SKU"
+msgstr "الاسم ورمز المنتج"
+
+msgid "Type a price for each channel where you sell this product. Leave the others empty."
+msgstr "اكتب سعر البيع في كل قناة تبيع فيها هذا المنتج، واترك الباقي فارغًا."
+
+msgid "Have a list of many products?"
+msgstr "عندك قائمة فيها منتجات كثيرة؟"
+
+msgid "Import them from an Excel, CSV or PDF file"
+msgstr "استوردها من ملف Excel أو CSV أو PDF"
+
+msgid "Nothing was added: a SKU in your file was just added by someone else. Upload the file again."
+msgstr "لم تُضَف أي منتجات: رمز SKU في ملفك أُضيف للتو من مكان آخر. ارفع الملف من جديد."
+
+msgid "Added %(count)d products from your file."
+msgstr "أُضيف %(count)d منتج من ملفك."
+
+msgid "Product added. Now add its cost, and the details you need for the profit."
+msgstr "أُضيف المنتج. أضف الآن تكلفته والتفاصيل التي تحتاجها لحساب الربح."
+
+msgid "Add %(counter)s product"
+msgid_plural "Add %(counter)s products"
+msgstr[0] "أضف %(counter)s منتج"
+msgstr[1] "أضف %(counter)s منتجًا"
+msgstr[2] "أضف %(counter)s منتجين"
+msgstr[3] "أضف %(counter)s منتجات"
+msgstr[4] "أضف %(counter)s منتجًا"
+msgstr[5] "أضف %(counter)s منتج"
+
+msgid "<bdi>%(total)s</bdi> products"
+msgstr "<bdi>%(total)s</bdi> منتج"
+
+# Market check: compact cards and details dialog (2026-11-24).
+msgid "Review"
+msgstr "مراجعة"
+
+msgid "No price yet"
+msgstr "لا يوجد سعر بعد"
+
+msgid "Your price is above theirs by"
+msgstr "سعرك أعلى من سعرهم بمقدار"
+
+msgid "Your price is below theirs by"
+msgstr "سعرك أقل من سعرهم بمقدار"
+
+msgid "Your price is the same as theirs."
+msgstr "سعرك مساوٍ لسعرهم."
+
+msgid "What to do: keep your price."
+msgstr "ماذا تفعل: أبقِ على سعرك."
+
+msgid "What to do: open the details to check the offers, then decide whether to match their price."
+msgstr "ماذا تفعل: افتح التفاصيل لمراجعة العروض، ثم قرر إن كنت ستطابق سعرهم."
+
+msgid "What to do: matching them would leave less than your target margin. Keep your price or cut your costs."
+msgstr "ماذا تفعل: مطابقة سعرهم ستترك لك هامشًا أقل من هامشك المستهدف. أبقِ على سعرك أو خفّض تكلفتك."
+
+msgid "What to do: matching them would lose money. Keep your price."
+msgstr "ماذا تفعل: مطابقة سعرهم ستخسر المال. أبقِ على سعرك."
+
+msgid "What to do: no competitor price yet. Open the details to check the offers."
+msgstr "ماذا تفعل: لا يوجد سعر منافس بعد. افتح التفاصيل لمراجعة العروض."
+
+msgid "Close"
+msgstr "إغلاق"
+
+# Settings: four sections with a menu (2026-11-24).
+msgid "Settings sections"
+msgstr "أقسام الإعدادات"
+
+msgid "Your business details, your stores, your own fees and your data. The business and fee settings change the profit shown for every product."
+msgstr "تفاصيل نشاطك، ومتاجرك، ورسومك الخاصة، وبياناتك. إعدادات النشاط والرسوم تغيّر الربح الظاهر لكل منتج."
+
+msgid "Your business name, whether you are registered for VAT, and the margins you aim for. Hamish uses them to judge each product's profit."
+msgstr "اسم نشاطك، وهل أنت مسجّل في ضريبة القيمة المضافة، والهامش الذي تستهدفه. يستخدمها هامش لتقييم ربح كل منتج."
+
+msgid "Your own fees"
+msgstr "رسومك الخاصة"
+
+msgid "Your data and privacy"
+msgstr "بياناتك والخصوصية"
+
+msgid "Download a copy of everything Hamish keeps about your account, or delete the account and all its data. Deleting cannot be undone."
+msgstr "نزّل نسخة من كل ما يحتفظ به هامش عن حسابك، أو احذف الحساب وكل بياناته. الحذف لا يمكن التراجع عنه."
+
+msgid "Hamish reads your Salla products and orders, so you do not type them in. It only reads: it never changes your store."
+msgstr "يقرأ هامش منتجاتك وطلباتك من سلة، فلا تحتاج إلى كتابتها بنفسك. هامش يقرأ فقط، ولا يغيّر متجرك أبدًا."
+
+msgid "Your connection to %(store)s has expired, so new sales are not synced. Reconnect to bring them back."
+msgstr "انتهت صلاحية اتصالك بـ %(store)s، لذلك لا تتم مزامنة المبيعات الجديدة. أعد الاتصال لاستعادتها."
+
+msgid "Connecting Salla is not available yet. Hamish's Salla app is not set up on this server."
+msgstr "ربط سلة غير متاح حاليًا. تطبيق هامش في سلة غير مُعدّ على هذا الخادم بعد."
+
+msgid "Only the account owner can connect a store."
+msgstr "فقط مالك الحساب يستطيع ربط متجر."
+
+msgid "If a marketplace or payment gateway charges you less than Hamish's fee tables say, enter your rate here. Hamish uses it instead of the table for that channel, and marks it as entered by you."
+msgstr "إذا كانت بوابة الدفع أو السوق تأخذ منك رسومًا أقل مما تذكره جداول الرسوم في هامش، أدخل نسبتك هنا. يستخدمها هامش بدلًا من الجدول لتلك القناة، ويعلّمها بأنها من إدخالك."
+
+# Settings checklist and tabs (2026-11-24).
+msgid "Your business details, your store, your own fees and your data."
+msgstr "تفاصيل نشاطك ومتجرك ورسومك الخاصة وبياناتك."
+
+msgid "Setup"
+msgstr "الإعداد"
+
+msgid "Check these four items. Only your business details are needed; the rest are optional."
+msgstr "راجع هذه البنود الأربعة. تفاصيل نشاطك وحدها مطلوبة، والباقي اختياري."
+
+msgid "Done"
+msgstr "تم"
+
+msgid "To do"
+msgstr "مطلوب"
+
+msgid "Optional"
+msgstr "اختياري"
+
+msgid "Business details"
+msgstr "تفاصيل النشاط"
+
+msgid "Saved"
+msgstr "محفوظة"
+
+msgid "Your store"
+msgstr "متجرك"
+
+msgid "Connected: %(store)s"
+msgstr "متصل: %(store)s"
+
+msgid "Expired: reconnect to sync new sales"
+msgstr "انتهت الصلاحية: أعد الاتصال لمزامنة المبيعات الجديدة"
+
+msgid "Not connected. Optional."
+msgstr "غير متصل. اختياري."
+
+msgid "Not available yet."
+msgstr "غير متاح حاليًا."
+
+msgid "Products added: %(count)s"
+msgstr "عدد المنتجات: %(count)s"
+
+msgid "Own rates entered: %(count)s"
+msgstr "عدد الرسوم الخاصة المدخلة: %(count)s"
+
+msgid "None entered. Optional: the fee tables are used."
+msgstr "لم يُدخل شيء. اختياري: تُستخدم جداول الرسوم."
+
+# Landing page restructure (2026-11-24).
+msgid "Everything that changes your profit, in one place"
+msgstr "كل ما يغيّر ربحك، في مكان واحد"
+
+msgid "Marketplace fees, VAT, shipping, ads and returns, each on its own line."
+msgstr "رسوم المنصات والضريبة والشحن والإعلانات والمرتجعات، كل واحدة في سطر منفصل."
+
+msgid "See the cheapest competitor price for each product, and what to do about your own."
+msgstr "اعرف أرخص سعر للمنافسين لكل منتج، وماذا تفعل بسعرك."
+
+msgid "Enter the margin you want and get the price to charge for it."
+msgstr "أدخل الهامش الذي تريده، واعرف السعر الذي تبيع به."
+
+msgid "Connect your Salla store read-only and use your real orders and return rate."
+msgstr "اربط متجرك في سلة للقراءة فقط، واستخدم طلباتك الحقيقية ونسبة مرتجعاتك."
+
+msgid "Built on published fee tables"
+msgstr "مبنية على جداول الرسوم المنشورة"
+
+msgid "Each fee comes from the channel's published table or from your own rates, with its date. A fee we cannot confirm shows as unknown, never as zero."
+msgstr "كل رسم يأتي من جدول القناة المنشور أو من رسومك الخاصة، مع تاريخه. الرسم الذي لا نستطيع تأكيده يظهر كغير معروف، وليس صفرًا أبدًا."
+
+msgid "Example, at a margin of"
+msgstr "مثال، عند هامش"
+
+msgid "to charge"
+msgstr "تبيع بسعر"
+
+# Calculator header and step lines (2026-11-24).
+msgid "See what one sale really leaves you, line by line. Enter your costs and price, and Hamish takes off the fees and 15%% VAT. Nothing you type is saved."
+msgstr "اعرف ما يتبقى لك من كل بيعة، سطرًا بسطر. أدخل تكاليفك وسعرك، وسيخصم هامش الرسوم وضريبة القيمة المضافة 15%. ولا يُحفظ شيء مما تكتبه."
+
+msgid "No account needed."
+msgstr "لا حاجة إلى حساب."
+
+msgid "Your cost per unit, before you sell it."
+msgstr "تكلفتك للوحدة قبل البيع."
+
+msgid "The marketplace decides its fees."
+msgstr "القناة هي التي تحدد رسومها."
+
+msgid "What the customer pays, VAT included."
+msgstr "ما يدفعه العميل، شامل الضريبة."
+
+# Calculator v3: short form with a More details section (2026-11-24).
+msgid "More details"
+msgstr "تفاصيل أكثر"
+
+msgid "Optional. Makes the profit exact."
+msgstr "اختياري. يجعل الربح دقيقًا."
+
+msgid "Costs"
+msgstr "التكاليف"
+
+msgid "Channel and fees"
+msgstr "القناة والرسوم"
+
+msgid "VAT"
+msgstr "ضريبة القيمة المضافة"
+
+msgid "Returns and target"
+msgstr "المرتجعات والهدف"
+
+# Sidebar: signed-in sellers see "Profit calculator" (2026-11-24).
+msgid "Profit calculator"
+msgstr "حاسبة الربح"

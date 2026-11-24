@@ -2,8 +2,8 @@
 The product page's cost panel: today's landed cost in SAR, the cost history, and the
 "add a new cost" form. HTMX replaces this whole section (id="costs-section") after a
 cost is saved. Context: see web/views/products.py costs_context().
-{% endcomment %}<section id="costs-section" class="flex flex-col gap-4" aria-labelledby="costs-heading">
-  <h2 id="costs-heading" class="text-xl">{% translate "Cost per unit" %}</h2>
+{% endcomment %}<section id="costs-section" class="panel" aria-labelledby="costs-heading">
+  <h2 id="costs-heading" class="panel-title">{% translate "Cost per unit" %}</h2>
 
   {# Salla's own cost price: never used until the seller confirms it. #}
   {% if suggested_cost is not None %}
@@ -22,9 +22,9 @@ cost is saved. Context: see web/views/products.py costs_context().
   {% endif %}
 
   {% if cost_in_effect %}
-    <div class="ledger">
+    <div>
       <p class="stat-label">{% translate "Landed cost today" %}</p>
-      <p class="stat-value mt-1">{% include "partials/amount.html" with value=landed_cost_sar %}</p>
+      <p class="cost-now-value mt-1">{% include "partials/amount.html" with value=landed_cost_sar %}</p>
       {# Shown only when the engine's landed cost differs from what was paid: a #}
       {# VAT-registered seller reclaims the VAT in VAT-inclusive costs. #}
       {% if paid_sar is not None %}
@@ -42,17 +42,17 @@ cost is saved. Context: see web/views/products.py costs_context().
         </p>
       {% endif %}
       <p class="mt-1 text-sm text-ink-soft">{% blocktranslate with date=cost_in_effect.effective_from|date:"j M Y" %}In use since <bdi>{{ date }}</bdi>{% endblocktranslate %}</p>
-      <dl class="mt-4 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
-        <dt class="text-ink-soft">{% translate "Purchase price" %}</dt>
-        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.purchase unit=cost_in_effect.currency %}</dd>
-        <dt class="text-ink-soft">{% translate "Shipping to you" %}</dt>
-        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.inbound_shipping unit=cost_in_effect.currency %}</dd>
-        <dt class="text-ink-soft">{% translate "Customs and duties" %}</dt>
-        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.customs unit=cost_in_effect.currency %}</dd>
-        <dt class="text-ink-soft">{% translate "Packaging" %}</dt>
-        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.packaging unit=cost_in_effect.currency %}</dd>
-        <dt class="text-ink-soft">{% translate "Other costs" %}</dt>
-        <dd class="text-end">{% include "partials/amount.html" with value=cost_in_effect.other unit=cost_in_effect.currency %}</dd>
+      <dl class="detail-list mt-4">
+        <dt>{% translate "Purchase price" %}</dt>
+        <dd>{% include "partials/amount.html" with value=cost_in_effect.purchase unit=cost_in_effect.currency %}</dd>
+        <dt>{% translate "Shipping to you" %}</dt>
+        <dd>{% include "partials/amount.html" with value=cost_in_effect.inbound_shipping unit=cost_in_effect.currency %}</dd>
+        <dt>{% translate "Customs and duties" %}</dt>
+        <dd>{% include "partials/amount.html" with value=cost_in_effect.customs unit=cost_in_effect.currency %}</dd>
+        <dt>{% translate "Packaging" %}</dt>
+        <dd>{% include "partials/amount.html" with value=cost_in_effect.packaging unit=cost_in_effect.currency %}</dd>
+        <dt>{% translate "Other costs" %}</dt>
+        <dd>{% include "partials/amount.html" with value=cost_in_effect.other unit=cost_in_effect.currency %}</dd>
       </dl>
     </div>
   {% elif cost_history %}
@@ -65,35 +65,28 @@ cost is saved. Context: see web/views/products.py costs_context().
   <div id="cost-edit-slot"></div>
 
   {% if cost_history %}
-    <div class="table-wrap">
-      <table class="table">
-        <caption class="sr-only">{% translate "Cost history" %}</caption>
-        <thead><tr>
-          <th scope="col">{% translate "From" %}</th>
-          <th scope="col" class="num">{% translate "Cost" %}</th>
-          <th scope="col" class="num">{% translate "Paid in SAR" %}</th>
-          <th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th>
-        </tr></thead>
-        <tbody>
-          {% for cost in cost_history %}
-            <tr>
-              <td>
-                <bdi>{{ cost.effective_from|date:"j M Y" }}</bdi>
-                {% if cost.is_in_effect %}<span class="badge badge-ok ms-1">{% include "partials/icon.html" with name="check" %}{% translate "In use" %}</span>{% elif cost.is_upcoming %}<span class="badge badge-unknown ms-1">{% include "partials/icon.html" with name="info" %}{% translate "Upcoming" %}</span>{% endif %}
-              </td>
-              <td class="num">{% include "partials/amount.html" with value=cost.total unit=cost.currency %}</td>
-              <td class="num">{% include "partials/amount.html" with value=cost.total_sar hide_unit=True %}</td>
-              <td class="text-end whitespace-nowrap">
-                {% url 'cost_edit' cost.pk as edit_url %}
-                {% url 'cost_delete' cost.pk as delete_url %}
-                <a class="btn btn-quiet btn-sm" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#cost-edit-slot" hx-swap="innerHTML">{% translate "Edit" %}<span class="sr-only"> {% blocktranslate with date=cost.effective_from|date:"j M Y" %}cost from {{ date }}{% endblocktranslate %}</span></a>
-                {% blocktranslate asvar confirm_text with date=cost.effective_from|date:"j M Y" %}Delete the cost from {{ date }}?{% endblocktranslate %}
-                <a class="btn btn-quiet btn-sm text-loss" href="{{ delete_url }}" hx-post="{{ delete_url }}" hx-confirm="{{ confirm_text }}" hx-target="#costs-section" hx-swap="outerHTML">{% translate "Delete" %}<span class="sr-only"> {% blocktranslate with date=cost.effective_from|date:"j M Y" %}cost from {{ date }}{% endblocktranslate %}</span></a>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div>
+      <h3 class="stat-label">{% translate "Cost history" %}</h3>
+      <ul class="cost-list mt-1">
+        {% for cost in cost_history %}
+          <li class="cost-item">
+            <p class="cost-item-when">
+              <bdi>{{ cost.effective_from|date:"j M Y" }}</bdi>
+              {% if cost.is_in_effect %}<span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "In use" %}</span>{% elif cost.is_upcoming %}<span class="badge badge-unknown">{% include "partials/icon.html" with name="info" %}{% translate "Upcoming" %}</span>{% endif %}
+            </p>
+            <p class="cost-item-sub">
+              {% include "partials/amount.html" with value=cost.total unit=cost.currency %}{% if cost.currency != "SAR" %} &asymp; {% include "partials/amount.html" with value=cost.total_sar %}{% endif %}
+            </p>
+            <div class="cost-item-actions">
+              {% url 'cost_edit' cost.pk as edit_url %}
+              {% url 'cost_delete' cost.pk as delete_url %}
+              <a class="btn btn-quiet btn-sm" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#cost-edit-slot" hx-swap="innerHTML">{% translate "Edit" %}<span class="sr-only"> {% blocktranslate with date=cost.effective_from|date:"j M Y" %}cost from {{ date }}{% endblocktranslate %}</span></a>
+              {% blocktranslate asvar confirm_text with date=cost.effective_from|date:"j M Y" %}Delete the cost from {{ date }}?{% endblocktranslate %}
+              <a class="btn btn-quiet btn-sm text-loss" href="{{ delete_url }}" hx-post="{{ delete_url }}" hx-confirm="{{ confirm_text }}" hx-target="#costs-section" hx-swap="outerHTML">{% translate "Delete" %}<span class="sr-only"> {% blocktranslate with date=cost.effective_from|date:"j M Y" %}cost from {{ date }}{% endblocktranslate %}</span></a>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
     </div>
   {% endif %}
 

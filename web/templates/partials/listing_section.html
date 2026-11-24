@@ -5,7 +5,7 @@ edited or removed. With oob set, it is sent as an out-of-band swap (the market
 "Set price" action). Context: see web/views/products.py listings_context().
 {% endcomment %}<section id="listings-section"{% if oob %} hx-swap-oob="true"{% endif %} class="flex flex-col gap-4" aria-labelledby="listings-heading">
   <div class="flex flex-wrap items-baseline justify-between gap-3">
-    <h2 id="listings-heading" class="text-xl">{% translate "Where you sell it" %}</h2>
+    <h2 id="listings-heading" class="text-lg">{% translate "Where you sell it" %}</h2>
     {% if listings %}<p class="text-sm text-ink-soft">{% blocktranslate count counter=listings|length %}{{ counter }} channel{% plural %}{{ counter }} channels{% endblocktranslate %}</p>{% endif %}
   </div>
 

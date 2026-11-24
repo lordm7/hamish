@@ -175,6 +175,8 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 # The nav bell count (only for logged-in sellers).
                 "market.context_processors.market_bell",
+                # The app sidebar's Salla status (only for logged-in sellers, lazy).
+                "web.context_processors.app_frame",
             ],
         },
     },
@@ -198,6 +200,8 @@ AUTHENTICATION_BACKENDS = [
 # Sellers log in with email + password only (no usernames).
 ACCOUNT_LOGIN_METHODS = {"email"}
 ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+# Our sign-in form: allauth's, with "Remember me" worded like the rest of the app.
+ACCOUNT_FORMS = {"login": "web.auth_forms.LoginForm"}
 # "optional" in dev (no inbox needed), "mandatory" in production. Override with the env var.
 ACCOUNT_EMAIL_VERIFICATION = env(
     "ACCOUNT_EMAIL_VERIFICATION", default="optional" if DEBUG else "mandatory"

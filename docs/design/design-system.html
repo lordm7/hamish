@@ -1,0 +1,477 @@
+<title>Hamish Coral System</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@500;600;700&family=Inter:wght@400;500;600&family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+<style>
+/* Layout: one centred column (1120px), sections separated by generous air, like the Humify shot.
+   Single light look by choice: Hamish has no dark mode, so every colour is set explicitly. */
+:root {
+  color-scheme: light;
+
+  /* Brand: coral */
+  --coral-50:  #FFF5F3;   /* page glow, softest */
+  --coral-100: #FDE8E4;   /* hero glow, icon chips */
+  --coral-200: #F9CFC8;   /* borders on coral washes */
+  --coral-400: #F27A6E;   /* glow centre, charts */
+  --coral-500: #DE4F42;   /* buttons, highlights (white text 4.9:1) */
+  --coral-600: #C4402F;   /* hover / pressed */
+  --coral-700: #A8362A;   /* coral text and links on white (6.4:1) */
+
+  /* Neutrals: cool greys, like the shot */
+  --ink:        #14161C;  /* headings, dark button */
+  --ink-soft:   #4A4F5C;  /* body text */
+  --ink-faint:  #6B7180;  /* captions, labels */
+  --line:       #E7E8EC;  /* card borders */
+  --line-strong:#D3D5DC;
+  --paper:      #F7F7F9;  /* page background bands */
+  --surface:    #FFFFFF;  /* cards */
+
+  /* Status: colour + icon + word, never colour alone */
+  --ok:       #17633E;  --ok-wash:      #E2F1E8;
+  --thin:     #855000;  --thin-wash:    #FAEFD9;
+  --loss:     #9F1D2B;  --loss-wash:    #F9E4E7;   /* crimson: darker and bluer than coral */
+  --unknown:  #56646A;  --unknown-wash: #ECEEEF;
+
+  /* Type */
+  --font-display: "Urbanist", "Readex Pro", system-ui, sans-serif;
+  --font-body: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-display-ar: "Readex Pro", "Urbanist", system-ui, sans-serif;
+  --font-body-ar: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+
+  /* Radius + shadow */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px; --r-pill: 999px;
+  --shadow-card: 0 1px 2px rgba(20,22,28,.04), 0 4px 16px rgba(20,22,28,.04);
+  --shadow-float: 0 2px 6px rgba(20,22,28,.06), 0 16px 40px rgba(20,22,28,.10);
+  --shadow-coral: 0 6px 18px rgba(222,79,66,.28);
+}
+
+* { box-sizing: border-box; }
+body { background: var(--surface); color: var(--ink-soft); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, h4 { font-family: var(--font-display); color: var(--ink); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+p { margin: 0; }
+[dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] h4 { font-family: var(--font-display-ar); letter-spacing: 0; }
+[dir="rtl"] { font-family: var(--font-body-ar); }
+.num, .money { font-variant-numeric: tabular-nums; }
+.money { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+.money small { font-size: .7em; color: var(--ink-faint); font-weight: 500; margin-inline-start: 2px; }
+a { color: var(--coral-700); }
+:focus-visible { outline: 2px solid var(--coral-500); outline-offset: 2px; }
+
+/* ---------- page header ---------- */
+.top { background: radial-gradient(120% 90% at 100% 0%, var(--coral-100) 0%, rgba(253,232,228,0) 55%), var(--surface);
+  margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 56px); padding-bottom: 48px; border-bottom: 1px solid var(--line); }
+.top .wrap { display: grid; gap: 14px; }
+.top h1 { font-size: clamp(2rem, 4.5vw, 3rem); font-weight: 600; line-height: 1.1; }
+.top h1 em { font-style: normal; color: var(--coral-500); }
+.top p { max-width: 62ch; font-size: 1.05rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- sections ---------- */
+section { padding-block: 56px; border-bottom: 1px solid var(--line); }
+section > .wrap { display: grid; gap: 28px; }
+.sec-head { display: grid; gap: 6px; max-width: 70ch; }
+.sec-head h2 { font-size: 1.75rem; font-weight: 600; }
+.label { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-faint); }
+
+/* ---------- swatches ---------- */
+.swatch-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.swatch { border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+.swatch .chip { height: 72px; }
+.swatch .info { padding: 10px 12px; display: grid; gap: 2px; font-size: .8rem; }
+.swatch .info b { color: var(--ink); font-weight: 600; font-size: .85rem; }
+.swatch .info code { color: var(--ink-faint); font-size: .75rem; }
+
+/* ---------- type ---------- */
+.type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.type-card { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; display: grid; gap: 16px; align-content: start; min-width: 0; background: var(--surface); }
+.scale { display: grid; gap: 10px; }
+.scale-row { display: grid; grid-template-columns: 72px 1fr; align-items: baseline; gap: 12px; min-width: 0; }
+.scale-row .label { white-space: nowrap; }
+.scale-row > :last-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- components ---------- */
+.comp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.panel { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; display: grid; gap: 16px; align-content: start; background: var(--surface); min-width: 0; }
+.panel.sunk { background: var(--paper); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; font: 600 .9rem/1 var(--font-body); padding: 12px 18px; border-radius: var(--r-sm); border: 1px solid transparent; cursor: pointer; text-decoration: none; transition: background-color .15s, box-shadow .15s, transform .15s; }
+[dir="rtl"] .btn { font-family: var(--font-body-ar); }
+.btn svg { width: 15px; height: 15px; }
+[dir="rtl"] .btn svg { transform: scaleX(-1); }
+.btn-primary { background: var(--coral-500); color: #fff; box-shadow: var(--shadow-coral); }
+.btn-primary:hover { background: var(--coral-600); }
+.btn-dark { background: var(--ink); color: #fff; }
+.btn-dark:hover { background: #2A2D36; }
+.btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+.btn-ghost:hover { border-color: var(--ink-faint); }
+.btn-sm { padding: 8px 12px; font-size: .8rem; }
+@media (prefers-reduced-motion: no-preference) { .btn-primary:hover { transform: translateY(-1px); } }
+
+.eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: var(--r-pill); border: 1px solid var(--coral-200); background: var(--surface); font-size: .78rem; font-weight: 500; color: var(--ink); }
+.eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--coral-500); }
+
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--r-pill); font-size: .78rem; font-weight: 600; }
+.badge svg { width: 12px; height: 12px; }
+.b-ok { background: var(--ok-wash); color: var(--ok); }
+.b-thin { background: var(--thin-wash); color: var(--thin); }
+.b-loss { background: var(--loss-wash); color: var(--loss); }
+.b-unknown { background: var(--unknown-wash); color: var(--unknown); }
+
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 10px 10px 18px; border-radius: var(--r-md); background: rgba(255,255,255,.85); border: 1px solid var(--line); box-shadow: var(--shadow-card); flex-wrap: wrap; }
+[dir="rtl"] .nav { padding: 10px 18px 10px 10px; }
+.brand { display: flex; align-items: center; gap: 8px; font-family: var(--font-display); font-weight: 700; color: var(--ink); }
+.brand .mark { width: 26px; height: 26px; border-radius: 50%; background: var(--coral-500); display: grid; place-items: center; color: #fff; font: 700 .8rem/1 var(--font-display-ar); }
+.nav-links { display: flex; gap: 20px; font-size: .82rem; color: var(--ink-faint); flex-wrap: wrap; }
+.nav-links span:first-child { color: var(--ink); font-weight: 600; }
+
+.feature { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px 20px; display: grid; gap: 8px; justify-items: center; text-align: center; background: var(--surface); }
+.icon-chip { width: 44px; height: 44px; border-radius: 50%; background: var(--coral-100); display: grid; place-items: center; color: var(--coral-500); margin-bottom: 6px; }
+.icon-chip svg { width: 20px; height: 20px; }
+.feature h4 { font-size: 1.05rem; font-weight: 600; }
+.feature p { font-size: .85rem; color: var(--ink-faint); max-width: 26ch; }
+
+.stat { display: grid; gap: 2px; }
+.stat .big { font-family: var(--font-display); font-size: 2.2rem; font-weight: 600; color: var(--coral-500); line-height: 1.1; }
+.stat b { color: var(--ink); font-size: .9rem; font-weight: 600; }
+.stat p { font-size: .8rem; color: var(--ink-faint); }
+
+.field { display: grid; gap: 6px; }
+.field label { font-size: .82rem; font-weight: 500; color: var(--ink); }
+.field input { font: 500 .95rem var(--font-body); padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--ink); background: var(--surface); width: 100%; }
+.field input:focus { outline: none; border-color: var(--coral-500); box-shadow: 0 0 0 3px var(--coral-100); }
+.field .hint { font-size: .76rem; color: var(--ink-faint); }
+
+/* profit card (the product's own detail) */
+.profit { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-float); padding: 20px; display: grid; gap: 10px; }
+.profit-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.profit-head h4 { font-size: 1rem; font-weight: 600; }
+.line-item { display: flex; justify-content: space-between; gap: 12px; font-size: .86rem; padding-block: 6px; border-bottom: 1px dashed var(--line); }
+.line-item .src { display: block; font-size: .72rem; color: var(--ink-faint); }
+.line-item .neg { color: var(--loss); }
+.keep { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 6px; flex-wrap: wrap; }
+.keep b { font-family: var(--font-display); color: var(--ink); font-size: 1rem; }
+.keep .money { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--ok); }
+.split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
+.split i { display: block; }
+
+/* verdict rows (market check) */
+.verdict { border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface); }
+.verdict .t { display: grid; gap: 2px; font-size: .85rem; }
+.verdict .t b { color: var(--ink); }
+
+/* pricing card */
+.price { border-radius: var(--r-lg); padding: 24px; display: grid; gap: 12px; background: var(--coral-500); color: #fff; box-shadow: var(--shadow-coral); }
+.price h4 { color: #fff; font-size: 1.05rem; }
+.price .amt { font-family: var(--font-display); font-size: 2.3rem; font-weight: 600; line-height: 1; }
+.price ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: .86rem; }
+.price li::before { content: "✓"; margin-inline-end: 8px; }
+.price .btn { background: #fff; color: var(--coral-700); justify-content: center; }
+.price .tag { justify-self: start; background: rgba(255,255,255,.2); border-radius: var(--r-pill); padding: 3px 10px; font-size: .72rem; font-weight: 600; }
+
+/* CTA banner with dotted coral field */
+.cta { border-radius: var(--r-xl); padding: 36px; background-color: var(--coral-50); background-image: radial-gradient(var(--coral-200) 1.2px, transparent 1.3px); background-size: 14px 14px; display: grid; gap: 14px; justify-items: start; }
+.cta h3 { font-size: 1.7rem; font-weight: 600; max-width: 18ch; line-height: 1.2; }
+.cta p { max-width: 46ch; }
+
+/* hero glow sample */
+.glow { border-radius: var(--r-xl); min-height: 220px; display: grid; place-items: center; text-align: center; padding: 32px 20px; gap: 12px;
+  background: radial-gradient(70% 90% at 100% 100%, var(--coral-400) 0%, rgba(242,122,110,0) 60%), radial-gradient(60% 60% at 85% 20%, var(--coral-100) 0%, rgba(253,232,228,0) 70%), linear-gradient(180deg, var(--coral-50), var(--surface)); border: 1px solid var(--line); }
+.glow h3 { font-size: clamp(1.5rem, 3.5vw, 2.3rem); font-weight: 600; line-height: 1.15; }
+.glow h3 em { font-style: normal; color: var(--coral-500); }
+
+/* tokens table */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+table { width: 100%; border-collapse: collapse; font-size: .84rem; min-width: 560px; }
+th, td { text-align: start; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: var(--paper); color: var(--ink); font-weight: 600; font-size: .78rem; }
+tr:last-child td { border-bottom: 0; }
+td code { font-size: .78rem; color: var(--ink); }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.notes { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.notes li { padding-inline-start: 18px; position: relative; }
+.notes li::before { content: ""; position: absolute; inset-inline-start: 0; top: .65em; width: 7px; height: 7px; border-radius: 2px; background: var(--coral-500); }
+
+@media (max-width: 760px) {
+  .type-grid, .two { grid-template-columns: 1fr; }
+  .cta { padding: 24px; }
+}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="meta"><span class="eyebrow">Design system v2 · Coral</span></div>
+    <h1>Hamish, in <em>coral</em></h1>
+    <p>Colours, type and components for the new landing page and, later, the whole app. Layout and feel follow the Humify shot; the content and the screens are Hamish's own. Every piece works in Arabic (right to left) and English.</p>
+  </div>
+</header>
+
+<!-- ================= COLOUR ================= -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">01 · Colour</span>
+      <h2>Brand coral</h2>
+      <p>Coral is for actions and highlights: buttons, the hero glow, icon chips, key numbers in marketing. It never means "bad". Button coral is darkened just enough for white text to pass contrast (4.9:1).</p>
+    </div>
+    <div class="swatch-row">
+      <div class="swatch"><div class="chip" style="background:var(--coral-50)"></div><div class="info"><b>Coral 50</b><code>#FFF5F3</code>Page glow</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--coral-100)"></div><div class="info"><b>Coral 100</b><code>#FDE8E4</code>Hero glow, icon chips</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--coral-200)"></div><div class="info"><b>Coral 200</b><code>#F9CFC8</code>Borders on coral</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--coral-400)"></div><div class="info"><b>Coral 400</b><code>#F27A6E</code>Glow centre, charts</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--coral-500)"></div><div class="info"><b>Coral 500</b><code>#DE4F42</code>Buttons, highlights</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--coral-600)"></div><div class="info"><b>Coral 600</b><code>#C4402F</code>Hover, pressed</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--coral-700)"></div><div class="info"><b>Coral 700</b><code>#A8362A</code>Links, coral text</div></div>
+    </div>
+
+    <div class="sec-head"><h2>Neutrals</h2><p>Cool greys, as in the shot. Pure white cards on a very light grey page band.</p></div>
+    <div class="swatch-row">
+      <div class="swatch"><div class="chip" style="background:var(--ink)"></div><div class="info"><b>Ink</b><code>#14161C</code>Headings, dark button</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--ink-soft)"></div><div class="info"><b>Ink soft</b><code>#4A4F5C</code>Body text</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--ink-faint)"></div><div class="info"><b>Ink faint</b><code>#6B7180</code>Captions, labels</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--line-strong)"></div><div class="info"><b>Line strong</b><code>#D3D5DC</code>Inputs</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--line)"></div><div class="info"><b>Line</b><code>#E7E8EC</code>Card borders</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--paper)"></div><div class="info"><b>Paper</b><code>#F7F7F9</code>Page bands</div></div>
+      <div class="swatch"><div class="chip" style="background:var(--surface); border-bottom:1px solid var(--line)"></div><div class="info"><b>Surface</b><code>#FFFFFF</code>Cards</div></div>
+    </div>
+
+    <div class="sec-head"><h2>Profit status</h2><p>Unchanged rule: always colour + icon + word. Loss moves to a darker, bluer crimson so it can never be mistaken for a coral button.</p></div>
+    <div class="swatch-row">
+      <div class="swatch"><div class="chip" style="background:var(--ok)"></div><div class="info"><b>Profitable</b><code>#17633E · wash #E2F1E8</code></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--thin)"></div><div class="info"><b>Thin margin</b><code>#855000 · wash #FAEFD9</code></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--loss)"></div><div class="info"><b>Loss</b><code>#9F1D2B · wash #F9E4E7</code></div></div>
+      <div class="swatch"><div class="chip" style="background:var(--unknown)"></div><div class="info"><b>Unknown</b><code>#56646A · wash #ECEEEF</code></div></div>
+    </div>
+    <div class="panel sunk">
+      <span class="label">Side by side: coral never sits where loss does</span>
+      <div class="row">
+        <a class="btn btn-primary" href="#components">Start free <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+        <span class="badge b-loss"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2v8M3 7l3 3 3-3"/></svg>Loss</span>
+        <span class="money num" style="color:var(--loss);font-weight:600">−5.52 <small>SAR</small></span>
+        <span class="badge b-ok"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 6.5 5 9l4.5-6"/></svg>Profitable</span>
+        <span class="badge b-thin"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 1.8 10.6 10H1.4z"/><path d="M6 5v2.3"/></svg>Thin margin</span>
+        <span class="badge b-unknown"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="4.5"/><path d="M6 5.5v3M6 3.6v.1"/></svg>Fees unknown</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TYPE ================= -->
+<section style="background:var(--paper)">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">02 · Type</span>
+      <h2>Two languages, one voice</h2>
+      <p>English headings use Urbanist, the rounded geometric face from the shot. Arabic headings use Readex Pro, a geometric Arabic face with the same open, friendly shapes. Body text is Inter in English and IBM Plex Sans Arabic in Arabic (the Arabic face Hamish already uses). All four are free on Google Fonts.</p>
+    </div>
+    <div class="type-grid">
+      <div class="type-card">
+        <span class="label">English · Urbanist + Inter</span>
+        <div class="scale">
+          <div class="scale-row"><span class="label">Display 48</span><h1 style="font-size:clamp(1.9rem,4vw,3rem);font-weight:600;line-height:1.1">Know what every sale <span style="color:var(--coral-500)">really</span> leaves you</h1></div>
+          <div class="scale-row"><span class="label">H2 32</span><h2 style="font-size:2rem;font-weight:600">Everything in one dashboard</h2></div>
+          <div class="scale-row"><span class="label">H3 20</span><h3 style="font-size:1.25rem;font-weight:600">Market check</h3></div>
+          <div class="scale-row"><span class="label">Body 16</span><p style="font-size:1rem">Hamish works out the true profit on each product you sell, after marketplace fees, 15% VAT, ads and returns.</p></div>
+          <div class="scale-row"><span class="label">Small 13</span><p style="font-size:.82rem;color:var(--ink-faint)">Fee table verified 21 Nov 2026 · Source: Amazon.sa</p></div>
+          <div class="scale-row"><span class="label">Number</span><p style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:var(--ink)"><span class="money">17.00 <small>SAR</small></span></p></div>
+        </div>
+      </div>
+      <div class="type-card" dir="rtl" lang="ar">
+        <span class="label">العربية · Readex Pro + IBM Plex Sans Arabic</span>
+        <div class="scale">
+          <div class="scale-row"><span class="label">Display</span><h1 style="font-size:clamp(1.8rem,3.8vw,2.8rem);font-weight:600;line-height:1.3">اعرف كم يبقى لك <span style="color:var(--coral-500)">فعلاً</span> من كل بيعة</h1></div>
+          <div class="scale-row"><span class="label">H2</span><h2 style="font-size:1.9rem;font-weight:600">كل شيء في لوحة واحدة</h2></div>
+          <div class="scale-row"><span class="label">H3</span><h3 style="font-size:1.25rem;font-weight:600">فحص السوق</h3></div>
+          <div class="scale-row"><span class="label">Body</span><p style="font-size:1rem">يحسب هامش الربح الحقيقي لكل منتج تبيعه، بعد رسوم المنصات وضريبة القيمة المضافة ١٥٪ والإعلانات والمرتجعات.</p></div>
+          <div class="scale-row"><span class="label">Small</span><p style="font-size:.82rem;color:var(--ink-faint)">جدول الرسوم موثّق في ٢١ نوفمبر ٢٠٢٦ · المصدر: Amazon.sa</p></div>
+          <div class="scale-row"><span class="label">Number</span><p style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;color:var(--ink)"><span class="money">17.00 <small>SAR</small></span></p></div>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:.85rem;color:var(--ink-faint)">Amounts and dates always sit in a left-to-right island inside Arabic text, so "17.00 SAR" and "23/11/2026" never get scrambled (this also fixes the Arabic date bug we saw on the Market page).</p>
+  </div>
+</section>
+
+<!-- ================= SHAPE ================= -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">03 · Shape</span>
+      <h2>Radius, shadow, spacing</h2>
+      <p>Soft corners and very light shadows, like the shot. Shadows are kept for things that float (the nav, the hero screenshot, popovers); ordinary cards only get a border.</p>
+    </div>
+    <div class="comp-grid">
+      <div class="panel"><span class="label">Radius</span>
+        <div class="row">
+          <div style="width:56px;height:56px;border:1px solid var(--line-strong);border-radius:var(--r-sm)"></div>
+          <div style="width:56px;height:56px;border:1px solid var(--line-strong);border-radius:var(--r-md)"></div>
+          <div style="width:56px;height:56px;border:1px solid var(--line-strong);border-radius:var(--r-lg)"></div>
+          <div style="width:56px;height:56px;border:1px solid var(--line-strong);border-radius:var(--r-xl)"></div>
+        </div>
+        <p style="font-size:.82rem">8 buttons + inputs · 12 nav + rows · 16 cards · 24 banners + hero</p>
+      </div>
+      <div class="panel"><span class="label">Shadow</span>
+        <div class="row" style="gap:18px">
+          <div style="width:80px;height:56px;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-card);border:1px solid var(--line)"></div>
+          <div style="width:80px;height:56px;border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-float)"></div>
+          <div style="width:80px;height:56px;border-radius:var(--r-md);background:var(--coral-500);box-shadow:var(--shadow-coral)"></div>
+        </div>
+        <p style="font-size:.82rem">Card · Float · Coral (primary button only)</p>
+      </div>
+      <div class="panel"><span class="label">Spacing (4-point steps)</span>
+        <div class="row" style="align-items:flex-end">
+          <i style="width:4px;height:4px;background:var(--coral-400)"></i><i style="width:8px;height:8px;background:var(--coral-400)"></i><i style="width:12px;height:12px;background:var(--coral-400)"></i><i style="width:16px;height:16px;background:var(--coral-400)"></i><i style="width:24px;height:24px;background:var(--coral-400)"></i><i style="width:32px;height:32px;background:var(--coral-400)"></i><i style="width:48px;height:48px;background:var(--coral-400)"></i>
+        </div>
+        <p style="font-size:.82rem">4 · 8 · 12 · 16 · 24 · 32 · 48 · sections 96 on desktop, 56 on phone</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMPONENTS ================= -->
+<section id="components" style="background:var(--paper)">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">04 · Components</span>
+      <h2>The building blocks</h2>
+      <p>Everything the new landing page is made from. The same pieces then carry into the app.</p>
+    </div>
+
+    <div class="panel"><span class="label">Floating nav (English and Arabic)</span>
+      <div class="nav">
+        <div class="brand"><span class="mark">ه</span>Hamish</div>
+        <div class="nav-links"><span>Home</span><span>Features</span><span>Market check</span><span>Free calculator</span></div>
+        <div class="row"><a class="btn btn-ghost btn-sm" href="#components">Sign in</a><a class="btn btn-dark btn-sm" href="#components">Try the demo</a></div>
+      </div>
+      <div class="nav" dir="rtl" lang="ar">
+        <div class="brand"><span class="mark">ه</span><span style="font-family:var(--font-display-ar)">هامش</span></div>
+        <div class="nav-links"><span>الرئيسية</span><span>المزايا</span><span>فحص السوق</span><span>الحاسبة المجانية</span></div>
+        <div class="row"><a class="btn btn-ghost btn-sm" href="#components">تسجيل الدخول</a><a class="btn btn-dark btn-sm" href="#components">جرّب النسخة التجريبية</a></div>
+      </div>
+    </div>
+
+    <div class="comp-grid">
+      <div class="panel"><span class="label">Buttons</span>
+        <div class="row">
+          <a class="btn btn-primary" href="#components">Get started free <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+          <a class="btn btn-dark" href="#components">Try the demo</a>
+          <a class="btn btn-ghost" href="#components">Free calculator</a>
+        </div>
+        <div class="row" dir="rtl" lang="ar">
+          <a class="btn btn-primary" href="#components">ابدأ مجاناً <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+          <a class="btn btn-ghost" href="#components">الحاسبة المجانية</a>
+        </div>
+        <p style="font-size:.8rem">Coral = the one main action per screen. Dark = secondary action in the nav. Outline = everything else. The arrow flips in Arabic.</p>
+      </div>
+
+      <div class="panel"><span class="label">Eyebrow + input</span>
+        <div class="row"><span class="eyebrow">True profit, per channel</span><span class="eyebrow" dir="rtl" lang="ar">ربحك الحقيقي لكل قناة</span></div>
+        <div class="field">
+          <label for="ds-price">Selling price (VAT included)</label>
+          <input id="ds-price" value="115.00" inputmode="decimal">
+          <span class="hint">Arabic digits are fine: ١١٥</span>
+        </div>
+      </div>
+
+      <div class="panel"><span class="label">Market check verdicts</span>
+        <div class="verdict"><div class="t"><b>Your noon listing · <span class="money">99.00 <small>SAR</small></span></b><span>Cheapest competitor <span class="money">105.00 <small>SAR</small></span></span></div><span class="badge b-ok"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 6.5 5 9l4.5-6"/></svg>Best price</span></div>
+        <div class="verdict"><div class="t"><b>Your Amazon.sa listing · <span class="money">319.00 <small>SAR</small></span></b><span>At their price you'd make <span class="money" style="color:var(--loss)">−18.94 <small>SAR</small></span></span></div><span class="badge b-loss"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2v8M3 7l3 3 3-3"/></svg>Losing</span></div>
+      </div>
+    </div>
+
+    <div class="comp-grid">
+      <div class="feature"><span class="icon-chip"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 16h14M5 13V9M9 13V5M13 13v-3M17 13V7"/></svg></span><h4>True profit per channel</h4><p>Every fee, VAT, ad and return, line by line.</p></div>
+      <div class="feature"><span class="icon-chip"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg></span><h4>Market check</h4><p>See the cheapest competitor and what their price does to your profit.</p></div>
+      <div class="feature"><span class="icon-chip"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="2.5" width="12" height="15" rx="2"/><path d="M7 6h6M7 10h1M10 10h1M13 10h0M7 13h1M10 13h1"/></svg></span><h4>Free calculator</h4><p>Check one product's profit without signing up.</p></div>
+      <div class="feature"><span class="icon-chip"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 2.5 16 5v5c0 3.6-2.6 6.4-6 7.5-3.4-1.1-6-3.9-6-7.5V5z"/><path d="m7.5 10 2 2 3.5-4"/></svg></span><h4>Private by design</h4><p>Your costs never leave your account. PDPL compliant.</p></div>
+    </div>
+
+    <div class="two">
+      <div class="profit">
+        <div class="profit-head"><h4>One sale, line by line</h4><span class="label">Illustrative example</span></div>
+        <div class="line-item"><span>Sale price, VAT included</span><span class="money">115.00 <small>SAR</small></span></div>
+        <div class="line-item"><span>VAT 15%</span><span class="money neg">−15.00 <small>SAR</small></span></div>
+        <div class="line-item"><span>Referral fee<span class="src">Amazon.sa table · verified</span></span><span class="money neg">−15.00 <small>SAR</small></span></div>
+        <div class="line-item"><span>Fulfilment fee<span class="src">Amazon.sa table · verified</span></span><span class="money neg">−12.00 <small>SAR</small></span></div>
+        <div class="line-item"><span>Product cost<span class="src">Entered by you</span></span><span class="money neg">−45.00 <small>SAR</small></span></div>
+        <div class="line-item"><span>Ads + returns<span class="src">Entered by you</span></span><span class="money neg">−11.00 <small>SAR</small></span></div>
+        <div class="keep"><b>Profit you keep</b><span class="row" style="gap:8px"><span class="badge b-ok"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2.5 6.5 5 9l4.5-6"/></svg>Profitable</span><span class="money">17.00 <small>SAR</small></span></span></div>
+        <div class="split" aria-hidden="true"><i style="flex:15;background:#C9CDD6"></i><i style="flex:15;background:var(--coral-400)"></i><i style="flex:12;background:var(--coral-200)"></i><i style="flex:45;background:#8A909D"></i><i style="flex:11;background:#B9BDC7"></i><i style="flex:17;background:var(--ok)"></i></div>
+      </div>
+      <div style="display:grid;gap:20px;align-content:start">
+        <div class="panel" style="grid-template-columns:repeat(2,1fr);gap:20px">
+          <div class="stat"><span class="big num">6</span><b>Sales channels</b><p>Amazon.sa, noon, Salla, Zid, Shopify, shops</p></div>
+          <div class="stat"><span class="big num">15%</span><b>VAT handled</b><p>Prices with or without VAT</p></div>
+          <div class="stat"><span class="big num">100%</span><b>Fees sourced</b><p>Every fee links to the official page</p></div>
+          <div class="stat"><span class="big num">0</span><b>Made-up numbers</b><p>Unknown fees are shown as unknown</p></div>
+        </div>
+        <div class="price">
+          <span class="tag">During beta</span>
+          <h4>Hamish</h4>
+          <span class="amt">Free</span>
+          <ul><li>Unlimited products and channels</li><li>Profit card for every listing</li><li>Market check (3 a day)</li><li>Salla connection</li></ul>
+          <a class="btn" href="#components">Create a free account</a>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:.82rem;color:var(--ink-faint)">The stats tiles hold true facts only. They replace the shot's "40K+ users" and "98% satisfaction", which Hamish can't claim.</p>
+  </div>
+</section>
+
+<!-- ================= SURFACES ================= -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">05 · Surfaces</span>
+      <h2>Hero glow and closing banner</h2>
+      <p>The two big moments of the page. The coral glow rises from the bottom corner behind the hero; it sits on the start side in English and mirrors in Arabic.</p>
+    </div>
+    <div class="glow">
+      <span class="eyebrow">True profit, per channel</span>
+      <h3>Know what every sale<br><em>really</em> leaves you</h3>
+      <a class="btn btn-primary" href="#components">Get started free <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+    </div>
+    <div class="cta">
+      <h3>See your real profit in five minutes</h3>
+      <p>Add one product, pick your channels, and Hamish shows every fee, line by line. Free, no card.</p>
+      <a class="btn btn-primary" href="#components">Create a free account <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CHANGES ================= -->
+<section style="background:var(--paper)">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">06 · What changes</span>
+      <h2>From today's Hamish to Coral</h2>
+      <p>Token names stay the same in the code where possible, so the app's pages pick up the new look without rewriting templates.</p>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Thing</th><th>Today</th><th>Coral</th></tr></thead>
+        <tbody>
+          <tr><td>Main action colour</td><td><code>petrol #0D5560</code></td><td><code>coral-500 #DE4F42</code></td></tr>
+          <tr><td>Loss</td><td><code>#AC2430</code></td><td><code>#9F1D2B</code> crimson, always with ↓ and the word</td></tr>
+          <tr><td>Page background</td><td><code>#F4F6F5</code> greenish grey</td><td><code>#FFFFFF</code> with <code>#F7F7F9</code> bands</td></tr>
+          <tr><td>Text</td><td><code>#13252B</code></td><td><code>#14161C</code></td></tr>
+          <tr><td>Headings</td><td>IBM Plex Sans / Plex Sans Arabic</td><td>Urbanist / Readex Pro</td></tr>
+          <tr><td>Body</td><td>IBM Plex Sans / Plex Sans Arabic</td><td>Inter / IBM Plex Sans Arabic</td></tr>
+          <tr><td>Card radius</td><td>14px</td><td>16px (24px for hero and banners)</td></tr>
+          <tr><td>Logo mark</td><td>Arabic wordmark only</td><td>Coral circle with "ه" + wordmark</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="sec-head"><h2>Where I changed the shot</h2></div>
+    <ul class="notes">
+      <li>No invented numbers, reviews or brand logos. Stats are true facts; reviews become a three-step "How it works"; the logo strip becomes the channels Hamish supports, written as names.</li>
+      <li>Pricing is a single "Free during beta" card until there's real pricing.</li>
+      <li>The hero picture is Hamish's own profit card and Market check, not a generic finance dashboard.</li>
+      <li>Arabic is the default and the whole layout mirrors right to left.</li>
+      <li>Our own wording throughout; the shot's layout and feel, not its text or artwork.</li>
+    </ul>
+  </div>
+</section>

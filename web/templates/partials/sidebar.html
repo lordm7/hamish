@@ -1,0 +1,64 @@
+{% load i18n %}{% comment %}
+The signed-in app's sidebar (docs/design/app-design-system.html, "The app frame").
+On wide screens it is always visible on the inline-start side (left in English, right
+in Arabic). Below 1024px it becomes a drawer that the menu button in
+partials/app_topbar.html opens (web/static/js/app.js).
+
+Context: request.account (the seller), has_market_bell / market_bell_count
+(market/context_processors.py), salla_connected (web/context_processors.py).
+{% endcomment %}<aside id="app-sidebar" class="app-side" aria-label="{% translate 'Main' %}">
+  <div class="app-side-top">
+    <a class="app-brand" href="{% url 'dashboard' %}" aria-label="{% translate 'Hamish home' %}">
+      <span class="app-mark" aria-hidden="true">ه</span><span>{% translate "Hamish" %}</span>
+    </a>
+    <button class="app-icon-btn app-close" type="button" data-drawer-close aria-label="{% translate 'Close menu' %}">{% include "partials/icon.html" with name="x" %}</button>
+  </div>
+
+  <nav class="app-side-group" aria-labelledby="side-menu-label">
+    <span id="side-menu-label" class="app-side-label">{% translate "Menu" %}</span>
+    <a class="side-link" href="{% url 'dashboard' %}"{% if "/dashboard/" in request.path %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name="grid" %}<span>{% translate "Dashboard" %}</span></a>
+    <a class="side-link" href="{% url 'product_list' %}"{% if "/products/" in request.path or "/listings/" in request.path %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name="box" %}<span>{% translate "Products" %}</span></a>
+    {% with bell=market_bell_count|add:0 %}
+      {# The count = listings priced above a cheaper confirmed competitor (the old nav bell). #}
+      <a class="side-link" href="{% url 'market' %}"{% if "/market/" in request.path %} aria-current="page"{% endif %} aria-label="{% blocktranslate count counter=bell %}Market check: {{ counter }} item needs attention{% plural %}Market check: {{ counter }} items need attention{% endblocktranslate %}">
+        {% include "partials/icon.html" with name="search" %}<span>{% translate "Market check" %}</span>
+        {% if bell %}<span class="side-count" aria-hidden="true"><span class="money">{{ bell }}</span></span>{% endif %}
+      </a>
+    {% endwith %}
+    <a class="side-link" href="{% url 'settings' %}"{% if "/settings/" in request.path or "/privacy/" in request.path %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name="gear" %}<span>{% translate "Settings" %}</span></a>
+  </nav>
+
+  <nav class="app-side-group" aria-labelledby="side-tools-label">
+    <span id="side-tools-label" class="app-side-label">{% translate "Tools" %}</span>
+    <a class="side-link" href="{% url 'calculator' %}"{% if "/calculator/" in request.path %} aria-current="page"{% endif %}>{% include "partials/icon.html" with name="calculator" %}<span>{% translate "Profit calculator" %}</span></a>
+    <a class="side-link" href="{% url 'settings' %}#stores">{% include "partials/icon.html" with name="sync" %}<span>{% translate "Salla" %}</span>
+      {% if salla_connected %}<span class="side-chip">{% translate "Connected" %}</span>{% endif %}
+    </a>
+  </nav>
+
+  <div class="app-side-foot">
+    {# Language switch: POSTs to Django's set_language, which redirects to this page in the other language. #}
+    <form method="post" action="{% url 'set_language' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% if LANGUAGE_CODE == "ar" %}
+        <button class="side-link" type="submit" name="language" value="en" lang="en">{% include "partials/icon.html" with name="globe" %}<span>English</span></button>
+      {% else %}
+        <button class="side-link" type="submit" name="language" value="ar" lang="ar">{% include "partials/icon.html" with name="globe" %}<span>العربية</span></button>
+      {% endif %}
+    </form>
+    <div class="app-account">
+      <span class="app-avatar" aria-hidden="true">{{ request.account.name|slice:":1"|upper }}</span>
+      <span class="app-account-text">
+        <b dir="auto" title="{{ request.account.name }}">{{ request.account.name }}</b>
+        <small dir="ltr">{{ user.email }}</small>
+      </span>
+    </div>
+    {# allauth signs out on POST only. #}
+    <form method="post" action="{% url 'account_logout' %}">
+      {% csrf_token %}
+      <button class="side-link" type="submit">{% include "partials/icon.html" with name="logout" %}<span>{% translate "Sign out" %}</span></button>
+    </form>
+  </div>
+</aside>
+<div class="app-scrim" data-drawer-close hidden></div>

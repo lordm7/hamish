@@ -9,7 +9,7 @@ Context: web/views/market.py market_context().
       <h2 id="{{ section_id }}-heading" class="card-title">{% translate "Market check" %}</h2>
       <p class="mt-1 text-sm text-ink-soft">
         {% if last_check %}
-          {% translate "Last checked" %} <span class="money">{{ last_check.started_at|date:"SHORT_DATE_FORMAT" }}</span>
+          {% translate "Last checked" %} <bdi>{{ last_check.started_at|date:"j M Y" }}</bdi>
           {% if not is_demo_data %}· {% translate "Google search" %}{% endif %}
         {% else %}
           {% translate "Not checked yet." %}

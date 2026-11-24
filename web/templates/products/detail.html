@@ -8,12 +8,12 @@ Context: product, plus costs_context() and listings_context() from web/views/pro
 {% block title %}{{ product.display_name }} | Hamish{% endblock title %}
 
 {% block content %}
-<section class="container-page py-10">
+<section class="page page-flow">
   <p class="text-sm"><a class="back-link" href="{% url 'product_list' %}">{% include "partials/icon.html" with name="back" %}{% translate "Products" %}</a></p>
 
   <div class="mt-2 flex flex-wrap items-start justify-between gap-4">
     <div>
-      <h1 class="text-2xl">{{ product.display_name }}</h1>
+      <h1 class="page-title">{{ product.display_name }}</h1>
       {# The name in the other language, when the seller entered both. #}
       {% if product.name_ar and product.name_en %}
         <p class="mt-1 text-ink-soft">{% if LANGUAGE_CODE == "ar" %}<bdi lang="en">{{ product.name_en }}</bdi>{% else %}<bdi lang="ar">{{ product.name_ar }}</bdi>{% endif %}</p>
@@ -28,31 +28,35 @@ Context: product, plus costs_context() and listings_context() from web/views/pro
     </div>
   </div>
 
-  <div class="mt-8 grid items-start gap-8 lg:grid-cols-3">
+  <div class="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-3">
     {# Wide column: one card per channel. Task 9 adds each listing's profit breakdown. #}
-    <div class="flex flex-col gap-8 lg:col-span-2">
+    <div class="flex min-w-0 flex-col gap-6 lg:col-span-2">
       {% include "partials/listing_section.html" %}
       {# Competitor prices and what they mean for each listing (web/views/market.py). #}
       {% include "partials/market_section.html" %}
     </div>
 
-    <div class="flex flex-col gap-8">
+    <div class="flex min-w-0 flex-col gap-6">
       {% include "partials/cost_section.html" %}
 
-      <section class="card" aria-labelledby="details-heading">
-        <h2 id="details-heading" class="card-title">{% translate "Product details" %}</h2>
-        <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt class="text-ink-soft">{% translate "Brand" %}</dt><dd class="text-end">{{ product.brand|default:"—" }}</dd>
-          <dt class="text-ink-soft">{% translate "Model number" %}</dt><dd class="text-end"><bdi>{{ product.model_number|default:"—" }}</bdi></dd>
-          <dt class="text-ink-soft">{% translate "Barcode" %}</dt><dd class="text-end"><bdi>{{ product.barcode|default:"—" }}</bdi></dd>
-          <dt class="text-ink-soft">{% translate "Amazon ASIN" %}</dt><dd class="text-end"><bdi>{{ product.asin|default:"—" }}</bdi></dd>
-          <dt class="text-ink-soft">{% translate "noon SKU" %}</dt><dd class="text-end"><bdi>{{ product.noon_sku|default:"—" }}</bdi></dd>
-          <dt class="text-ink-soft">{% translate "Category" %}</dt><dd class="text-end"><bdi>{{ product_category_label|default:"—" }}</bdi></dd>
-          <dt class="text-ink-soft">{% translate "Weight" %}</dt><dd class="text-end">{% if product.weight_g is not None %}<span class="money">{{ product.weight_g }}</span> {% translate "g" %}{% else %}—{% endif %}</dd>
-          <dt class="text-ink-soft">{% translate "Longest side" %}</dt><dd class="text-end">{% if product.longest_cm is not None %}<span class="money">{{ product.longest_cm|plain_number }}</span> {% translate "cm" %}{% else %}—{% endif %}</dd>
-          <dt class="text-ink-soft">{% translate "Ads per unit sold" %}</dt><dd class="text-end">{% include "partials/amount.html" with value=product.ad_cost_per_unit %}</dd>
-          <dt class="text-ink-soft">{% translate "Return rate" %}</dt><dd class="text-end"><span class="money">{{ product.return_rate_pct|plain_number }}%</span></dd>
-          <dt class="text-ink-soft">{% translate "Cost of one return" %}</dt><dd class="text-end">{% include "partials/amount.html" with value=product.cost_per_return %}</dd>
+      {# Product details: identifiers only when filled in; the cost assumptions always. #}
+      <section class="panel" aria-labelledby="details-heading">
+        <div class="panel-head">
+          <h2 id="details-heading" class="panel-title">{% translate "Product details" %}</h2>
+          <a class="text-sm" href="{% url 'product_edit' product.pk %}">{% translate "Edit" %}</a>
+        </div>
+        <dl class="detail-list">
+          {% if product.brand %}<dt>{% translate "Brand" %}</dt><dd>{{ product.brand }}</dd>{% endif %}
+          {% if product.model_number %}<dt>{% translate "Model number" %}</dt><dd><bdi>{{ product.model_number }}</bdi></dd>{% endif %}
+          {% if product.barcode %}<dt>{% translate "Barcode" %}</dt><dd><bdi>{{ product.barcode }}</bdi></dd>{% endif %}
+          {% if product.asin %}<dt>{% translate "Amazon ASIN" %}</dt><dd><bdi>{{ product.asin }}</bdi></dd>{% endif %}
+          {% if product.noon_sku %}<dt>{% translate "noon SKU" %}</dt><dd><bdi>{{ product.noon_sku }}</bdi></dd>{% endif %}
+          {% if product_category_label %}<dt>{% translate "Category" %}</dt><dd><bdi>{{ product_category_label }}</bdi></dd>{% endif %}
+          {% if product.weight_g is not None %}<dt>{% translate "Weight" %}</dt><dd><span class="money">{{ product.weight_g }}</span> {% translate "g" %}</dd>{% endif %}
+          {% if product.longest_cm is not None %}<dt>{% translate "Longest side" %}</dt><dd><span class="money">{{ product.longest_cm|plain_number }}</span> {% translate "cm" %}</dd>{% endif %}
+          <dt>{% translate "Ads per unit sold" %}</dt><dd>{% include "partials/amount.html" with value=product.ad_cost_per_unit %}</dd>
+          <dt>{% translate "Return rate" %}</dt><dd><span class="money">{{ product.return_rate_pct|plain_number }}%</span></dd>
+          <dt>{% translate "Cost of one return" %}</dt><dd>{% include "partials/amount.html" with value=product.cost_per_return %}</dd>
         </dl>
       </section>
     </div>

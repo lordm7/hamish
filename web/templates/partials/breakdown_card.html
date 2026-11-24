@@ -7,7 +7,7 @@ Same building blocks as the landing page example (partials/waterfall.html and
 partials/split_bar.html) and the public calculator (partials/profit_stats.html too),
 so all of them read as one system.
 The HTML comment at the end marks where the card stops (tests slice the page there).
-{% endcomment %}{% with card=listing.card %}<section id="breakdown-{{ listing.pk }}" class="breakdown mt-5 grid gap-x-8 gap-y-6 border-t border-line pt-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" aria-labelledby="breakdown-{{ listing.pk }}-title">
+{% endcomment %}{% with card=listing.card %}<section id="breakdown-{{ listing.pk }}" class="breakdown mt-5 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-6 border-t border-line pt-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" aria-labelledby="breakdown-{{ listing.pk }}-title">
   <div class="ledger-rule">
     <h4 id="breakdown-{{ listing.pk }}-title" class="font-semibold">{% translate "One sale, line by line" %}</h4>
     <div class="mt-2">
@@ -16,7 +16,7 @@ The HTML comment at the end marks where the card stops (tests slice the page the
     <div class="mt-4">{% include "partials/estimate_note.html" with verified_on=card.note_verified_on %}</div>
   </div>
 
-  <div class="flex flex-col gap-5">
+  <div class="profit-side flex flex-col gap-5">
     {% include "partials/profit_stats.html" %}
 
     {% if listing.real_sales %}{% include "partials/real_sales.html" %}{% endif %}

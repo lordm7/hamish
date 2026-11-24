@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+Import products from a file: explains the steps, then takes the upload.
+Context: form (ProductImportForm).
+{% endcomment %}
+{% block title %}{% translate "Import products" %} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="page page-flow">
+  <p class="text-sm">
+    <a class="back-link" href="{% url 'product_list' %}">{% include "partials/icon.html" with name="back" %}{% translate "Products" %}</a>
+  </p>
+  <h1 class="page-title mt-2">{% translate "Import products from a file" %}</h1>
+  <p class="mt-1 text-ink-soft">{% translate "Send us your product list and we add every product for you. You check the list first. Nothing is saved until you confirm." %}</p>
+
+  <div class="mt-8 grid gap-6 max-w-3xl">
+    <fieldset class="card">
+      <legend class="card-title float-start w-full">{% translate "How it works" %}</legend>
+      <ol class="clear-both mt-4 flex flex-col gap-3 list-decimal ps-5">
+        <li>{% translate "Download the Excel template. It has one row of column headers." %} <a class="font-semibold" href="{% url 'product_import_template' %}">{% translate "Download the template" %}</a></li>
+        <li>{% translate "Add one row per product. A SKU and a name are required. A selling price in a channel's column lists the product there." %}</li>
+        <li>{% translate "Upload the file here. Excel (.xlsx), CSV and PDF are accepted, up to 1000 products and 2 MB." %}</li>
+        <li>{% translate "Check the preview. Rows with a problem are skipped and the reason is shown next to them." %}</li>
+      </ol>
+      <p class="mt-4 text-sm text-ink-soft">{% translate "PDF works when the PDF has a real table with text (not a scan). If a PDF does not work, export the list as Excel or CSV." %}</p>
+    </fieldset>
+
+    <form class="card flex flex-col gap-5" method="post" enctype="multipart/form-data" novalidate>
+      {% csrf_token %}
+      {% for error in form.non_field_errors %}
+        <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>
+      {% endfor %}
+      <div class="field">
+        <label class="label" for="{{ form.file.id_for_label }}">{% translate "Product list" %}</label>
+        <input class="input" type="file" name="file" id="{{ form.file.id_for_label }}"
+               accept=".xlsx,.csv,.pdf,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+               required {% if form.file.errors %}aria-invalid="true" aria-describedby="file-error"{% endif %}>
+        {% if form.file.errors %}
+          <div id="file-error">{% for error in form.file.errors %}<p class="error">{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <button class="btn btn-primary" type="submit">{% translate "Read the file" %}</button>
+        <a class="btn btn-secondary" href="{% url 'product_import_template' %}">{% translate "Download the template" %}</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock content %}

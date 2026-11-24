@@ -1,5 +1,5 @@
 {% load i18n money %}{% comment %}
-The dashboard table; htmx swaps this whole block (outerHTML) when a filter or a sort
+The dashboard table (and, on phones, the same rows as cards); htmx swaps this whole block (outerHTML) when a filter or a sort
 header changes. Context: rows (catalog.services.DashboardRow, each with tone_class),
 total_rows, filtered, show_sales (store connected: "Sold" column), sort, sort_urls {margin, profit, name}, clear_url.
 The hidden "sort" input sits here (not in the form) so it follows the latest sort; the
@@ -17,7 +17,6 @@ form="" attribute still makes it part of the filter form, with or without htmx.
           <th scope="col"{% if sort == "name" %} aria-sort="ascending"{% endif %}>
             <a class="sort-link" href="{{ sort_urls.name }}" hx-get="{{ sort_urls.name }}" hx-target="#dashboard-table" hx-swap="outerHTML" hx-push-url="true">{% translate "Product" %}{% if sort == "name" %} <span aria-hidden="true">↑</span>{% endif %}</a>
           </th>
-          <th scope="col">{% translate "Channel" %}</th>
           <th scope="col" class="num">{% translate "Price (SAR, VAT incl.)" %}</th>
           <th scope="col" class="num"{% if sort == "profit" %} aria-sort="ascending"{% endif %}>
             <a class="sort-link" href="{{ sort_urls.profit }}" hx-get="{{ sort_urls.profit }}" hx-target="#dashboard-table" hx-swap="outerHTML" hx-push-url="true">{% translate "Profit (SAR)" %}{% if sort == "profit" %} <span aria-hidden="true">↑</span>{% endif %}</a>
@@ -32,8 +31,10 @@ form="" attribute still makes it part of the filter form, with or without htmx.
         <tbody>
           {% for row in rows %}
             <tr>
-              <td><a class="font-semibold" href="{% url 'product_detail' row.listing.product_id %}">{{ row.product_name }}</a>{% if row.listing.product.source == "salla" %} <span class="badge badge-neutral text-xs">{% translate "Salla" %}</span>{% endif %}</td>
-              <td>{{ row.listing.channel.display_name }}</td>
+              <td class="cell-product">
+                <a class="font-semibold" href="{% url 'product_detail' row.listing.product_id %}">{{ row.product_name }}</a>
+                <span class="cell-sub">{{ row.listing.channel.display_name }}{% if row.listing.product.source == "salla" %} · {% translate "from Salla" %}{% endif %}</span>
+              </td>
               <td class="num">{% include "partials/amount.html" with value=row.breakdown.price hide_unit=True %}</td>
               <td class="num {{ row.tone_class }}">{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="font-semibold">{% include "partials/amount.html" with value=row.breakdown.profit hide_unit=True %}</span></td>
               <td class="num {{ row.tone_class }}">{% if row.breakdown.margin_pct is not None %}{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="money">{{ row.breakdown.margin_pct|money }}%</span>{% else %}<span class="text-ink-faint" aria-hidden="true">—</span><span class="sr-only">{% translate "No margin: no revenue" %}</span>{% endif %}</td>
@@ -45,6 +46,28 @@ form="" attribute still makes it part of the filter form, with or without htmx.
         </tbody>
       </table>
     </div>
+    {# Phones: the same rows as small cards (the table is hidden below 640px, the cards above). #}
+    <ul class="row-cards">
+      {% for row in rows %}
+        <li class="row-card">
+          <div class="row-card-top">
+            <a class="font-semibold" href="{% url 'product_detail' row.listing.product_id %}">{{ row.product_name }}</a>
+            {% include "partials/badge.html" with status=row.status %}
+          </div>
+          <p class="row-card-meta">
+            <span>{{ row.listing.channel.display_name }}</span>
+            <span>{% include "partials/amount.html" with value=row.breakdown.price %}</span>
+            {% if row.market.kind != "nodata" %}<span class="ms-auto">{% include "partials/market_badge.html" with kind=row.market.kind %}</span>{% endif %}
+          </p>
+          <dl class="row-card-nums">
+            <div><dt>{% translate "Profit (SAR)" %}</dt>
+              <dd class="{{ row.tone_class }}">{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}{% include "partials/amount.html" with value=row.breakdown.profit hide_unit=True %}</dd></div>
+            <div><dt>{% translate "Margin" %}</dt>
+              <dd class="{{ row.tone_class }}">{% if row.breakdown.margin_pct is not None %}{% if row.upper_bound %}<span class="text-xs">{% translate "at most" %}</span> {% endif %}<span class="money">{{ row.breakdown.margin_pct|money }}%</span>{% else %}—{% endif %}</dd></div>
+          </dl>
+        </li>
+      {% endfor %}
+    </ul>
   {% else %}
     <div class="empty-state">
       <h2 class="text-lg">{% translate "No listings match these filters" %}</h2>

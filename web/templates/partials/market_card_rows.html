@@ -1,0 +1,47 @@
+{% load i18n %}{% comment %}
+The listing rows of one Market page card: price, cheapest competitor, gap, status and
+what to do. The id lets a Yes/No, Set price or Check now answer refresh this list out of
+band (oob), so the card matches the details window without a page reload.
+Context: product, rows (see partials/market_product_card.html), oob (True in an answer).
+{% endcomment %}<ul id="market-rows-{{ product.pk }}" class="flex flex-col divide-y divide-line"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+    {% for listing, verdict, alert_active, gap, size in rows %}
+      <li class="flex flex-col gap-2 py-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="font-semibold">{{ listing.channel.display_name }}</p>
+          {% include "partials/market_badge.html" with kind=verdict.kind %}
+        </div>
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <p class="text-ink-soft">{% translate "Your price" %}</p>
+            <p class="font-semibold">{% include "partials/amount.html" with value=listing.price %}</p>
+          </div>
+          <div>
+            <p class="text-ink-soft">{% translate "Cheapest competitor" %}</p>
+            {% if gap is None %}
+              <p class="text-ink-soft">{% translate "No price yet" %}</p>
+            {% else %}
+              <p class="font-semibold">{% include "partials/amount.html" with value=verdict.competitor_price %}</p>
+            {% endif %}
+          </div>
+        </div>
+        {% if gap is not None %}
+          <p class="text-sm">
+            {% if gap > 0 %}
+              {% translate "Your price is above theirs by" %} {% include "partials/amount.html" with value=size %}
+            {% elif gap < 0 %}
+              {% translate "Your price is below theirs by" %} {% include "partials/amount.html" with value=size %}
+            {% else %}
+              {% translate "Your price is the same as theirs." %}
+            {% endif %}
+          </p>
+        {% endif %}
+        <p class="text-sm font-semibold">
+          {% if verdict.kind == "best" %}{% translate "What to do: keep your price." %}
+          {% elif verdict.kind == "cheaper" %}{% translate "What to do: open the details to check the offers, then decide whether to match their price." %}
+          {% elif verdict.kind == "squeezed" %}{% translate "What to do: matching them would leave less than your target margin. Keep your price or cut your costs." %}
+          {% elif verdict.kind == "losing" %}{% translate "What to do: matching them would lose money. Keep your price." %}
+          {% else %}{% translate "What to do: no competitor price yet. Open the details to check the offers." %}{% endif %}
+        </p>
+      </li>
+    {% endfor %}
+</ul>

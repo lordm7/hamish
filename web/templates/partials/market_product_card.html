@@ -1,0 +1,52 @@
+{% load i18n %}{% comment %}
+One product on the Market page: a compact card with each listing's price against the
+cheapest competitor (its gap, its status and what to do), and a Review button. Review
+opens a dialog with the details: the product's facts and the full Market check section
+(offers, Yes/No, set price). Without JavaScript the button links to the product page.
+Context: product, section (the rendered partials/market_section.html), rows: a list of
+(listing, verdict, alert_active, gap, size) where gap = your price minus the cheapest
+competitor's (None without a competitor price) and size = its absolute value.
+{% endcomment %}
+<article class="market-card card flex flex-col gap-4" aria-labelledby="market-product-{{ product.pk }}">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h2 id="market-product-{{ product.pk }}" class="card-title truncate">
+        <a href="{% url 'product_detail' product.pk %}">{{ product.display_name }}</a>
+      </h2>
+      {% if product.sku or product.brand or product.model_number %}
+        <p class="mt-1 text-sm text-ink-soft">
+          {% if product.sku %}<bdi dir="ltr">{{ product.sku }}</bdi>{% endif %}
+          {% if product.brand %}· <bdi>{{ product.brand }}</bdi>{% endif %}
+          {% if product.model_number %}· <bdi dir="ltr">{{ product.model_number }}</bdi>{% endif %}
+        </p>
+      {% endif %}
+    </div>
+    <a class="btn btn-secondary btn-sm" href="{% url 'product_detail' product.pk %}#market-{{ product.pk }}"
+       data-dialog-open="market-dialog-{{ product.pk }}" aria-haspopup="dialog">
+      {% translate "Review" %}<span class="sr-only"> {{ product.display_name }}</span>
+    </a>
+  </div>
+
+  {% include "partials/market_card_rows.html" with product=product rows=rows %}
+
+  <dialog id="market-dialog-{{ product.pk }}" class="market-dialog" aria-labelledby="market-dialog-{{ product.pk }}-title">
+    <div class="market-dialog-body">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h2 id="market-dialog-{{ product.pk }}-title" class="text-xl font-semibold">{{ product.display_name }}</h2>
+          {% if product.sku or product.brand or product.model_number %}
+            <p class="mt-1 text-sm text-ink-soft">
+              {% if product.sku %}<bdi dir="ltr">{{ product.sku }}</bdi>{% endif %}
+              {% if product.brand %}· <bdi>{{ product.brand }}</bdi>{% endif %}
+              {% if product.model_number %}· <bdi dir="ltr">{{ product.model_number }}</bdi>{% endif %}
+            </p>
+          {% endif %}
+        </div>
+        <form method="dialog">
+          <button class="btn btn-quiet btn-sm" type="submit">{% include "partials/icon.html" with name="x" %}{% translate "Close" %}</button>
+        </form>
+      </div>
+      <div class="mt-5">{{ section }}</div>
+    </div>
+  </dialog>
+</article>

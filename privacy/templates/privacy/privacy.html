@@ -7,48 +7,53 @@ Marked as a draft until a lawyer has confirmed the wording.
 {% block title %}{% translate "Privacy" %} | Hamish{% endblock title %}
 
 {% block content %}
-<section class="container-page py-10 max-w-3xl">
-  <div class="alert alert-warning">{% include "partials/icon.html" with name="info" %}<p>{% translate "Draft — pending legal review. This page describes what Hamish does today; the final wording will be confirmed by a lawyer before real launch." %}</p></div>
-  <h1 class="mt-6 text-3xl">{% translate "Your data and Hamish" %}</h1>
-  <p class="mt-3 text-ink-soft">{% translate "We collect as little as we can. Hamish needs your login and your own business numbers to show your profit. It does not need, and does not keep, personal data about your shop's customers." %}</p>
+<section class="page page-flow privacy-page">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{% translate "Your data and Hamish" %}</h1>
+      <p class="page-sub">{% translate "We collect as little as we can. Hamish needs your login and your own business numbers to show your profit. It does not need, and does not keep, personal data about your shop's customers." %}</p>
+    </div>
+  </header>
+  {# A quiet note, not an alarm: the wording still needs a lawyer's review. #}
+  <p class="privacy-draft">{% include "partials/icon.html" with name="info" %}<span>{% translate "Draft — pending legal review. This page describes what Hamish does today; the final wording will be confirmed by a lawyer before real launch." %}</span></p>
 
-  <h2 class="mt-10 text-xl">{% translate "What we keep, why and for how long" %}</h2>
-  <dl class="mt-4 flex flex-col gap-5">
-    <div class="border-s-2 border-petrol ps-4">
+  <h2 class="privacy-h2">{% translate "What we keep, why and for how long" %}</h2>
+  <dl class="privacy-grid">
+    <div class="panel">
       <dt class="font-semibold">{% translate "Your email, name and password" %}</dt>
-      <dd class="mt-1 text-ink-soft">{% translate "To let you sign in and to send you notices about your account. We store only a one-way hash of your password. Kept while your account is active and deleted when you delete it." %}</dd>
+      <dd class="text-sm text-ink-soft">{% translate "To let you sign in and to send you notices about your account. We store only a one-way hash of your password. Kept while your account is active and deleted when you delete it." %}</dd>
     </div>
-    <div class="border-s-2 border-petrol ps-4">
+    <div class="panel">
       <dt class="font-semibold">{% translate "Security logs" %}</dt>
-      <dd class="mt-1 text-ink-soft">{% translate "Sign-in and security records (such as IP address and browser) to protect your account. Kept for 90 days." %}</dd>
+      <dd class="text-sm text-ink-soft">{% translate "Sign-in and security records (such as IP address and browser) to protect your account. Kept for 90 days." %}</dd>
     </div>
-    <div class="border-s-2 border-petrol ps-4">
+    <div class="panel">
       <dt class="font-semibold">{% translate "Store connection tokens" %}</dt>
-      <dd class="mt-1 text-ink-soft">{% translate "The read-only keys that let Hamish read your Salla products and orders. They are stored encrypted and deleted when you disconnect the store or delete your account." %}</dd>
+      <dd class="text-sm text-ink-soft">{% translate "The read-only keys that let Hamish read your Salla products and orders. They are stored encrypted and deleted when you disconnect the store or delete your account." %}</dd>
     </div>
-    <div class="border-s-2 border-petrol ps-4">
+    <div class="panel">
       <dt class="font-semibold">{% translate "Products, costs, listings and sales figures" %}</dt>
-      <dd class="mt-1 text-ink-soft">{% translate "Your business data, used to calculate your profit. Kept while your account is active." %}</dd>
+      <dd class="text-sm text-ink-soft">{% translate "Your business data, used to calculate your profit. Kept while your account is active." %}</dd>
     </div>
-    <div class="border-s-2 border-petrol ps-4">
+    <div class="panel">
       <dt class="font-semibold">{% translate "Your shop customers' orders" %}</dt>
-      <dd class="mt-1 text-ink-soft">{% translate "Never stored. When we read an order from your store, the customer's details are dropped from memory before anything is saved. We keep only the product, quantity and price of each order line, and we do not log raw order data." %}</dd>
+      <dd class="text-sm text-ink-soft">{% translate "Never stored. When we read an order from your store, the customer's details are dropped from memory before anything is saved. We keep only the product, quantity and price of each order line, and we do not log raw order data." %}</dd>
     </div>
-    <div class="border-s-2 border-petrol ps-4">
+    <div class="panel">
       <dt class="font-semibold">{% translate "Uploaded invoices (planned)" %}</dt>
-      <dd class="mt-1 text-ink-soft">{% translate "If invoice reading is added, an uploaded invoice is deleted once its costs are applied or discarded, and in any case within 30 days." %}</dd>
+      <dd class="text-sm text-ink-soft">{% translate "If invoice reading is added, an uploaded invoice is deleted once its costs are applied or discarded, and in any case within 30 days." %}</dd>
     </div>
   </dl>
 
-  <h2 class="mt-10 text-xl">{% translate "Where your data is processed" %}</h2>
-  <p class="mt-3 text-ink-soft">{% translate "Our hosting and email providers may be outside Saudi Arabia. Before real users join, we will apply the safeguards the Saudi data protection rules require for such transfers, and we will list the providers here." %}</p>
+  <h2 class="privacy-h2">{% translate "Where your data is processed" %}</h2>
+  <p class="privacy-text">{% translate "Our hosting and email providers may be outside Saudi Arabia. Before real users join, we will apply the safeguards the Saudi data protection rules require for such transfers, and we will list the providers here." %}</p>
 
-  <h2 class="mt-10 text-xl">{% translate "Your rights" %}</h2>
-  <p class="mt-3 text-ink-soft">{% translate "You can download everything we hold about your account, and you can delete your account and all its data, at any time from Settings. Deletion is permanent; we keep only an anonymous count that a deletion happened." %}</p>
+  <h2 class="privacy-h2">{% translate "Your rights" %}</h2>
+  <p class="privacy-text">{% translate "You can download everything we hold about your account, and you can delete your account and all its data, at any time from Settings. Deletion is permanent; we keep only an anonymous count that a deletion happened." %}</p>
   {% if request.account %}
-    <p class="mt-4 flex flex-wrap gap-3">
+    <p class="flex flex-wrap gap-3">
       <a class="btn btn-secondary" href="{% url 'data_export' %}">{% translate "Download my data" %}</a>
-      <a class="btn btn-secondary" href="{% url 'data_delete' %}">{% translate "Delete my account" %}</a>
+      <a class="btn btn-danger" href="{% url 'data_delete' %}">{% translate "Delete my account" %}</a>
     </p>
   {% endif %}
 </section>

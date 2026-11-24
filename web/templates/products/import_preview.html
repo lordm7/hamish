@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+Preview of an import: every row with its status before anything is saved.
+Context: filename, items (a list of (row, problem) pairs; problem is None when the row
+will be added), ready_count, skipped_count. The confirm button posts to the same URL.
+{% endcomment %}
+{% block title %}{% translate "Check your products" %} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="page page-flow">
+  <p class="text-sm">
+    <a class="back-link" href="{% url 'product_import' %}">{% include "partials/icon.html" with name="back" %}{% translate "Upload another file" %}</a>
+  </p>
+  <h1 class="page-title mt-2">{% translate "Check your products" %}</h1>
+  <p class="mt-1 text-ink-soft"><bdi dir="ltr">{{ filename }}</bdi> &middot; {% translate "Nothing is saved until you confirm." %}</p>
+
+  <div class="mt-6 flex flex-wrap items-center gap-3">
+    <span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Ready to add:" %} <span class="money">{{ ready_count }}</span></span>
+    {% if skipped_count %}
+      <span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "Skipped:" %} <span class="money">{{ skipped_count }}</span></span>
+    {% endif %}
+  </div>
+
+  <div class="table-wrap mt-6">
+    <table class="table">
+      <caption class="sr-only">{% translate "Products in your file" %}</caption>
+      <thead><tr>
+        <th scope="col" class="num">{% translate "Row" %}</th>
+        <th scope="col">{% translate "Product" %}</th>
+        <th scope="col">{% translate "SKU" %}</th>
+        <th scope="col">{% translate "Channels" %}</th>
+        <th scope="col">{% translate "Status" %}</th>
+      </tr></thead>
+      <tbody>
+        {% for row, problem in items %}
+          <tr>
+            <td class="num"><span class="money">{{ row.row }}</span></td>
+            <td>{% if row.values.name_en %}{{ row.values.name_en }}{% elif row.values.name_ar %}{{ row.values.name_ar }}{% else %}<span class="text-ink-faint">&mdash;</span>{% endif %}</td>
+            <td>{% if row.values.sku %}<bdi dir="ltr">{{ row.values.sku }}</bdi>{% else %}<span class="text-ink-faint">&mdash;</span>{% endif %}</td>
+            <td>
+              <div class="flex flex-wrap gap-1.5">
+                {% if row.values.amazon_price %}<span class="badge badge-neutral">{% translate "Amazon.sa" %} <span class="money">{{ row.values.amazon_price }}</span></span>{% endif %}
+                {% if row.values.noon_price %}<span class="badge badge-neutral">{% translate "noon" %} <span class="money">{{ row.values.noon_price }}</span></span>{% endif %}
+                {% if not row.values.amazon_price and not row.values.noon_price %}<span class="text-ink-faint">{% translate "No channel price" %}</span>{% endif %}
+              </div>
+            </td>
+            <td>
+              {% if problem %}
+                <span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{{ problem }}</span>
+              {% else %}
+                <span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Ready" %}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <form class="mt-8 flex flex-wrap gap-3" method="post" action="{% url 'product_import_preview' %}">
+    {% csrf_token %}
+    <button class="btn btn-primary" type="submit"{% if not ready_count %} disabled{% endif %}>
+      {% blocktranslate count counter=ready_count %}Add {{ counter }} product{% plural %}Add {{ counter }} products{% endblocktranslate %}
+    </button>
+    <a class="btn btn-secondary" href="{% url 'product_import' %}">{% translate "Cancel" %}</a>
+  </form>
+</section>
+{% endblock content %}

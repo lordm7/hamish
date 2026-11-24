@@ -5,11 +5,17 @@ Every view here requires a logged-in seller and only ever loads that seller's ro
 
 from django.urls import path
 
-from web.views import calculators, market, products, settings
+from web.views import calculators, market, product_import, products, settings
 
 urlpatterns = [
     path("products/", products.ProductListView.as_view(), name="product_list"),
     path("products/new/", products.ProductCreateView.as_view(), name="product_create"),
+    # Import a product list from Excel, CSV or PDF: upload, preview, then confirm.
+    path("products/import/", product_import.ProductImportView.as_view(), name="product_import"),
+    path("products/import/preview/", product_import.ProductImportPreviewView.as_view(),
+         name="product_import_preview"),
+    path("products/import/template.xlsx", product_import.ProductImportTemplateView.as_view(),
+         name="product_import_template"),
     path("products/<int:pk>/", products.ProductDetailView.as_view(), name="product_detail"),
     path("products/<int:pk>/edit/", products.ProductEditView.as_view(), name="product_edit"),
     path("products/<int:pk>/delete/", products.ProductDeleteView.as_view(),

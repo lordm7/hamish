@@ -1,25 +1,29 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% comment %}
-The Market page (web/views/market.py MarketView): the products that need attention, each
-as the same Market check section the product page shows.
-Context: sections (rendered HTML strings, one per product), checks_left.
+The Market page (web/views/market.py MarketView): the products that need attention, one
+compact card each. A card shows every listing's price against the cheapest competitor;
+its Review button opens the details (the full Market check section) in a dialog.
+Context: cards (each: product, section HTML, rows of (listing, verdict, alert_active,
+gap)), checks_left.
 {% endcomment %}
 {% block title %}{% translate "Market check" %} | Hamish{% endblock title %}
 
 {% block content %}
-<section class="container-page py-10">
-  <div class="flex flex-wrap items-end justify-between gap-4">
+<section class="page page-flow">
+  <header class="page-head">
     <div>
-      <h1 class="text-2xl">{% translate "Market check" %}</h1>
-      <p class="mt-1 text-ink-soft">{% translate "Competitor offers to review and prices to look at." %}</p>
+      <h1 class="page-title">{% translate "Market check" %}</h1>
+      <p class="page-sub">{% translate "Competitor offers to review and prices to look at." %}</p>
     </div>
-    <p class="text-sm text-ink-soft">{% translate "Searches left today" %}: <span class="money">{{ checks_left }}</span></p>
-  </div>
+    <p class="side-chip-plain">{% translate "Searches left today" %}: <span class="money">{{ checks_left }}</span></p>
+  </header>
 
-  {% if sections %}
-    <div class="mt-8 flex flex-col gap-6">
-      {% for section in sections %}{{ section }}{% endfor %}
+  {% if cards %}
+    <div class="mt-2 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-2">
+      {% for card in cards %}
+        {% include "partials/market_product_card.html" with product=card.product section=card.section rows=card.rows %}
+      {% endfor %}
     </div>
   {% else %}
     <div class="alert alert-info mt-8 max-w-3xl">{% include "partials/icon.html" with name="info" %}<p>{% translate "Nothing needs your attention. Hamish checks your products every week." %}</p></div>

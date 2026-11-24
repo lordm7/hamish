@@ -17,7 +17,8 @@ bar. Without JavaScript the same links and the form load the full page, which re
 the same state from the same query string. Values we do not know are ignored, never
 an error.
 
-The summary tiles always describe the whole shop; the filters only change the table.
+The summary tiles and the two charts (web/charts.py) always describe the whole shop;
+the filters only change the table.
 """
 
 from django.shortcuts import render
@@ -39,6 +40,7 @@ from catalog.services import (
 from integrations.models import StoreConnection
 from market.services import verdicts_for_rows
 from web.breakdown import tone_class
+from web.charts import margin_by_channel, status_gauge
 from web.views.htmx import vary_on_htmx
 
 # The words of the status filter: the same words as partials/badge.html.
@@ -67,6 +69,8 @@ class DashboardView(AccountRequiredMixin, View):
         show_sales = StoreConnection.objects.for_account(account).filter(
             status="active").exists()
         all_rows = all_dashboard_rows(account, timezone.localdate(), with_sales=show_sales)
+        # Only Salla listings have synced sales: hide the column while every row would be "—".
+        show_sales = show_sales and any(row.sales is not None for row in all_rows)
 
         # Channel choices: only the channels this seller has listings on, by name.
         channels = {row.listing.channel.code: row.listing.channel for row in all_rows}
@@ -135,6 +139,10 @@ class DashboardView(AccountRequiredMixin, View):
             "has_products": bool(all_rows)
             or Product.objects.for_account(account).exists(),
             "summary": dashboard_summary(all_rows),
+            # Charts: every listing, whatever the filters (like the summary tiles).
+            "bar_chart": margin_by_channel(all_rows, account.thin_margin_pct),
+            "gauge": status_gauge(all_rows),
+            "today": timezone.localdate(),
             "thin_margin_pct": account.thin_margin_pct,
             "channel_choices": channel_choices,
             "status_choices": [(key, STATUS_LABELS[key]) for key in STATUSES],

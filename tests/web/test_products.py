@@ -56,11 +56,18 @@ def test_create_product_with_cost_and_listing(seller):
     client, account, _ = seller
     response = client.post(reverse("product_create"), {
         "name_ar": "غلاية", "name_en": "Kettle", "sku": "K-1",
-        "ad_cost_per_unit": "2.50", "return_rate_pct": "5", "cost_per_return": "10",
     })
     product = Product.objects.for_account(account).get()
     assert response.status_code == 302
     assert response.url == reverse("product_detail", args=[product.pk])
+
+    # Ads and returns are set on the edit page, not in the quick add.
+    response = client.post(reverse("product_edit", args=[product.pk]), {
+        "name_ar": "غلاية", "name_en": "Kettle", "sku": "K-1",
+        "ad_cost_per_unit": "2.50", "return_rate_pct": "5", "cost_per_return": "10",
+    })
+    assert response.status_code == 302
+    product.refresh_from_db()
     assert product.ad_cost_per_unit == Decimal("2.50")
 
     response = client.post(reverse("cost_create", args=[product.pk]), cost_data())
@@ -175,7 +182,8 @@ def test_product_edit_keeps_its_own_sku(two_accounts):
 
 def test_post_cannot_choose_the_account(seller):
     client, account, other = seller
-    client.post(reverse("product_create"), {"name_en": "Mine", "account": other.pk})
+    client.post(reverse("product_create"), {"name_en": "Mine", "sku": "MINE-1",
+                                            "account": other.pk})
     assert Product.objects.for_account(account).get().name_en == "Mine"
     assert Product.objects.for_account(other).count() == 0
 

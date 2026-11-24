@@ -39,6 +39,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from typing import Literal
 
+from django.db import transaction
 from django.db.models import Prefetch
 from django.utils import timezone
 
@@ -57,7 +58,15 @@ from pricing.engine import (
 from pricing.money import q
 from pricing.status import profit_status
 
-from .models import AccountFeeOverride, ActualFeeSummary, FeeSchedule, Listing, ProductCost
+from .models import (
+    AccountFeeOverride,
+    ActualFeeSummary,
+    Channel,
+    FeeSchedule,
+    Listing,
+    Product,
+    ProductCost,
+)
 
 ZERO = Decimal("0")
 
@@ -563,3 +572,41 @@ def dashboard_summary(rows) -> dict:
         "average_count": len(complete),
         "excluded": len(rows) - len(complete),
     }
+
+
+# --- Adding products (quick add and file import share this) -------------------------
+
+
+def create_product(account, *, values, listing_prices, cost=None, today=None):
+    """Save a new product, its channel listings and optionally its first cost.
+
+    `values` holds the product's text fields (name_en, name_ar, sku, barcode, brand,
+    asin, noon_sku). `listing_prices` maps a channel code (e.g. "noon") to the selling
+    price in SAR, VAT included. `cost` is the purchase cost in SAR, or None. The
+    caller checks the input (forms or catalog.importing); this function only saves it,
+    inside one transaction, so a failure leaves no half-made product behind.
+    """
+    today = today or timezone.localdate()
+    with transaction.atomic():
+        product = Product.objects.create(account=account, source="manual", **values)
+        for code, price in listing_prices.items():
+            Listing.objects.create(
+                account=account, product=product,
+                channel=Channel.objects.get(code=code), price=price,
+            )
+        if cost is not None:
+            # The import only knows the purchase price; the other parts are zero.
+            ProductCost.objects.create(
+                account=account, product=product, purchase=cost, effective_from=today,
+                inbound_shipping=Decimal("0"), customs=Decimal("0"),
+                packaging=Decimal("0"), other=Decimal("0"),
+            )
+    return product
+
+
+def existing_skus(account, skus):
+    """The SKUs (from `skus`) that this account already uses. One query."""
+    return set(
+        Product.objects.for_account(account).filter(sku__in=list(skus))
+        .values_list("sku", flat=True)
+    )

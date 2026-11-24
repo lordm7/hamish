@@ -30,7 +30,8 @@ import copy
 from datetime import timedelta
 
 from django.contrib import messages
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Exists, F, Func, OuterRef, Prefetch, Q, Value
+from django.db.models.functions import Coalesce, NullIf
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -40,8 +41,9 @@ from django.views import View
 from django.views.generic import ListView
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404
-from catalog.models import Listing, Product, ProductCost
-from catalog.services import landed_cost_sar, listing_breakdown
+from catalog.models import Channel, Listing, Product, ProductCost
+from catalog.services import create_product, landed_cost_sar, listing_breakdown
+from catalog.text import ARABIC_FROM, ARABIC_TO, fold_arabic
 from integrations.services import ORDER_CHANNELS, return_counts, sales_summary
 from web.breakdown import card_context
 from web.forms import (
@@ -51,6 +53,7 @@ from web.forms import (
     ListingForm,
     ProductCostForm,
     ProductForm,
+    ProductQuickForm,
     TargetForm,
     plain_decimal,
 )
@@ -213,69 +216,175 @@ def listings_context(request, product, form=None):
 
 
 class ProductListView(AccountRequiredMixin, ListView):
-    """The seller's products: name, SKU, today's landed cost, channel count, actions."""
+    """The seller's products, searchable and filterable: name, SKU, landed cost, channels.
+
+    Query parameters (all optional, all shown in the page's controls):
+      q        search text: names (Arabic letter forms match each other), SKU, barcode,
+               brand, ASIN and noon SKU
+      channel  only products listed on this channel (a channel code such as "noon")
+      source   "salla" or "manual"
+      nocost   "1": only products with no cost in effect today
+      sort     "newest" (default), "name" or "sku"
+    On an HTMX request only the results block is returned (search as you type).
+    """
 
     template_name = "products/list.html"
     context_object_name = "products"
     paginate_by = 25
+    SORTS = ("newest", "name", "sku")
 
-    def get_queryset(self):
-        account = self.request.account
-        # Costs already in effect, newest first: the first one is "today's cost".
-        # (A cost dated in the future must not count yet, same rule as the engine.)
-        costs_in_effect = (
-            ProductCost.objects.for_account(account)
-            .filter(effective_from__lte=timezone.localdate())
-            .order_by("-effective_from", "-id")
-        )
-        products = Product.objects.for_account(account)
-        if self.source_filter():
-            products = products.filter(source=self.source_filter())
-        return (
-            products
-            .annotate(channel_count=Count("listings"))
-            .prefetch_related(Prefetch("costs", queryset=costs_in_effect, to_attr="costs_now"))
-            .order_by("-created_at", "-id")
-        )
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        if is_htmx(request):
+            # The filter form swaps only the results (the controls stay as they are).
+            response.template_name = "partials/product_results.html"
+        return vary_on_htmx(response)
+
+    # --- what the query parameters mean ---------------------------------------------
+
+    def search_term(self):
+        return self.request.GET.get("q", "").strip()[:100]
+
+    def channel_filter(self):
+        code = self.request.GET.get("channel", "")
+        if code and Channel.objects.filter(code=code).exists():
+            return code
+        return ""
 
     def source_filter(self):
         """?source=salla or ?source=manual; anything else shows every product."""
         source = self.request.GET.get("source", "")
         return source if source in ("salla", "manual") else ""
 
+    def no_cost_filter(self):
+        return self.request.GET.get("nocost") == "1"
+
+    def sort_key(self):
+        key = self.request.GET.get("sort", "")
+        return key if key in self.SORTS else "newest"
+
+    # --- the queryset ----------------------------------------------------------------
+
+    def get_queryset(self):
+        account = self.request.account
+        today = timezone.localdate()
+        # Costs already in effect, newest first: the first one is "today's cost".
+        # (A cost dated in the future must not count yet, same rule as the engine.)
+        costs_in_effect = (
+            ProductCost.objects.for_account(account)
+            .filter(effective_from__lte=today)
+            .order_by("-effective_from", "-id")
+        )
+        products = Product.objects.for_account(account)
+        products = self.apply_search(products)
+        if self.channel_filter():
+            products = products.filter(Exists(
+                Listing.objects.for_account(account).filter(
+                    product=OuterRef("pk"), channel__code=self.channel_filter())
+            ))
+        if self.source_filter():
+            products = products.filter(source=self.source_filter())
+        if self.no_cost_filter():
+            products = products.filter(~Exists(
+                ProductCost.objects.for_account(account).filter(
+                    product=OuterRef("pk"), effective_from__lte=today)
+            ))
+        return (
+            products
+            .annotate(channel_count=Count("listings"))
+            .prefetch_related(
+                Prefetch("costs", queryset=costs_in_effect, to_attr="costs_now"),
+                Prefetch("listings",
+                         queryset=Listing.objects.for_account(account)
+                         .select_related("channel").order_by("channel_id"),
+                         to_attr="listings_now"),
+            )
+            .order_by(*self.order_fields())
+        )
+
+    def apply_search(self, products):
+        """Match the search text against the name, SKU and codes. Arabic letter forms are
+        folded on both sides (see catalog/text.py), so "احمد" finds "أحمد"."""
+        term = self.search_term()
+        if not term:
+            return products
+        # The stored Arabic name with the same letter folding, done by the database.
+        folded_name = Func(F("name_ar"), Value(ARABIC_FROM), Value(ARABIC_TO),
+                           function="TRANSLATE")
+        products = products.annotate(name_ar_folded=folded_name)
+        return products.filter(
+            Q(name_en__icontains=term)
+            | Q(name_ar__icontains=term)
+            | Q(name_ar_folded__icontains=fold_arabic(term))
+            | Q(sku__icontains=term)
+            | Q(barcode__icontains=term)
+            | Q(brand__icontains=term)
+            | Q(asin__icontains=term)
+            | Q(noon_sku__icontains=term)
+        )
+
+    def order_fields(self):
+        key = self.sort_key()
+        if key == "name":
+            # The English name, or the Arabic one when there is no English name.
+            return [Coalesce(NullIf("name_en", Value("")), "name_ar"), "id"]
+        if key == "sku":
+            return ["sku", "id"]
+        return ["-created_at", "-id"]
+
+    # --- the page ----------------------------------------------------------------------
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        account = self.request.account
         context["source"] = self.source_filter()
-        # The filter only appears once some product comes from a store.
+        context["channel"] = self.channel_filter()
+        context["search_term"] = self.search_term()
+        context["no_cost"] = self.no_cost_filter()
+        context["sort"] = self.sort_key()
+        context["channels"] = Channel.objects.order_by("id")
+        context["total_count"] = Product.objects.for_account(account).count()
+        # The filters are kept when the user moves to another page.
+        keep = self.request.GET.copy()
+        keep.pop("page", None)
+        context["filter_query"] = keep.urlencode()
+        context["has_filters"] = bool(
+            context["search_term"] or context["channel"] or context["source"]
+            or context["no_cost"] or context["sort"] != "newest"
+        )
+        # The source filter only appears once some product comes from a store.
         context["has_salla_products"] = (
             context["source"] == "salla"
-            or Product.objects.for_account(self.request.account).filter(source="salla").exists()
+            or Product.objects.for_account(account).filter(source="salla").exists()
         )
-        products = list(context["products"])  # this page only (at most 25 rows)
+        products = list(context["products"])  # this page only (25 rows)
         for product in products:
             cost = product.costs_now[0] if product.costs_now else None
-            product.landed_cost_sar = landed_cost_sar(cost, self.request.account.vat_registered)
+            product.landed_cost_sar = landed_cost_sar(cost, account.vat_registered)
         context["products"] = products
         return context
 
 
 class ProductCreateView(AccountRequiredMixin, View):
-    template_name = "products/form.html"
+    """Quick add: name, SKU and the channels with their prices. Details come later."""
+
+    template_name = "products/quick_add.html"
 
     def get(self, request):
-        form = ProductForm(account=request.account)
+        form = ProductQuickForm(account=request.account)
         return render(request, self.template_name, {"form": form})
 
     def post(self, request):
-        form = ProductForm(request.POST, instance=Product(account=request.account),
-                           account=request.account)
-        product = None
-        if form.is_valid():
-            product = save_or_duplicate_error(form, "sku", DUPLICATE_SKU)
-        if product is None:
+        form = ProductQuickForm(request.POST, account=request.account)
+        if not form.is_valid():
             return render(request, self.template_name, {"form": form})
-        messages.success(request, _("Product added. Now add its cost and the channels "
-                                    "you sell it on."))
+        product = create_product(
+            request.account,
+            values=form.product_values(),
+            listing_prices=form.listing_prices(),
+        )
+        messages.success(request, _("Product added. Now add its cost, and the details you "
+                                    "need for the profit."))
         return redirect("product_detail", pk=product.pk)
 
 

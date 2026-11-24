@@ -33,3 +33,4 @@ imperative (the standard in Saudi apps).
   technical terms (SKU, ASIN, FBA, FBN, FBP, VAT, SAR) stay in English/Latin.
 - Numbers and currency amounts render left-to-right inside `.money` or `<bdi>`.
 - Arabic-Indic digits are accepted in form inputs (MoneyField handles this).
+- Market verdict "Losing" (no profit at the cheapest competitor's price) = **تخسر بسعر المنافس**, never خسارة: خسارة is the "Loss" status badge, and both badges sit side by side on the dashboard.

@@ -1,0 +1,87 @@
+<title>Hamish Font Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Almarai:wght@400;700;800&family=Alexandria:wght@400;500;600;700&family=Urbanist:wght@500;600;700&family=Readex+Pro:wght@500;600&family=Inter:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500&display=swap">
+<style>
+/* Layout: a stack of option cards, each showing the same hero line in English and Arabic. Single light look by choice. */
+:root {
+  color-scheme: light;
+  --coral: #DE4F42; --coral-wash: #FDE8E4; --ink: #14161C; --soft: #4A4F5C; --faint: #6B7180; --line: #E7E8EC; --paper: #F7F7F9; --surface: #FFFFFF;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--soft); font: 15px/1.6 "Inter", system-ui, sans-serif; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; display: grid; gap: 20px; }
+h1 { font: 600 1.9rem/1.2 "Inter", sans-serif; color: var(--ink); margin: 0; }
+.intro { max-width: 64ch; margin: 0; }
+.opt { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 18px; }
+.opt-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+.opt-head b { color: var(--ink); font-size: 1.05rem; }
+.tag { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--coral); background: var(--coral-wash); padding: 3px 10px; border-radius: 999px; }
+.tag.grey { color: var(--faint); background: var(--paper); }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.sample { display: grid; gap: 10px; min-width: 0; }
+.sample h2 { margin: 0; color: var(--ink); font-size: clamp(1.6rem, 3.4vw, 2.4rem); line-height: 1.2; font-weight: 600; text-wrap: balance; }
+.sample h2 em { font-style: normal; color: var(--coral); }
+.sample p { margin: 0; font-size: 1rem; }
+.sample .num { font-size: 1.7rem; font-weight: 700; color: var(--ink); direction: ltr; unicode-bidi: isolate; display: inline-block; font-variant-numeric: tabular-nums; }
+.note { font-size: .86rem; color: var(--faint); border-top: 1px dashed var(--line); padding-top: 12px; margin: 0; }
+@media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+
+.f1 { font-family: "Rubik", sans-serif; }
+.f2h { font-family: "Outfit", sans-serif; } .f2b { font-family: "Inter", sans-serif; }
+.f2ah { font-family: "Tajawal", sans-serif; font-weight: 800 !important; } .f2ab { font-family: "Tajawal", sans-serif; }
+.f3h { font-family: "Plus Jakarta Sans", sans-serif; } .f3b { font-family: "Plus Jakarta Sans", sans-serif; }
+.f3ah { font-family: "Almarai", sans-serif; font-weight: 800 !important; } .f3ab { font-family: "Almarai", sans-serif; }
+.f4h { font-family: "Alexandria", sans-serif; } .f4b { font-family: "Inter", sans-serif; } .f4ab { font-family: "IBM Plex Sans Arabic", sans-serif; }
+.f0h { font-family: "Urbanist", sans-serif; } .f0b { font-family: "Inter", sans-serif; } .f0ah { font-family: "Readex Pro", sans-serif; } .f0ab { font-family: "IBM Plex Sans Arabic", sans-serif; }
+</style>
+
+<div class="wrap">
+  <h1>Pick Hamish's font</h1>
+  <p class="intro">The same headline, sentence and number in each option, in English and Arabic. All are free Google Fonts. Tell me the letter you like.</p>
+
+  <div class="opt">
+    <div class="opt-head"><b>A · Rubik (one font for both languages)</b><span class="tag">My pick</span></div>
+    <div class="cols">
+      <div class="sample f1"><h2>Know what every sale <em>really</em> leaves you</h2><p>True profit on each product, after marketplace fees, 15% VAT, ads and returns.</p><span class="num">17.00 SAR</span></div>
+      <div class="sample f1" dir="rtl" lang="ar"><h2>اعرف كم يبقى لك <em>فعلاً</em> من كل بيعة</h2><p>ربحك الحقيقي لكل منتج، بعد رسوم المنصات وضريبة القيمة المضافة والإعلانات والمرتجعات.</p><span class="num">17.00 SAR</span></div>
+    </div>
+    <p class="note">Soft, rounded corners: warm and friendly. It has real Arabic letters drawn to match, so both languages look like the same brand.</p>
+  </div>
+
+  <div class="opt">
+    <div class="opt-head"><b>B · Outfit + Tajawal</b><span class="tag grey">Modern</span></div>
+    <div class="cols">
+      <div class="sample"><h2 class="f2h">Know what every sale <em>really</em> leaves you</h2><p class="f2b">True profit on each product, after marketplace fees, 15% VAT, ads and returns.</p><span class="num f2h">17.00 SAR</span></div>
+      <div class="sample" dir="rtl" lang="ar"><h2 class="f2ah">اعرف كم يبقى لك <em>فعلاً</em> من كل بيعة</h2><p class="f2ab">ربحك الحقيقي لكل منتج، بعد رسوم المنصات وضريبة القيمة المضافة والإعلانات والمرتجعات.</p><span class="num f2h">17.00 SAR</span></div>
+    </div>
+    <p class="note">Clean geometric English, very close to the Dribbble shot. Tajawal is a light, popular Arabic font in Saudi apps.</p>
+  </div>
+
+  <div class="opt">
+    <div class="opt-head"><b>C · Plus Jakarta Sans + Almarai</b><span class="tag grey">Premium</span></div>
+    <div class="cols">
+      <div class="sample"><h2 class="f3h">Know what every sale <em>really</em> leaves you</h2><p class="f3b">True profit on each product, after marketplace fees, 15% VAT, ads and returns.</p><span class="num f3h">17.00 SAR</span></div>
+      <div class="sample" dir="rtl" lang="ar"><h2 class="f3ah">اعرف كم يبقى لك <em>فعلاً</em> من كل بيعة</h2><p class="f3ab">ربحك الحقيقي لكل منتج، بعد رسوم المنصات وضريبة القيمة المضافة والإعلانات والمرتجعات.</p><span class="num f3h">17.00 SAR</span></div>
+    </div>
+    <p class="note">Polished fintech feel. Almarai was designed for Saudi readers and many Saudi brands use it.</p>
+  </div>
+
+  <div class="opt">
+    <div class="opt-head"><b>D · Alexandria + Inter</b><span class="tag grey">Bold</span></div>
+    <div class="cols">
+      <div class="sample"><h2 class="f4h">Know what every sale <em>really</em> leaves you</h2><p class="f4b">True profit on each product, after marketplace fees, 15% VAT, ads and returns.</p><span class="num f4h">17.00 SAR</span></div>
+      <div class="sample" dir="rtl" lang="ar"><h2 class="f4h">اعرف كم يبقى لك <em>فعلاً</em> من كل بيعة</h2><p class="f4ab">ربحك الحقيقي لكل منتج، بعد رسوم المنصات وضريبة القيمة المضافة والإعلانات والمرتجعات.</p><span class="num f4h">17.00 SAR</span></div>
+    </div>
+    <p class="note">Strong geometric headings with real character in Arabic, one heading font for both languages.</p>
+  </div>
+
+  <div class="opt">
+    <div class="opt-head"><b>Current · Urbanist + Readex Pro</b><span class="tag grey">For comparison</span></div>
+    <div class="cols">
+      <div class="sample"><h2 class="f0h">Know what every sale <em>really</em> leaves you</h2><p class="f0b">True profit on each product, after marketplace fees, 15% VAT, ads and returns.</p><span class="num f0h">17.00 SAR</span></div>
+      <div class="sample" dir="rtl" lang="ar"><h2 class="f0ah">اعرف كم يبقى لك <em>فعلاً</em> من كل بيعة</h2><p class="f0ab">ربحك الحقيقي لكل منتج، بعد رسوم المنصات وضريبة القيمة المضافة والإعلانات والمرتجعات.</p><span class="num f0h">17.00 SAR</span></div>
+    </div>
+  </div>
+</div>

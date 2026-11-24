@@ -4,31 +4,29 @@ from datetime import date
 from decimal import Decimal
 
 from django.conf import settings
+from django.db.models import Max, Q
 from django.http import Http404
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 
-from pricing.engine import CostInputs, FeeRule, FulfilmentBand, ListingInputs, breakdown
+from catalog.models import Channel
+from pricing.engine import (
+    CostInputs,
+    FeeRule,
+    FulfilmentBand,
+    ListingInputs,
+    Target,
+    breakdown,
+    target_price,
+)
 
 # A sample date for the styleguide's "fee table (verified on ...)" tag. The landing
 # example itself has NO verified date: its fees are made up (see example_breakdown).
 EXAMPLE_VERIFIED_ON = date(2026, 11, 1)
 
 
-def example_breakdown():
-    """An ILLUSTRATIVE breakdown of one sale, for the landing page and the styleguide.
-
-    The inputs are made up (not a real seller, not a real channel's fee rates), and the
-    page says so. The numbers themselves come from the real profit engine, so the
-    example can never disagree with how Hamish actually calculates profit and margin.
-    Because the fees are invented, they are tagged "illustrative fee" (never "fee
-    table") and there is no verified date, so the note under it says just "Estimate".
-
-    Inputs chosen so the result reads cleanly:
-      price 115.00 incl. VAT -> VAT 15.00, net revenue 100.00
-      referral 15.00, fulfilment 12.00 (from a weight band), product cost 45.00,
-      ads 8.00, returns 10% x 30.00 = 3.00  ->  profit 17.00, margin 17.00% of net revenue.
-    """
+def _example_inputs():
+    """The made-up inputs behind the illustrative example (see example_breakdown)."""
     listing = ListingInputs(
         price=Decimal("115.00"),
         weight_g=350,
@@ -57,6 +55,24 @@ def example_breakdown():
         verified_on=None,  # invented fees: nothing was verified
         complete=True,
     )
+    return listing, costs, fees
+
+
+def example_breakdown():
+    """An ILLUSTRATIVE breakdown of one sale, for the landing page and the styleguide.
+
+    The inputs are made up (not a real seller, not a real channel's fee rates), and the
+    page says so. The numbers themselves come from the real profit engine, so the
+    example can never disagree with how Hamish actually calculates profit and margin.
+    Because the fees are invented, they are tagged "illustrative fee" (never "fee
+    table") and there is no verified date, so the note under it says just "Estimate".
+
+    Inputs chosen so the result reads cleanly:
+      price 115.00 incl. VAT -> VAT 15.00, net revenue 100.00
+      referral 15.00, fulfilment 12.00 (from a weight band), product cost 45.00,
+      ads 8.00, returns 10% x 30.00 = 3.00  ->  profit 17.00, margin 17.00% of net revenue.
+    """
+    listing, costs, fees = _example_inputs()
     result = breakdown(listing, costs, fees, vat_registered=True)
 
     # One row per deduction. "source" is where the number comes from; None = no source
@@ -91,12 +107,47 @@ def example_breakdown():
     }
 
 
+def example_target(margin_pct=Decimal("25")):
+    """The price the illustrative example needs for a given margin, from the real engine's
+    target-price solver (the same one behind the profit card's "Target price" box).
+    Landing page "Target price" tile. Returns {"margin_pct": ..., "price": ...}."""
+    listing, costs, fees = _example_inputs()
+    price = target_price(listing, costs, fees, vat_registered=True,
+                         target=Target(kind="margin_pct", value=margin_pct))
+    return {"margin_pct": margin_pct, "price": price}
+
+
+def fee_sources():
+    """The channels whose fees come from a published table, each with the newest date we
+    checked that table. The landing page shows this as proof that every fee has a source.
+
+    Real data, not marketing copy: one query over the loaded fee tables. Only tables with
+    a source URL count, so physical shops and "other" (no published fees) are left out.
+    Returns a list of {"name": ..., "verified_on": date}, newest first.
+    """
+    published = ~Q(fee_schedules__source_url="")
+    channels = (
+        Channel.objects.annotate(last_verified=Max("fee_schedules__verified_on", filter=published))
+        .filter(last_verified__isnull=False)
+        .order_by("-last_verified", "name_en")
+    )
+    return [{"name": c.display_name, "verified_on": c.last_verified} for c in channels]
+
+
 class LandingView(TemplateView):
     template_name = "landing.html"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        # The landing keeps its own floating nav and footer for signed-in sellers too
+        # (base.html shows the app sidebar frame only when public_page is not set).
+        context["public_page"] = True
         context["example"] = example_breakdown()
+        context["fee_sources"] = fee_sources()
+        context["target"] = example_target()
+        # Everything between the price and the profit, for the closing banner's summary.
+        example = context["example"]
+        context["example_costs"] = example["profit"] - example["price"]
         return context
 
 

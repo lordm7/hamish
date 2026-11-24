@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% comment %}
+Quick add: a product's name, SKU and the channels it sells on, with a price per channel.
+Context: form (ProductQuickForm). Each channel row comes from form.channel_rows (label,
+price and id bound fields). The cost and the other details are added on the product page.
+{% endcomment %}
+{% block title %}{% translate "Add a product" %} | Hamish{% endblock title %}
+
+{% block content %}
+<section class="page page-flow">
+  <p class="text-sm">
+    <a class="back-link" href="{% url 'product_list' %}">{% include "partials/icon.html" with name="back" %}{% translate "Products" %}</a>
+  </p>
+  <h1 class="page-title mt-2">{% translate "Add a product" %}</h1>
+  <p class="mt-1 text-ink-soft">{% translate "Name, SKU and the channels you sell it on. You can add the cost and the other details next." %}</p>
+
+  <form class="mt-8 flex flex-col gap-6 max-w-3xl" method="post" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="x" %}<p>{% translate "Please correct the fields marked below." %}</p></div>
+    {% endif %}
+    {% for error in form.non_field_errors %}
+      <div class="alert alert-error">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>
+    {% endfor %}
+
+    <fieldset class="card">
+      <legend class="card-title float-start w-full">{% translate "Name and SKU" %}</legend>
+      <div class="clear-both grid gap-5 pt-4 md:grid-cols-2">
+        {% include "partials/field.html" with field=form.name_ar %}
+        {% include "partials/field.html" with field=form.name_en %}
+        <div class="md:col-span-2">{% include "partials/field.html" with field=form.sku %}</div>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend class="card-title float-start w-full">{% translate "Where you sell it" %}</legend>
+      <p class="clear-both pt-3 text-sm text-ink-soft">{% translate "Type a price for each channel where you sell this product. Leave the others empty." %}</p>
+      <div class="mt-4 flex flex-col gap-5">
+        {% for row in form.channel_rows %}
+          <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] border-t border-line pt-5 first:border-t-0 first:pt-0">
+            <div class="font-semibold pt-2">{{ row.label }}</div>
+            <div class="grid gap-4 md:grid-cols-2">
+              {% include "partials/field.html" with field=row.price %}
+              {% if row.id %}{% include "partials/field.html" with field=row.id %}{% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="flex flex-wrap gap-3">
+      <button class="btn btn-primary" type="submit">{% translate "Add product" %}</button>
+      <a class="btn btn-secondary" href="{% url 'product_list' %}">{% translate "Cancel" %}</a>
+    </div>
+    <p class="text-sm text-ink-soft">{% translate "Have a list of many products?" %} <a class="font-semibold" href="{% url 'product_import' %}">{% translate "Import them from an Excel, CSV or PDF file" %}</a></p>
+  </form>
+</section>
+{% endblock content %}

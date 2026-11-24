@@ -371,11 +371,12 @@ def test_sort_links_keep_the_filters(seller, fees):
 def test_query_count_is_bounded(seller, fees, django_assert_max_num_queries):
     """Each listing is resolved once: 4 fee queries each (schedule, size bands, override,
     actuals) + 6 for the page (session, user, account, store connection, listings, costs)
-    + 4 for the nav bell (fixed) + 1 for the market offers (fixed) = 51 for 10."""
+    + 4 for the nav bell (fixed) + 1 for the market offers (fixed) + 1 for the sidebar's
+    Salla status (fixed) = 52 for 10."""
     client, account, _ = seller
     for n in range(10):
         add(account, f"SKU-{n}", cost=str(10 + n), channel_code="noon" if n % 2 else "amazon_sa")
-    with django_assert_max_num_queries(51):
+    with django_assert_max_num_queries(52):
         response = client.get(dashboard_url())
     assert len(table_rows(response.content.decode())) == 10
 
@@ -453,3 +454,23 @@ def test_market_filter_kept_in_sort_links(seller, fees):
     client = market_dashboard(seller, fees)
     html = client.get(dashboard_url(query="market=best")).content.decode()
     assert "market=best&amp;sort=name" in html
+
+
+def test_dashboard_shows_charts_for_the_whole_shop(seller, fees):
+    """The charts ignore the filters, like the summary cards."""
+    client, account, _ = seller
+    five_statuses(account)
+    html = client.get(dashboard_url(query="status=loss")).content.decode()
+    assert "Average margin by channel" in html
+    assert "Profitable listings" in html
+    assert 'class="gauge-arcs"' in html
+    # Phones get the same rows as cards.
+    assert html.count('class="row-card"') == len(table_rows(html))
+
+
+def test_dashboard_charts_in_arabic(seller, fees):
+    client, account, _ = seller
+    five_statuses(account)
+    html = client.get(dashboard_url(lang="ar")).content.decode()
+    assert "متوسط الهامش حسب القناة" in html
+    assert "العروض المربحة" in html
