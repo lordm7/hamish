@@ -29,15 +29,15 @@ Context: product, plus costs_context() and listings_context() from web/views/pro
   </div>
 
   <div class="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-3">
-    {# Wide column: one card per channel. Task 9 adds each listing's profit breakdown. #}
+    {# Wide column, in the order the seller works: step 1 the cost, step 2 the channels, #}
+    {# then the competitor prices and what they mean (web/views/market.py). #}
     <div class="flex min-w-0 flex-col gap-6 lg:col-span-2">
+      {% include "partials/cost_section.html" %}
       {% include "partials/listing_section.html" %}
-      {# Competitor prices and what they mean for each listing (web/views/market.py). #}
       {% include "partials/market_section.html" %}
     </div>
 
     <div class="flex min-w-0 flex-col gap-6">
-      {% include "partials/cost_section.html" %}
 
       {# Product details: identifiers only when filled in; the cost assumptions always. #}
       <section class="panel" aria-labelledby="details-heading">

@@ -3,7 +3,10 @@ The product page's cost panel: today's landed cost in SAR, the cost history, and
 "add a new cost" form. HTMX replaces this whole section (id="costs-section") after a
 cost is saved. Context: see web/views/products.py costs_context().
 {% endcomment %}<section id="costs-section" class="panel" aria-labelledby="costs-heading">
-  <h2 id="costs-heading" class="panel-title">{% translate "Cost per unit" %}</h2>
+  <div>
+    <p class="stat-label">{% translate "Step 1 of 2" %}</p>
+    <h2 id="costs-heading" class="panel-title">{% translate "Cost per unit" %}</h2>
+  </div>
 
   {# Salla's own cost price: never used until the seller confirms it. #}
   {% if suggested_cost is not None %}

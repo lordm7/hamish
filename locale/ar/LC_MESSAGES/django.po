@@ -2394,9 +2394,6 @@ msgstr "يجب أن يكون السعر أكبر من 0."
 msgid "Product list"
 msgstr "قائمة المنتجات"
 
-msgid "<bdi>%(matched)s</bdi> of <bdi>%(total)s</bdi> products"
-msgstr "<bdi>%(matched)s</bdi> من أصل <bdi>%(total)s</bdi> منتج"
-
 msgid "Not listed yet"
 msgstr "غير معروض في أي قناة بعد"
 
@@ -2522,9 +2519,6 @@ msgstr[2] "أضف %(counter)s منتجين"
 msgstr[3] "أضف %(counter)s منتجات"
 msgstr[4] "أضف %(counter)s منتجًا"
 msgstr[5] "أضف %(counter)s منتج"
-
-msgid "<bdi>%(total)s</bdi> products"
-msgstr "<bdi>%(total)s</bdi> منتج"
 
 # Market check: compact cards and details dialog (2026-11-24).
 msgid "Review"
@@ -2709,3 +2703,38 @@ msgstr "المرتجعات والهدف"
 # Sidebar: signed-in sellers see "Profit calculator" (2026-11-24).
 msgid "Profit calculator"
 msgstr "حاسبة الربح"
+
+# Products count line: singular and plural (2026-11-24).
+msgid "<bdi>%(matched)s</bdi> of <bdi>%(counter)s</bdi> product"
+msgid_plural "<bdi>%(matched)s</bdi> of <bdi>%(counter)s</bdi> products"
+msgstr[0] "<bdi>%(matched)s</bdi> من أصل <bdi>%(counter)s</bdi> منتج"
+msgstr[1] "<bdi>%(matched)s</bdi> من أصل <bdi>%(counter)s</bdi> منتج"
+msgstr[2] "<bdi>%(matched)s</bdi> من أصل <bdi>%(counter)s</bdi> منتجان"
+msgstr[3] "<bdi>%(matched)s</bdi> من أصل <bdi>%(counter)s</bdi> منتجات"
+msgstr[4] "<bdi>%(matched)s</bdi> من أصل <bdi>%(counter)s</bdi> منتجًا"
+msgstr[5] "<bdi>%(matched)s</bdi> من أصل <bdi>%(counter)s</bdi> منتج"
+
+msgid "<bdi>%(counter)s</bdi> product"
+msgid_plural "<bdi>%(counter)s</bdi> products"
+msgstr[0] "<bdi>%(counter)s</bdi> منتج"
+msgstr[1] "<bdi>%(counter)s</bdi> منتج"
+msgstr[2] "<bdi>%(counter)s</bdi> منتجان"
+msgstr[3] "<bdi>%(counter)s</bdi> منتجات"
+msgstr[4] "<bdi>%(counter)s</bdi> منتجًا"
+msgstr[5] "<bdi>%(counter)s</bdi> منتج"
+
+# Product page: two steps, profit on each channel row (2026-11-24).
+msgid "Step 1 of 2"
+msgstr "الخطوة 1 من 2"
+
+msgid "Step 2 of 2"
+msgstr "الخطوة 2 من 2"
+
+msgid "add the cost to see it"
+msgstr "أضف التكلفة لترى الربح"
+
+msgid "See the breakdown and price calculator"
+msgstr "اعرض التفصيل وحاسبة السعر"
+
+msgid "More costs and dates (optional)"
+msgstr "تكاليف وتواريخ أخرى (اختياري)"

@@ -6,9 +6,9 @@ Context: products, page_obj, is_paginated, total_count, filter_query, has_filter
 {% if page_obj %}
   <p class="text-sm text-ink-soft">
     {% if has_filters %}
-      {% blocktranslate with matched=page_obj.paginator.count total=total_count %}<bdi>{{ matched }}</bdi> of <bdi>{{ total }}</bdi> products{% endblocktranslate %}
+      {% blocktranslate count counter=total_count with matched=page_obj.paginator.count %}<bdi>{{ matched }}</bdi> of <bdi>{{ counter }}</bdi> product{% plural %}<bdi>{{ matched }}</bdi> of <bdi>{{ counter }}</bdi> products{% endblocktranslate %}
     {% else %}
-      {% blocktranslate with total=total_count %}<bdi>{{ total }}</bdi> products{% endblocktranslate %}
+      {% blocktranslate count counter=total_count %}<bdi>{{ counter }}</bdi> product{% plural %}<bdi>{{ counter }}</bdi> products{% endblocktranslate %}
     {% endif %}
   </p>
 {% endif %}

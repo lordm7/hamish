@@ -11,18 +11,24 @@ HX-Retarget). Without JS, or with inline=False (its own page), it is a normal PO
     <div class="alert alert-error">{% include "partials/icon.html" with name="x" %}<p>{{ error }}</p></div>
   {% endfor %}
   {% include "partials/field.html" with field=cost_form.purchase %}
-  <div class="grid gap-5{% if not inline %} sm:grid-cols-2{% endif %}">
-    {% include "partials/field.html" with field=cost_form.inbound_shipping %}
-    {% include "partials/field.html" with field=cost_form.customs %}
-    {% include "partials/field.html" with field=cost_form.packaging %}
-    {% include "partials/field.html" with field=cost_form.other %}
-  </div>
-  <div class="grid gap-5 sm:grid-cols-2">
-    {% include "partials/field.html" with field=cost_form.currency %}
-    {% include "partials/field.html" with field=cost_form.fx_rate_to_sar %}
-  </div>
-  {% include "partials/field.html" with field=cost_form.vat_inclusive %}
-  {% include "partials/field.html" with field=cost_form.effective_from %}
+  {# Shipping, customs and dates are optional for a first cost: they sit in a disclosure. #}
+  <details class="disclosure"{% if cost_form.errors %} open{% endif %}>
+    <summary>{% include "partials/icon.html" with name="plus" %}{% translate "More costs and dates (optional)" %}</summary>
+    <div class="disclosure-body flex flex-col gap-5">
+      <div class="grid gap-5{% if not inline %} sm:grid-cols-2{% endif %}">
+        {% include "partials/field.html" with field=cost_form.inbound_shipping %}
+        {% include "partials/field.html" with field=cost_form.customs %}
+        {% include "partials/field.html" with field=cost_form.packaging %}
+        {% include "partials/field.html" with field=cost_form.other %}
+      </div>
+      <div class="grid gap-5 sm:grid-cols-2">
+        {% include "partials/field.html" with field=cost_form.currency %}
+        {% include "partials/field.html" with field=cost_form.fx_rate_to_sar %}
+      </div>
+      {% include "partials/field.html" with field=cost_form.vat_inclusive %}
+      {% include "partials/field.html" with field=cost_form.effective_from %}
+    </div>
+  </details>
   <div>
     <button class="btn btn-primary" type="submit">{% translate "Save cost" %}</button>
   </div>
