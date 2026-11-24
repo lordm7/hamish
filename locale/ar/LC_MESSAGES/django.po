@@ -150,7 +150,7 @@ msgid "Choose where you sell"
 msgstr "اختر أين تبيع"
 
 msgid "Amazon.sa, Noon, Salla, Zid or your own shop. Each channel gets its own fees."
-msgstr "Amazon.sa أو noon أو سلة أو زد أو متجرك. كل قناة لها رسومها الخاصة."
+msgstr "أمازون السعودية أو نون أو سلة أو زد أو متجرك. كل قناة لها رسومها الخاصة."
 
 msgid "See your profit per channel"
 msgstr "شاهد ربحك لكل قناة"
