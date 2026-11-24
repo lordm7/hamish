@@ -12,7 +12,7 @@ with the field errors or the result; that is also how the page works without JS.
 htmx does not swap error responses by default; the hx-on::before-swap line lets it swap
 the friendly 429 message (partials/calc_rate_limited.html) when the rate limit is hit.
 {% endcomment %}
-{% block title %}{% translate "Free profit calculator" %} | Hamish{% endblock title %}
+{% block title %}{% if request.account %}{% translate "Profit calculator" %}{% else %}{% translate "Free profit calculator" %}{% endif %} | Hamish{% endblock title %}
 
 {% block content %}
 <section class="container-page pt-10 pb-8 md:pt-14">
