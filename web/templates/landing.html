@@ -1,107 +1,261 @@
 {% extends "base.html" %}
 {% load i18n money %}
+{% comment %}
+The public home page, in the coral design system (docs/design/design-system.html).
+Layout follows the approved reference: floating nav, hero with a product window,
+channel strip, features, proof band, tools bento, how it works, pricing, closing banner.
+
+Honesty rules for this page (CLAUDE.md "Honest figures"):
+  - the profit card and the target price come from the real engine
+    (views/pages.py::example_breakdown / example_target) and are labelled as examples;
+  - the fee-source dates are REAL (views/pages.py::fee_sources);
+  - every other number in a picture is marked as an example;
+  - no invented user counts, reviews or customer logos.
+{% endcomment %}
+
+{% block body_class %}lp{% endblock body_class %}
+
+{# The floating nav and the footer come from base.html (partials/nav.html, partials/footer.html). #}
 
 {% block content %}
-{# ---- Hero: the promise on the start side, one sale broken down line by line on the end side. #}
-<section class="container-page pt-12 pb-16 md:pt-20 md:pb-24">
-  <div class="grid gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 items-center">
-    <div class="max-w-xl">
-      <h1 class="text-3xl sm:text-4xl font-semibold">{% translate "Know what every sale really leaves you" %}</h1>
-      <p class="mt-6 text-lg text-ink-soft">
-        {% blocktranslate trimmed %}
-          Hamish works out the true profit on each product you sell on Amazon.sa, Noon, Salla and Zid,
-          after marketplace fees, 15% VAT, ads and returns. Per product, per channel, with every number explained.
-        {% endblocktranslate %}
-      </p>
-      <div class="mt-8 flex flex-wrap items-center gap-3">
-        <a class="btn btn-primary" href="{% url 'account_signup' %}">{% translate "Create a free account" %}</a>
-        <a class="btn btn-secondary" href="{% url 'calculator' %}">{% translate "Try the free calculator" %}</a>
-      </div>
-      <p class="mt-5 text-sm text-ink-faint">{% translate "No card needed. Estimates, not financial advice." %}</p>
+{# ------------------------------------------------------------------ hero #}
+<section class="lp-hero" aria-labelledby="lp-hero-title">
+  <div class="lp-shell lp-hero-text">
+    <p class="lp-eyebrow">{% translate "True profit, per channel" %}</p>
+    <h1 id="lp-hero-title" class="lp-h1">{% blocktranslate trimmed %}Know what every sale <em>really</em> leaves you{% endblocktranslate %}</h1>
+    <p class="lp-lead">
+      {% blocktranslate trimmed %}
+        Hamish works out the true profit on each product you sell on Amazon.sa, noon, Salla, Zid and Shopify,
+        after marketplace fees, 15% VAT, ads and returns. Per product, per channel, with every number explained.
+      {% endblocktranslate %}
+    </p>
+    <div class="lp-cta-row">
+      <a class="lp-btn lp-btn-primary" href="{% url 'account_signup' %}">{% translate "Get started free" %}{% include "partials/icon.html" with name="arrow" %}</a>
+      <a class="lp-btn lp-btn-ghost" href="{% url 'calculator' %}">{% translate "Try the free calculator" %}</a>
     </div>
+    <p class="lp-fineprint">{% translate "No card needed. Estimates, not financial advice." %}</p>
+  </div>
 
-    {# The signature "ledger" panel. Numbers are an illustrative example and are labelled as such. #}
-    <figure class="ledger shadow-[0_1px_0_var(--color-line),0_24px_48px_-28px_rgb(19_37_43/0.35)]">
-      <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
-        <span class="font-semibold text-lg">{% translate "One sale, line by line" %}</span>
-        <span class="text-xs text-ink-faint">{% translate "Illustrative example, not real seller data" %}</span>
-      </figcaption>
-      {% include "partials/waterfall.html" with bd=example start_label=_("Sale price, VAT included") total_label=_("Profit you keep") %}
-      <div class="mt-5">
-        {% blocktranslate asvar bar_label with price=example.price|money profit=example.profit|money %}Of the {{ price }} SAR price, {{ profit }} SAR is profit{% endblocktranslate %}
-        {% include "partials/split_bar.html" with rows=example.rows profit_share=example.profit_share label=bar_label %}
-        <p class="mt-2 flex items-center justify-between text-sm text-ink-soft">
-          <span>{% translate "Where the price goes" %}</span>
-          {# Margin as the engine defines it: profit / net revenue (price without VAT). #}
-          <span>{% translate "Margin on net revenue" %} <span class="money font-semibold text-ok">{{ example.margin_pct|stringformat:".1f" }}%</span></span>
-        </p>
+  {# The product window: a real profit card (engine-backed) beside example market and listing cards. #}
+  <div class="lp-shell">
+    <div class="lp-window-wrap">
+      {% if fee_sources %}{% with latest=fee_sources.0 %}
+        <div class="lp-float">
+          <span class="lp-float-icon">{% include "partials/icon.html" with name="source" %}</span>
+          <span class="lp-float-text">
+            <span class="lp-float-title">{% translate "Every fee has a source" %}</span>
+            <span class="lp-float-sub">{% blocktranslate with channel=latest.name date=latest.verified_on|date:"j M Y" %}{{ channel }} · verified <bdi>{{ date }}</bdi>{% endblocktranslate %}</span>
+          </span>
+        </div>
+      {% endwith %}{% endif %}
+      <div class="lp-window">
+        <div class="lp-window-bar" aria-hidden="true">
+          <span class="lp-dots"><i></i><i></i><i></i></span>
+          <span class="lp-window-title">{% translate "Hamish · Product page" %}</span>
+        </div>
+        <div class="lp-window-body">
+          <figure class="lp-card lp-profit">
+            <figcaption class="lp-card-head">
+              <span class="lp-card-title">{% translate "One sale, line by line" %}</span>
+              <span class="lp-tag">{% translate "Illustrative example, not real seller data" %}</span>
+            </figcaption>
+            {% include "partials/waterfall.html" with bd=example start_label=_("Sale price, VAT included") total_label=_("Profit you keep") %}
+            <div class="lp-split">
+              {% blocktranslate asvar bar_label with price=example.price|money profit=example.profit|money %}Of the {{ price }} SAR price, {{ profit }} SAR is profit{% endblocktranslate %}
+              {% include "partials/split_bar.html" with rows=example.rows profit_share=example.profit_share label=bar_label %}
+              <p class="lp-split-foot">
+                <span>{% translate "Where the price goes" %}</span>
+                {# Margin as the engine defines it: profit / net revenue (price without VAT). #}
+                <span>{% translate "Margin on net revenue" %} <span class="money lp-ok">{{ example.margin_pct|stringformat:".1f" }}%</span></span>
+              </p>
+            </div>
+            <div>{% include "partials/estimate_note.html" with verified_on=example.verified_on %}</div>
+          </figure>
+
+          <div class="lp-side">
+            <div class="lp-card lp-mini">
+              <div class="lp-card-head">
+                <span class="lp-card-title">{% include "partials/icon.html" with name="search" %}{% translate "Market check" %}</span>
+                <span class="lp-tag">{% translate "Example" %}</span>
+              </div>
+              <div class="lp-kv"><span>{% translate "Cheapest competitor" %}</span>{% include "partials/amount.html" with value="105.00" %}</div>
+              <div class="lp-kv"><span>{% translate "Your price" %}</span>{% include "partials/amount.html" with value="99.00" %}</div>
+              <div class="lp-mini-foot">
+                <span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Best price" %}</span>
+                <span class="lp-muted">{% blocktranslate trimmed with price="104.00" %}You could charge up to <span class="money">{{ price }}</span> SAR and still be the cheapest.{% endblocktranslate %}</span>
+              </div>
+            </div>
+
+            <div class="lp-card lp-mini">
+              <div class="lp-card-head">
+                <span class="lp-card-title">{% include "partials/icon.html" with name="chart" %}{% translate "Your listings" %}</span>
+                <span class="lp-tag">{% translate "Example" %}</span>
+              </div>
+              <ul class="lp-listings">
+                <li><span><b>{% translate "Wireless earbuds" %}</b><small>{% translate "Amazon.sa" %}</small></span>{% include "partials/badge.html" with status="ok" %}</li>
+                <li><span><b>{% translate "Phone case" %}</b><small>{% translate "noon" %}</small></span>{% include "partials/badge.html" with status="thin" %}</li>
+                <li><span><b>{% translate "USB-C cable" %}</b><small lang="en">Salla</small></span>{% include "partials/badge.html" with status="loss" %}</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="mt-4">{% include "partials/estimate_note.html" with verified_on=example.verified_on %}</div>
-    </figure>
+    </div>
   </div>
 </section>
 
-{# ---- What eats the margin: four things, not a sequence, so no numbers. #}
-<section class="border-y border-line bg-surface">
-  <div class="container-page py-16">
-    <h2 class="text-2xl max-w-2xl">{% translate "The four things that quietly shrink your margin" %}</h2>
-    <dl class="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="border-s-2 border-petrol ps-4">
-        <dt class="font-semibold">{% translate "Marketplace fees" %}</dt>
-        <dd class="mt-2 text-ink-soft">{% translate "Referral, fulfilment and payment fees differ by channel and category. Hamish uses dated fee tables with their sources, or the exact fees from your store." %}</dd>
-      </div>
-      <div class="border-s-2 border-petrol ps-4">
-        <dt class="font-semibold">{% translate "VAT at 15%" %}</dt>
-        <dd class="mt-2 text-ink-soft">{% translate "Part of every price you charge belongs to ZATCA. Hamish takes it out before it counts a single riyal as profit." %}</dd>
-      </div>
-      <div class="border-s-2 border-petrol ps-4">
-        <dt class="font-semibold">{% translate "Ads" %}</dt>
-        <dd class="mt-2 text-ink-soft">{% translate "Sponsored listings and social ads, spread over the units they actually sold." %}</dd>
-      </div>
-      <div class="border-s-2 border-petrol ps-4">
-        <dt class="font-semibold">{% translate "Returns" %}</dt>
-        <dd class="mt-2 text-ink-soft">{% translate "Refunds, return shipping and items you cannot resell, counted per unit so they do not hide in a monthly total." %}</dd>
-      </div>
-    </dl>
+{# ------------------------------------------------------------------ channels #}
+<section class="lp-channels" aria-labelledby="lp-channels-title">
+  <div class="lp-shell">
+    <p id="lp-channels-title" class="lp-kicker">{% translate "Made for the channels Saudi sellers use" %}</p>
+    {# Logo strip: brand names stay Latin; the example screens use Arabic channel names. #}
+    <ul class="lp-channel-list">
+      <li lang="en">Amazon.sa</li>
+      <li lang="en">noon</li>
+      <li lang="en">Salla</li>
+      <li lang="en">Zid</li>
+      <li lang="en">Shopify</li>
+      <li>{% include "partials/icon.html" with name="store" %}{% translate "Your own shop" %}</li>
+    </ul>
   </div>
 </section>
 
-{# ---- How it works: a real sequence, so the steps are numbered. #}
-<section class="container-page py-16">
-  <h2 class="text-2xl">{% translate "How it works" %}</h2>
-  <ol class="mt-10 grid gap-8 md:grid-cols-3">
-    <li class="flex gap-4">
-      <span class="tabular-nums flex-none grid place-items-center size-9 rounded-full bg-petrol-wash text-petrol font-semibold">1</span>
-      <div>
-        <h3 class="font-semibold">{% translate "Add your products and costs" %}</h3>
-        <p class="mt-1 text-ink-soft">{% translate "Enter each product once with its cost. Costs keep their dates, so a price change does not rewrite past results." %}</p>
-      </div>
-    </li>
-    <li class="flex gap-4">
-      <span class="tabular-nums flex-none grid place-items-center size-9 rounded-full bg-petrol-wash text-petrol font-semibold">2</span>
-      <div>
-        <h3 class="font-semibold">{% translate "Choose where you sell" %}</h3>
-        <p class="mt-1 text-ink-soft">{% translate "Amazon.sa, Noon, Salla, Zid or your own shop. Each channel gets its own fees." %}</p>
-      </div>
-    </li>
-    <li class="flex gap-4">
-      <span class="tabular-nums flex-none grid place-items-center size-9 rounded-full bg-petrol-wash text-petrol font-semibold">3</span>
-      <div>
-        <h3 class="font-semibold">{% translate "See your profit per channel" %}</h3>
-        <p class="mt-1 text-ink-soft">{% translate "Every product shows profit, margin and a clear flag when it loses money, with the source of each fee." %}</p>
-      </div>
-    </li>
-  </ol>
+{# ------------------------------------------------------------------ what you get #}
+<section id="features" class="lp-section" aria-labelledby="lp-features-title">
+  <div class="lp-shell">
+    <div class="lp-head">
+      <h2 id="lp-features-title" class="lp-h2">{% translate "Everything that changes your profit, in one place" %}</h2>
+      <p>{% translate "Hamish puts every cost between your price and your profit on one screen, so you can see which products and channels really pay." %}</p>
+    </div>
+    <div class="lp-features-grid">
+      <article class="lp-feature">
+        <span class="lp-icon-chip">{% include "partials/icon.html" with name="chart" %}</span>
+        <h3>{% translate "Every fee counted" %}</h3>
+        <p>{% translate "Marketplace fees, VAT, shipping, ads and returns, each on its own line." %}</p>
+      </article>
+      <article id="market" class="lp-feature">
+        <span class="lp-icon-chip">{% include "partials/icon.html" with name="search" %}</span>
+        <h3>{% translate "Market check" %}</h3>
+        <p>{% translate "See the cheapest competitor price for each product, and what to do about your own." %}</p>
+      </article>
+      <article class="lp-feature">
+        <span class="lp-icon-chip">{% include "partials/icon.html" with name="target" %}</span>
+        <h3>{% translate "Target price" %}</h3>
+        <p>{% translate "Enter the margin you want and get the price to charge for it." %}</p>
+        <p class="lp-target-example">{% translate "Example, at a margin of" %} <span class="money">{{ target.margin_pct }}%</span> {% translate "to charge" %} {% include "partials/amount.html" with value=target.price %}</p>
+      </article>
+      <article class="lp-feature">
+        <span class="lp-icon-chip">{% include "partials/icon.html" with name="sync" %}</span>
+        <h3>{% translate "Real sales from Salla" %}</h3>
+        <p>{% translate "Connect your Salla store read-only and use your real orders and return rate." %}</p>
+      </article>
+    </div>
+  </div>
 </section>
 
-{# ---- Honest note + closing CTA. #}
-<section class="container-page">
-  <div class="ledger flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-    <div class="max-w-2xl">
-      <h2 class="text-xl">{% translate "Estimates, not financial advice" %}</h2>
-      <p class="mt-2 text-ink-soft">{% translate "Fee rates come from the channels' published schedules, each with its source and the date we checked it. Channels change fees, so Hamish shows when a number was verified and marks anything it cannot confirm." %}</p>
+{# ------------------------------------------------------------------ fee sources #}
+<section class="lp-section lp-section-sources" aria-labelledby="lp-sources-title">
+  <div class="lp-shell lp-sources-layout">
+    <div class="lp-sources-text">
+      <h2 id="lp-sources-title" class="lp-h2">{% translate "Built on published fee tables" %}</h2>
+      <p>{% translate "Each fee comes from the channel's published table or from your own rates, with its date. A fee we cannot confirm shows as unknown, never as zero." %}</p>
     </div>
-    <a class="btn btn-primary flex-none" href="{% url 'account_signup' %}">{% translate "Create a free account" %}</a>
+      {# REAL data: the fee tables loaded in Hamish and the date each was last checked. #}
+      <div class="lp-sources">
+        <div class="lp-card-head">
+          <span class="lp-card-title">{% include "partials/icon.html" with name="source" %}{% translate "Fee tables we check" %}</span>
+        </div>
+        {% if fee_sources %}
+          <ul>
+            {% for source in fee_sources %}
+              <li><span>{{ source.name }}</span><span class="lp-muted">{% blocktranslate with date=source.verified_on|date:"j M Y" %}verified <bdi>{{ date }}</bdi>{% endblocktranslate %}</span></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="lp-muted">{% translate "Fee tables are being loaded." %}</p>
+        {% endif %}
+        <p class="lp-sources-foot">{% translate "Each table links to the channel's own published fees." %}</p>
+      </div>
+      <p class="lp-note">{% translate "Numbers in these pictures are examples." %}</p>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ how it works #}
+<section id="how" class="lp-section lp-how" aria-labelledby="lp-how-title">
+  <div class="lp-shell">
+    <div class="lp-head">
+      <h2 id="lp-how-title" class="lp-h2">{% translate "How it works" %}</h2>
+      <p>{% translate "Three steps, about five minutes for your first product." %}</p>
+    </div>
+    {# A real sequence, so the steps are numbered. #}
+    <ol class="lp-steps">
+      <li class="lp-step">
+        <span class="lp-step-num" aria-hidden="true">1</span>
+        <h3>{% translate "Add your products and costs" %}</h3>
+        <p>{% translate "Enter each product once with its cost. Costs keep their dates, so a price change does not rewrite past results." %}</p>
+      </li>
+      <li class="lp-step">
+        <span class="lp-step-num" aria-hidden="true">2</span>
+        <h3>{% translate "Choose where you sell" %}</h3>
+        <p>{% translate "Amazon.sa, Noon, Salla, Zid or your own shop. Each channel gets its own fees." %}</p>
+      </li>
+      <li class="lp-step">
+        <span class="lp-step-num" aria-hidden="true">3</span>
+        <h3>{% translate "See your profit per channel" %}</h3>
+        <p>{% translate "Every product shows profit, margin and a clear flag when it loses money, with the source of each fee." %}</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ pricing #}
+<section class="lp-section" aria-labelledby="lp-price-title">
+  <div class="lp-shell lp-pricing">
+    <div class="lp-pricing-text">
+      <h2 id="lp-price-title" class="lp-h2">{% translate "Free while Hamish is in beta" %}</h2>
+      <p>{% translate "Every feature, no card, no limit on products or channels. Market check has a small daily limit while it runs on a free search plan." %}</p>
+    </div>
+    <div class="lp-price">
+      <span class="lp-price-tag">{% translate "Beta" %}</span>
+      <span class="lp-price-name">{% translate "Hamish" %}</span>
+      <span class="lp-price-amount">{% translate "Free" %}</span>
+      <ul>
+        <li>{% include "partials/icon.html" with name="check" %}{% translate "Unlimited products and channels" %}</li>
+        <li>{% include "partials/icon.html" with name="check" %}{% translate "A profit card for every listing" %}</li>
+        <li>{% include "partials/icon.html" with name="check" %}{% translate "Market check for competitor prices" %}</li>
+        <li>{% include "partials/icon.html" with name="check" %}{% translate "Read-only Salla connection" %}</li>
+        <li>{% include "partials/icon.html" with name="check" %}{% translate "Arabic and English" %}</li>
+      </ul>
+      {% if user.is_authenticated %}
+        <a class="lp-btn lp-btn-white" href="{% url 'dashboard' %}">{% translate "Go to your dashboard" %}</a>
+      {% else %}
+        <a class="lp-btn lp-btn-white" href="{% url 'account_signup' %}">{% translate "Create a free account" %}</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{# ------------------------------------------------------------------ closing banner #}
+<section class="lp-section lp-section-last" aria-labelledby="lp-cta-title">
+  <div class="lp-shell">
+    <div class="lp-cta">
+      <div class="lp-cta-text">
+        <h2 id="lp-cta-title" class="lp-h2">{% translate "See your real profit in five minutes" %}</h2>
+        <p>{% translate "Add one product, pick your channels, and Hamish shows every fee, line by line." %}</p>
+        <div class="lp-cta-row lp-cta-row-start">
+          <a class="lp-btn lp-btn-primary" href="{% url 'account_signup' %}">{% translate "Create a free account" %}{% include "partials/icon.html" with name="arrow" %}</a>
+          <a class="lp-btn lp-btn-ghost" href="{% url 'calculator' %}">{% translate "Try the free calculator" %}</a>
+        </div>
+      </div>
+      {# The same engine-backed example, summed up in three lines. #}
+      <div class="lp-cta-art" aria-hidden="true">
+        <div class="lp-card lp-mini">
+          <div class="lp-kv"><span>{% translate "Sale price, VAT included" %}</span>{% include "partials/amount.html" with value=example.price %}</div>
+          <div class="lp-kv"><span>{% translate "Fees, VAT and costs" %}</span>{% include "partials/amount.html" with value=example_costs %}</div>
+          <div class="lp-kv lp-kv-total"><span>{% translate "Profit you keep" %}</span>{% include "partials/amount.html" with value=example.profit %}</div>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 {% endblock content %}

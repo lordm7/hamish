@@ -1,0 +1,44 @@
+{% load i18n %}{% comment %}
+The public coral footer, shared by every public page through base.html.
+{% endcomment %}{% url 'landing' as home %}<footer class="lp-footer">
+  <div class="lp-shell">
+    <div class="lp-footer-top">
+      <div class="lp-footer-brand">
+        <a class="lp-brand" href="{% url 'landing' %}"><span class="lp-mark" aria-hidden="true">ه</span><span>{% translate "Hamish" %}</span></a>
+        <p>{% translate "True profit for Saudi sellers, per product and per channel." %}</p>
+      </div>
+      <nav class="lp-footer-cols" aria-label="{% translate 'Footer' %}">
+        <div>
+          <h3>{% translate "Product" %}</h3>
+          <ul>
+            <li><a href="{% if request.path != home %}{{ home }}{% endif %}#features">{% translate "Features" %}</a></li>
+            <li><a href="{% if request.path != home %}{{ home }}{% endif %}#market">{% translate "Market check" %}</a></li>
+            <li><a href="{% if request.path != home %}{{ home }}{% endif %}#how">{% translate "How it works" %}</a></li>
+            <li><a href="{% url 'calculator' %}">{% translate "Free calculator" %}</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>{% translate "Account" %}</h3>
+          <ul>
+            {% if user.is_authenticated %}
+              <li><a href="{% url 'dashboard' %}">{% translate "Dashboard" %}</a></li>
+            {% else %}
+              <li><a href="{% url 'account_login' %}">{% translate "Sign in" %}</a></li>
+              <li><a href="{% url 'account_signup' %}">{% translate "Create account" %}</a></li>
+            {% endif %}
+          </ul>
+        </div>
+        <div>
+          <h3>{% translate "Trust" %}</h3>
+          <ul>
+            <li><a href="{% url 'privacy' %}">{% translate "Privacy" %}</a></li>
+          </ul>
+        </div>
+      </nav>
+    </div>
+    <div class="lp-footer-bottom">
+      <p>{% translate "Hamish shows estimates, not financial advice. Check important numbers against your own statements." %}</p>
+      <p>{% translate "Made for sellers in Saudi Arabia" %}</p>
+    </div>
+  </div>
+</footer>

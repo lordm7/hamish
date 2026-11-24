@@ -1,40 +1,39 @@
-{% load i18n %}
-<header class="border-b border-line bg-surface">
-  <div class="container-page flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-    <a class="wordmark" href="{% url 'landing' %}" aria-label="{% translate 'Hamish home' %}">
-      <span class="wordmark-ar" lang="ar">هامش</span>
-      <span class="wordmark-en" lang="en">Hamish</span>
-    </a>
-    <nav class="flex flex-wrap items-center gap-1 sm:gap-2" aria-label="{% translate 'Main' %}">
-      <a class="nav-link hidden sm:inline-block" href="{% url 'calculator' %}"{% if "/calculator/" in request.path %} aria-current="page"{% endif %}>{% translate "Free calculator" %}</a>
-      {% if user.is_authenticated %}
-        <a class="nav-link" href="{% url 'dashboard' %}"{% if "/dashboard/" in request.path %} aria-current="page"{% endif %}>{% translate "Dashboard" %}</a>
-        <a class="nav-link" href="{% url 'product_list' %}"{% if "/products/" in request.path or "/listings/" in request.path %} aria-current="page"{% endif %}>{% translate "Products" %}</a>
-        {% if has_market_bell %}{% with bell=market_bell_count|add:0 %}
-          <a class="nav-link inline-flex items-center gap-1" href="{% url 'market' %}"{% if "/market/" in request.path %} aria-current="page"{% endif %} aria-label="{% blocktranslate count counter=bell %}Market check: {{ counter }} item needs attention{% plural %}Market check: {{ counter }} items need attention{% endblocktranslate %}">
-            {% include "partials/icon.html" with name="bell" %}
-            {% if bell %}<span class="badge badge-thin" aria-hidden="true"><span class="money">{{ bell }}</span></span>{% endif %}
-          </a>
-        {% endwith %}{% endif %}
-        <a class="nav-link" href="{% url 'settings' %}"{% if "/settings/" in request.path %} aria-current="page"{% endif %}>{% translate "Settings" %}</a>
-        <form method="post" action="{% url 'account_logout' %}">
-          {% csrf_token %}
-          <button class="btn btn-quiet btn-sm" type="submit">{% translate "Sign out" %}</button>
-        </form>
-      {% else %}
-        <a class="nav-link" href="{% url 'account_login' %}">{% translate "Sign in" %}</a>
-        <a class="btn btn-primary btn-sm hidden sm:inline-flex" href="{% url 'account_signup' %}">{% translate "Create account" %}</a>
-      {% endif %}
-      {# Language switch: POSTs to Django's set_language, which redirects to this page in the other language. #}
-      <form method="post" action="{% url 'set_language' %}" class="ms-1 sm:ms-2">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        {% if LANGUAGE_CODE == "ar" %}
-          <button class="btn btn-secondary btn-sm lang-switch" type="submit" name="language" value="en" lang="en">{% include "partials/icon.html" with name="globe" %}English</button>
+{% load i18n %}{% comment %}
+The public coral nav (design system v2): floating bar with the logo, section links,
+sign in / create account (or Dashboard when signed in) and the language switch.
+Used by every public page through base.html (landing, sign in, sign up, calculator,
+privacy, error pages). Section links are "#x" on the home page and "/<lang>/#x" elsewhere.
+{% endcomment %}{% url 'landing' as home %}<header class="lp-header">
+  <div class="lp-shell">
+    <nav class="lp-nav" aria-label="{% translate 'Main' %}">
+      <a class="lp-brand" href="{% url 'landing' %}" aria-label="{% translate 'Hamish home' %}">
+        <span class="lp-mark" aria-hidden="true">ه</span>
+        <span>{% translate "Hamish" %}</span>
+      </a>
+      <ul class="lp-links">
+        <li><a href="{% if request.path != home %}{{ home }}{% endif %}#features">{% translate "Features" %}</a></li>
+        <li><a href="{% if request.path != home %}{{ home }}{% endif %}#market">{% translate "Market check" %}</a></li>
+        <li><a href="{% if request.path != home %}{{ home }}{% endif %}#how">{% translate "How it works" %}</a></li>
+        <li><a href="{% url 'calculator' %}"{% if "/calculator/" in request.path %} aria-current="page"{% endif %}>{% translate "Free calculator" %}</a></li>
+      </ul>
+      <div class="lp-nav-actions">
+        {% if user.is_authenticated %}
+          <a class="lp-btn lp-btn-dark lp-btn-sm" href="{% url 'dashboard' %}">{% translate "Dashboard" %}</a>
         {% else %}
-          <button class="btn btn-secondary btn-sm lang-switch" type="submit" name="language" value="ar" lang="ar">{% include "partials/icon.html" with name="globe" %}العربية</button>
+          <a class="lp-navlink" href="{% url 'account_login' %}">{% translate "Sign in" %}</a>
+          <a class="lp-btn lp-btn-dark lp-btn-sm lp-hide-xs" href="{% url 'account_signup' %}">{% translate "Create account" %}</a>
         {% endif %}
-      </form>
+        {# Language switch: POSTs to Django's set_language, which redirects to this page in the other language. #}
+        <form method="post" action="{% url 'set_language' %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% if LANGUAGE_CODE == "ar" %}
+            <button class="lp-lang" type="submit" name="language" value="en" lang="en">{% include "partials/icon.html" with name="globe" %}<span>English</span></button>
+          {% else %}
+            <button class="lp-lang" type="submit" name="language" value="ar" lang="ar">{% include "partials/icon.html" with name="globe" %}<span>العربية</span></button>
+          {% endif %}
+        </form>
+      </div>
     </nav>
   </div>
 </header>
