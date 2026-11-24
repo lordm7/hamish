@@ -37,7 +37,7 @@ Context: see web/views/settings.py overrides_context().
   {% endif %}
 
   {% if can_edit %}
-    <details class="disclosure"{% if not overrides or override_form.errors %} open{% endif %}>
+    <details class="disclosure"{% if override_form.errors %} open{% endif %}>
       <summary>{% include "partials/icon.html" with name="plus" %}{% translate "Add your own rates" %}</summary>
       <div class="disclosure-body">
         {% include "partials/override_form.html" %}
