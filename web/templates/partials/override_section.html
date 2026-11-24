@@ -3,16 +3,16 @@ The seller's own fee rates on the settings page: a table of overrides, then the
 "add your own rates" form. HTMX replaces this whole section (id="fee-overrides", also
 the anchor the profit cards link to) after a row is added or deleted.
 Context: see web/views/settings.py overrides_context().
-{% endcomment %}<section id="fee-overrides" class="flex min-w-0 flex-col gap-4" aria-labelledby="fee-overrides-heading">
+{% endcomment %}<section id="fee-overrides" class="panel scroll-mt-6" data-tab-panel="fee-overrides" aria-labelledby="fee-overrides-heading">
   <div>
-    <h2 id="fee-overrides-heading" class="text-xl">{% translate "Your own fee rates" %}</h2>
-    <p class="mt-1 text-sm text-ink-soft">{% translate "Negotiated a better rate, or know a fee our tables don't have, such as your Salla payment gateway's rate? Enter it here. It replaces the fee table on that channel and shows as “entered by seller” on every profit card." %}</p>
+    <h2 id="fee-overrides-heading" class="panel-title">{% translate "Your own fees" %}</h2>
+    <p class="mt-1 text-sm text-ink-soft">{% translate "If a marketplace or payment gateway charges you less than Hamish's fee tables say, enter your rate here. Hamish uses it instead of the table for that channel, and marks it as entered by you." %}</p>
   </div>
 
   {% if overrides %}
     <div class="table-wrap relative">{# relative: keeps the sr-only header text inside the scroll box on phones #}
       <table class="table">
-        <caption class="sr-only">{% translate "Your own fee rates" %}</caption>
+        <caption class="sr-only">{% translate "Your own fees" %}</caption>
         <thead><tr>
           <th scope="col">{% translate "Channel" %}</th>
           <th scope="col">{% translate "Category" %}</th>

@@ -33,7 +33,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from accounts.mixins import AccountRequiredMixin, get_owned_or_404, is_account_owner
-from catalog.models import AccountFeeOverride
+from catalog.models import AccountFeeOverride, Product
 from integrations.models import StoreConnection
 from integrations.salla.sync import sync_store
 from web.forms import DUPLICATE_OVERRIDE, AccountSettingsForm, FeeOverrideForm, plain_decimal
@@ -103,6 +103,40 @@ def stores_context(request):
     }
 
 
+def setup_items(request, store_connection, salla_configured, overrides):
+    """The checklist at the top of settings: each item says what is done and what is optional.
+
+    Each item is a dict: label, status ("done", "todo" or "optional"), text, and href (the
+    section it leads to, or a page for the products).
+    """
+    account = request.account
+    products = Product.objects.for_account(account).count()
+    if store_connection and store_connection.status == "active":
+        store = ("done", _("Connected: %(store)s")
+                 % {"store": store_connection.store_name or store_connection.merchant_id})
+    elif store_connection and store_connection.status == "needs_reauth":
+        store = ("todo", _("Expired: reconnect to sync new sales"))
+    elif salla_configured:
+        store = ("optional", _("Not connected. Optional."))
+    else:
+        store = ("optional", _("Not available yet."))
+    return [
+        {"label": _("Business details"), "status": "done",
+         "text": _("Saved"), "href": "#business"},
+        {"label": _("Your store"), "status": store[0], "text": store[1], "href": "#stores"},
+        {"label": _("Products"),
+         "status": "done" if products else "todo",
+         "text": _("Products added: %(count)s") % {"count": products} if products
+         else _("Add your first product"),
+         "href": reverse("product_list") if products else reverse("product_create")},
+        {"label": _("Your own fees"),
+         "status": "done" if overrides else "optional",
+         "text": _("Own rates entered: %(count)s") % {"count": len(overrides)} if overrides
+         else _("None entered. Optional: the fee tables are used."),
+         "href": "#fee-overrides"},
+    ]
+
+
 class SettingsView(AccountRequiredMixin, View):
     template_name = "settings.html"
 
@@ -124,6 +158,8 @@ class SettingsView(AccountRequiredMixin, View):
             for field in form.fields.values():
                 field.disabled = True  # read-only for members who are not owners
         context = {"form": form, **overrides_context(request), **stores_context(request)}
+        context["setup"] = setup_items(request, context["store_connection"],
+                                       context["salla_configured"], context["overrides"])
         return render(request, self.template_name, context)
 
 

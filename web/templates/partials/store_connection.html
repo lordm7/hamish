@@ -1,16 +1,22 @@
 {% load i18n %}{% comment %}
-"Your stores" card on the settings page. Context: store_connection (a StoreConnection
-or None), can_edit, salla_configured (client id set).
-Three states: not connected, active, needs reconnecting. Disconnected looks like not connected.
-{% endcomment %}<section id="your-stores" class="card flex flex-col gap-4" aria-labelledby="stores-heading">
-  <h2 id="stores-heading" class="card-title">{% translate "Your stores" %}</h2>
+"Your stores" section of the settings page: the Salla connection in one of three states
+(connected, expired, not connected). Each state says what the seller can do now, and when
+connecting is not possible yet, why.
+Context: store_connection (a StoreConnection or None), can_edit, salla_configured (the
+Salla app's client id is set on this server).
+{% endcomment %}<section id="stores" class="panel scroll-mt-6" data-tab-panel="stores" aria-labelledby="stores-heading">
+  <div>
+    <h2 id="stores-heading" class="panel-title">{% translate "Your stores" %}</h2>
+    <p class="mt-1 text-sm text-ink-soft">{% translate "Hamish reads your Salla products and orders, so you do not type them in. It only reads: it never changes your store." %}</p>
+  </div>
+
   {% if store_connection and store_connection.status == "active" %}
-    <div>
+    <div class="flex flex-col gap-1">
       <p class="font-semibold">Salla · {{ store_connection.store_name|default:store_connection.merchant_id }}</p>
-      <p class="mt-1 text-sm text-ink-soft">
-        {% if store_connection.last_sync_at %}{% blocktranslate with when=store_connection.last_sync_at|date:"DATETIME_FORMAT" %}Last synced {{ when }}{% endblocktranslate %}{% else %}{% translate "Not synced yet." %}{% endif %}
+      <p class="text-sm text-ink-soft">
+        {% if store_connection.last_sync_at %}{% blocktranslate with when=store_connection.last_sync_at|date:"j M Y, H:i" %}Last synced <bdi>{{ when }}</bdi>{% endblocktranslate %}{% else %}{% translate "Not synced yet." %}{% endif %}
       </p>
-      {% if store_connection.last_error %}<p class="mt-1 text-sm text-loss">{{ store_connection.last_error }}</p>{% endif %}
+      {% if store_connection.last_error %}<p class="text-sm text-loss">{{ store_connection.last_error }}</p>{% endif %}
     </div>
     {% if can_edit %}
       <div class="flex flex-wrap gap-3">
@@ -24,13 +30,18 @@ Three states: not connected, active, needs reconnecting. Disconnected looks like
         </form>
       </div>
     {% endif %}
+
   {% elif store_connection and store_connection.status == "needs_reauth" %}
-    <div class="alert alert-warning">{% include "partials/icon.html" with name="info" %}<p>{% blocktranslate with store=store_connection.store_name|default:store_connection.merchant_id %}Your connection to {{ store }} expired. Reconnect to keep syncing.{% endblocktranslate %}</p></div>
+    <div class="alert alert-warning">{% include "partials/icon.html" with name="info" %}<p>{% blocktranslate with store=store_connection.store_name|default:store_connection.merchant_id %}Your connection to {{ store }} has expired, so new sales are not synced. Reconnect to bring them back.{% endblocktranslate %}</p></div>
     {% if can_edit %}<div><a class="btn btn-primary" href="{% url 'salla_connect' %}">{% translate "Reconnect Salla" %}</a></div>{% endif %}
+
   {% else %}
-    <p class="text-sm text-ink-soft">{% translate "Connect your Salla store to import products and orders. Hamish only reads your data; it never changes your store." %}</p>
     {% if can_edit and salla_configured %}
       <div><a class="btn btn-primary" href="{% url 'salla_connect' %}">{% translate "Connect Salla" %}</a></div>
+    {% elif can_edit %}
+      <div class="alert alert-info">{% include "partials/icon.html" with name="info" %}<p>{% translate "Connecting Salla is not available yet. Hamish's Salla app is not set up on this server." %}</p></div>
+    {% else %}
+      <p class="text-sm text-ink-soft">{% translate "Only the account owner can connect a store." %}</p>
     {% endif %}
   {% endif %}
 </section>

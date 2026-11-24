@@ -189,10 +189,15 @@ def test_settings_name_is_limited_to_120(two_accounts):
     assert "name" in form.errors
 
 
-def test_vat_help_text_matches_the_calculator(two_accounts):
-    help_text = str(AccountSettingsForm.base_fields["vat_registered"].help_text)
-    assert "15% of your price goes to ZATCA" in help_text
-    assert "the VAT on fees is a cost" in help_text
+def test_vat_help_text_matches_the_calculator(seller):
+    # The same explanation as the calculator, folded away under the VAT checkbox.
+    explainer = str(AccountSettingsForm.vat_explainer)
+    assert "15% of your price goes to ZATCA" in explainer
+    assert "the VAT on fees is a cost" in explainer
+    client, _account, _other = seller
+    html = client.get(reverse("settings")).content.decode()
+    assert "Who has to register?" in html
+    assert "15% of your price goes to ZATCA" in html
 
 
 def test_settings_post_cannot_change_another_account(seller):

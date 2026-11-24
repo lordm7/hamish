@@ -1,47 +1,99 @@
 {% extends "base.html" %}
 {% load i18n %}
 {% comment %}
-Account settings (web/views/settings.py SettingsView): the business name, VAT
-registration and the two margin lines, then the seller's own fee rates (overrides).
-Context: form (AccountSettingsForm), plus overrides_context(): overrides,
-override_form, can_edit (False for members who are not owners: read-only), inline.
+Settings (web/views/settings.py SettingsView): a setup checklist at the top, then four
+sections shown as tabs. The tabs are links to #business, #stores, #fee-overrides and
+#your-data. With JavaScript (app.js) only the chosen section shows; without it all four
+show one after another. Context: form (AccountSettingsForm), can_edit, setup (checklist
+items from setup_items()), plus the partials' context (see store_connection.html and
+override_section.html).
 {% endcomment %}
 {% block title %}{% translate "Settings" %} | Hamish{% endblock title %}
 
 {% block content %}
-<section class="container-page py-10">
-  <h1 class="text-2xl">{% translate "Settings" %}</h1>
-  <p class="mt-1 text-ink-soft">{% translate "These settings change the profit figures for all your products." %}</p>
+<section class="page page-flow">
+  <header class="page-head">
+    <div>
+      <h1 class="page-title">{% translate "Settings" %}</h1>
+      <p class="page-sub">{% translate "Your business details, your store, your own fees and your data." %}</p>
+    </div>
+  </header>
 
   {% if not can_edit %}
     <div class="alert alert-info mt-6 max-w-3xl">{% include "partials/icon.html" with name="info" %}<p>{% translate "Only the account owner can change these settings." %}</p></div>
   {% endif %}
 
-  <div class="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-    <form class="card flex flex-col gap-5" method="post" action="{% url 'settings' %}" novalidate aria-labelledby="account-heading">
-      {% csrf_token %}
-      <h2 id="account-heading" class="card-title">{% translate "Your business" %}</h2>
-      {% if form.errors %}
-        <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="x" %}<p>{% translate "Please correct the fields marked below." %}</p></div>
-      {% endif %}
-      {% include "partials/field.html" with field=form.name %}
-      {% include "partials/field.html" with field=form.vat_registered %}
-      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-        {% include "partials/field.html" with field=form.target_margin_pct %}
-        {% include "partials/field.html" with field=form.thin_margin_pct %}
-      </div>
-      {% include "partials/field.html" with field=form.market_email %}
-      {% if can_edit %}
-        <div><button class="btn btn-primary" type="submit">{% translate "Save settings" %}</button></div>
-      {% endif %}
-    </form>
+  <section class="panel mt-6" aria-labelledby="setup-heading">
+    <div>
+      <h2 id="setup-heading" class="panel-title">{% translate "Setup" %}</h2>
+      <p class="mt-1 text-sm text-ink-soft">{% translate "Check these four items. Only your business details are needed; the rest are optional." %}</p>
+    </div>
+    <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+      {% for item in setup %}
+        <li class="flex items-start justify-between gap-3 rounded-lg border border-line p-3">
+          <div class="min-w-0">
+            <p class="font-semibold">{{ item.label }}</p>
+            <p class="text-sm text-ink-soft">{{ item.text }}</p>
+          </div>
+          <div class="flex shrink-0 flex-col items-end gap-2">
+            {% if item.status == "done" %}
+              <span class="badge badge-ok">{% include "partials/icon.html" with name="check" %}{% translate "Done" %}</span>
+            {% elif item.status == "todo" %}
+              <span class="badge badge-thin">{% include "partials/icon.html" with name="alert" %}{% translate "To do" %}</span>
+            {% else %}
+              <span class="badge badge-neutral">{% include "partials/icon.html" with name="info" %}{% translate "Optional" %}</span>
+            {% endif %}
+            <a class="text-sm font-semibold" href="{{ item.href }}">{% translate "Open" %}<span class="sr-only"> {{ item.label }}</span></a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
 
-    <div class="flex min-w-0 flex-col gap-8">
+  <div class="settings-tabs mt-8" data-settings-tabs>
+    <nav class="settings-nav" aria-label="{% translate 'Settings sections' %}">
+      <a href="#business" data-tab="business">{% translate "Your business" %}</a>
+      <a href="#stores" data-tab="stores">{% translate "Your stores" %}</a>
+      <a href="#fee-overrides" data-tab="fee-overrides">{% translate "Your own fees" %}</a>
+      <a href="#your-data" data-tab="your-data">{% translate "Your data and privacy" %}</a>
+    </nav>
+
+    <div class="mt-6 flex min-w-0 flex-col gap-6">
+      <form id="business" class="panel scroll-mt-6" data-tab-panel="business" method="post" action="{% url 'settings' %}" novalidate aria-labelledby="account-heading">
+        {% csrf_token %}
+        <div>
+          <h2 id="account-heading" class="panel-title">{% translate "Your business" %}</h2>
+          <p class="mt-1 text-sm text-ink-soft">{% translate "Your business name, whether you are registered for VAT, and the margins you aim for. Hamish uses them to judge each product's profit." %}</p>
+        </div>
+        {% if form.errors %}
+          <div class="alert alert-error" role="alert">{% include "partials/icon.html" with name="x" %}<p>{% translate "Please correct the fields marked below." %}</p></div>
+        {% endif %}
+        {% include "partials/field.html" with field=form.name %}
+        <div>
+          {% include "partials/field.html" with field=form.vat_registered %}
+          <details class="fold mt-2">
+            <summary>{% translate "Who has to register?" %}</summary>
+            <p>{{ form.vat_explainer }}</p>
+          </details>
+        </div>
+        <div class="grid gap-5 sm:grid-cols-2">
+          {% include "partials/field.html" with field=form.target_margin_pct %}
+          {% include "partials/field.html" with field=form.thin_margin_pct %}
+        </div>
+        {% include "partials/field.html" with field=form.market_email %}
+        {% if can_edit %}
+          <div><button class="btn btn-primary" type="submit">{% translate "Save settings" %}</button></div>
+        {% endif %}
+      </form>
+
       {% include "partials/store_connection.html" %}
       {% include "partials/override_section.html" %}
-      <section id="your-data" class="card flex flex-col gap-4" aria-labelledby="data-heading">
-        <h2 id="data-heading" class="card-title">{% translate "Your data" %}</h2>
-        <p class="text-sm text-ink-soft">{% translate "Download a copy of everything Hamish holds about your account, or delete your account and all its data for good." %}</p>
+
+      <section id="your-data" class="panel scroll-mt-6" data-tab-panel="your-data" aria-labelledby="data-heading">
+        <div>
+          <h2 id="data-heading" class="panel-title">{% translate "Your data and privacy" %}</h2>
+          <p class="mt-1 text-sm text-ink-soft">{% translate "Download a copy of everything Hamish keeps about your account, or delete the account and all its data. Deleting cannot be undone." %}</p>
+        </div>
         <div class="flex flex-wrap gap-3">
           <a class="btn btn-secondary" href="{% url 'privacy' %}">{% translate "Privacy" %}</a>
           {% if can_edit %}
