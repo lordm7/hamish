@@ -151,17 +151,6 @@ def test_landing_has_section_anchors_for_the_nav(client):
         assert f'id="{anchor}"' in html
 
 
-def test_landing_target_price_comes_from_engine(client):
-    """The "Target price" tile shows the engine's answer for the example, not a typed number."""
-    from web.views.pages import example_target
-
-    target = example_target()
-    assert target == {"margin_pct": Decimal("25"), "price": Decimal("130.32")}
-    response = client.get("/en/")
-    assert response.context["target"] == target
-    assert "130.32" in response.content.decode()
-
-
 def test_landing_closing_summary_adds_up(client):
     """Price + (fees, VAT and costs) = profit, for the same engine-backed example."""
     context = client.get("/en/").context

@@ -15,9 +15,7 @@ from pricing.engine import (
     FeeRule,
     FulfilmentBand,
     ListingInputs,
-    Target,
     breakdown,
-    target_price,
 )
 
 # A sample date for the styleguide's "fee table (verified on ...)" tag. The landing
@@ -107,16 +105,6 @@ def example_breakdown():
     }
 
 
-def example_target(margin_pct=Decimal("25")):
-    """The price the illustrative example needs for a given margin, from the real engine's
-    target-price solver (the same one behind the profit card's "Target price" box).
-    Landing page "Target price" tile. Returns {"margin_pct": ..., "price": ...}."""
-    listing, costs, fees = _example_inputs()
-    price = target_price(listing, costs, fees, vat_registered=True,
-                         target=Target(kind="margin_pct", value=margin_pct))
-    return {"margin_pct": margin_pct, "price": price}
-
-
 def fee_sources():
     """The channels whose fees come from a published table, each with the newest date we
     checked that table. The landing page shows this as proof that every fee has a source.
@@ -144,7 +132,6 @@ class LandingView(TemplateView):
         context["public_page"] = True
         context["example"] = example_breakdown()
         context["fee_sources"] = fee_sources()
-        context["target"] = example_target()
         # Everything between the price and the profit, for the closing banner's summary.
         example = context["example"]
         context["example_costs"] = example["profit"] - example["price"]

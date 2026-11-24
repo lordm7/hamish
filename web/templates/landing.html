@@ -7,7 +7,7 @@ channel strip, features, proof band, tools bento, how it works, pricing, closing
 
 Honesty rules for this page (CLAUDE.md "Honest figures"):
   - the profit card and the target price come from the real engine
-    (views/pages.py::example_breakdown / example_target) and are labelled as examples;
+    (views/pages.py::example_breakdown) and are labelled as examples;
   - the fee-source dates are REAL (views/pages.py::fee_sources);
   - every other number in a picture is marked as an example;
   - no invented user counts, reviews or customer logos.
@@ -142,7 +142,6 @@ Honesty rules for this page (CLAUDE.md "Honest figures"):
         <span class="lp-icon-chip">{% include "partials/icon.html" with name="target" %}</span>
         <h3>{% translate "Target price" %}</h3>
         <p>{% translate "Enter the margin you want and get the price to charge for it." %}</p>
-        <p class="lp-target-example">{% translate "Example, at a margin of" %} <span class="money">{{ target.margin_pct }}%</span> {% translate "to charge" %} {% include "partials/amount.html" with value=target.price %}</p>
       </article>
       <article class="lp-feature">
         <span class="lp-icon-chip">{% include "partials/icon.html" with name="sync" %}</span>

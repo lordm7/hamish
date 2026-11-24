@@ -2659,12 +2659,6 @@ msgstr "مبنية على جداول الرسوم المنشورة"
 msgid "Each fee comes from the channel's published table or from your own rates, with its date. A fee we cannot confirm shows as unknown, never as zero."
 msgstr "كل رسم يأتي من جدول القناة المنشور أو من رسومك الخاصة، مع تاريخه. الرسم الذي لا نستطيع تأكيده يظهر كغير معروف، وليس صفرًا أبدًا."
 
-msgid "Example, at a margin of"
-msgstr "مثال، عند هامش"
-
-msgid "to charge"
-msgstr "تبيع بسعر"
-
 # Calculator header and step lines (2026-11-24).
 msgid "See what one sale really leaves you, line by line. Enter your costs and price, and Hamish takes off the fees and 15%% VAT. Nothing you type is saved."
 msgstr "اعرف ما يتبقى لك من كل بيعة، سطرًا بسطر. أدخل تكاليفك وسعرك، وسيخصم هامش الرسوم وضريبة القيمة المضافة 15%. ولا يُحفظ شيء مما تكتبه."
