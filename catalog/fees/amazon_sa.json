@@ -17,6 +17,7 @@
   {
     "category_code": "apparel",
     "category_name_en": "Apparel",
+    "category_name_ar": "الملابس",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -32,6 +33,7 @@
   {
     "category_code": "automotive",
     "category_name_en": "Automotive",
+    "category_name_ar": "السيارات",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1200",
@@ -47,6 +49,7 @@
   {
     "category_code": "books",
     "category_name_en": "Books",
+    "category_name_ar": "الكتب",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -62,6 +65,7 @@
   {
     "category_code": "camera",
     "category_name_en": "Camera",
+    "category_name_ar": "الكاميرات",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.0800",
@@ -77,6 +81,7 @@
   {
     "category_code": "consumer_electronics",
     "category_name_en": "Consumer Electronics",
+    "category_name_ar": "الإلكترونيات الاستهلاكية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.0550",
@@ -92,6 +97,7 @@
   {
     "category_code": "gift_cards",
     "category_name_en": "Gift Cards",
+    "category_name_ar": "بطاقات الهدايا",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1000",
@@ -107,6 +113,7 @@
   {
     "category_code": "headphones_portable_audio",
     "category_name_en": "Headphones & Portable Audio",
+    "category_name_ar": "سماعات وأجهزة صوت محمولة",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1000",
@@ -122,6 +129,7 @@
   {
     "category_code": "home",
     "category_name_en": "Home",
+    "category_name_ar": "المنزل",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1400",
@@ -137,6 +145,7 @@
   {
     "category_code": "home_entertainment",
     "category_name_en": "Home Entertainment",
+    "category_name_ar": "الترفيه المنزلي",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.0650",
@@ -152,6 +161,7 @@
   {
     "category_code": "kitchen",
     "category_name_en": "Kitchen",
+    "category_name_ar": "المطبخ",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1400",
@@ -167,6 +177,7 @@
   {
     "category_code": "luggage",
     "category_name_en": "Luggage",
+    "category_name_ar": "الحقائب والأمتعة",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -182,6 +193,7 @@
   {
     "category_code": "major_appliances",
     "category_name_en": "Major Appliances",
+    "category_name_ar": "الأجهزة المنزلية الكبيرة",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.0600",
@@ -197,6 +209,7 @@
   {
     "category_code": "mobiles_tablets",
     "category_name_en": "Mobiles and Tablets",
+    "category_name_ar": "الجوالات والأجهزة اللوحية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.0550",
@@ -212,6 +225,7 @@
   {
     "category_code": "music",
     "category_name_en": "Music",
+    "category_name_ar": "الموسيقى",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -227,6 +241,7 @@
   {
     "category_code": "music_instruments",
     "category_name_en": "Music Instruments",
+    "category_name_ar": "الآلات الموسيقية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -242,6 +257,7 @@
   {
     "category_code": "office_products",
     "category_name_en": "Office Products",
+    "category_name_ar": "مستلزمات المكاتب",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -257,6 +273,7 @@
   {
     "category_code": "outdoors",
     "category_name_en": "Outdoors",
+    "category_name_ar": "الأنشطة الخارجية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1400",
@@ -272,6 +289,7 @@
   {
     "category_code": "pc",
     "category_name_en": "PC Store",
+    "category_name_ar": "أجهزة الحاسب الشخصي",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.0600",
@@ -287,6 +305,7 @@
   {
     "category_code": "perfumes",
     "category_name_en": "Perfumes",
+    "category_name_ar": "العطور",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -302,6 +321,7 @@
   {
     "category_code": "pet_products",
     "category_name_en": "Pet Products",
+    "category_name_ar": "مستلزمات الحيوانات الأليفة",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -317,6 +337,7 @@
   {
     "category_code": "shoes",
     "category_name_en": "Shoes",
+    "category_name_ar": "الأحذية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1500",
@@ -332,6 +353,7 @@
   {
     "category_code": "small_appliances",
     "category_name_en": "Small Appliances",
+    "category_name_ar": "الأجهزة الصغيرة",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1200",
@@ -347,6 +369,7 @@
   {
     "category_code": "sports",
     "category_name_en": "Sports",
+    "category_name_ar": "الرياضة",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1300",
@@ -362,6 +385,7 @@
   {
     "category_code": "stamps_collectibles",
     "category_name_en": "Stamps & Collectibles",
+    "category_name_ar": "الطوابع والمقتنيات",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1000",
@@ -377,6 +401,7 @@
   {
     "category_code": "tools_home_improvement",
     "category_name_en": "Tools & Home Improvement",
+    "category_name_ar": "الأدوات وتحسين المنزل",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1400",
@@ -392,6 +417,7 @@
   {
     "category_code": "toys",
     "category_name_en": "Toys",
+    "category_name_ar": "الألعاب",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1400",
@@ -407,6 +433,7 @@
   {
     "category_code": "video_dvd",
     "category_name_en": "Video & DVD",
+    "category_name_ar": "الفيديو وأقراص DVD",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1300",
@@ -422,6 +449,7 @@
   {
     "category_code": "video_game_consoles",
     "category_name_en": "Video Game Consoles",
+    "category_name_ar": "أجهزة ألعاب الفيديو",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.0600",
@@ -437,6 +465,7 @@
   {
     "category_code": "video_games",
     "category_name_en": "Video Games",
+    "category_name_ar": "ألعاب الفيديو",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": "0.1400",
@@ -452,6 +481,7 @@
   {
     "category_code": "baby",
     "category_name_en": "Baby",
+    "category_name_ar": "الأطفال الرضع",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -467,6 +497,7 @@
   {
     "category_code": "beauty",
     "category_name_en": "Beauty",
+    "category_name_ar": "مستحضرات التجميل",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -482,6 +513,7 @@
   {
     "category_code": "electronics_accessories",
     "category_name_en": "Electronics Accessories",
+    "category_name_ar": "إكسسوارات الإلكترونيات",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -497,6 +529,7 @@
   {
     "category_code": "furniture",
     "category_name_en": "Furniture",
+    "category_name_ar": "الأثاث",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -512,6 +545,7 @@
   {
     "category_code": "grocery",
     "category_name_en": "Grocery",
+    "category_name_ar": "البقالة",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -527,6 +561,7 @@
   {
     "category_code": "health_personal_care",
     "category_name_en": "Health & Personal Care",
+    "category_name_ar": "الصحة والعناية الشخصية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -542,6 +577,7 @@
   {
     "category_code": "jewelry",
     "category_name_en": "Jewelry",
+    "category_name_ar": "المجوهرات",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -557,6 +593,7 @@
   {
     "category_code": "personal_care_appliances",
     "category_name_en": "Personal Care Appliances",
+    "category_name_ar": "أجهزة العناية الشخصية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -572,6 +609,7 @@
   {
     "category_code": "watches",
     "category_name_en": "Watches",
+    "category_name_ar": "الساعات",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,
@@ -587,6 +625,7 @@
   {
     "category_code": "wireless",
     "category_name_en": "Wireless",
+    "category_name_ar": "الأجهزة اللاسلكية",
     "fulfilment_method": "",
     "effective_from": "2026-11-21",
     "referral_pct": null,

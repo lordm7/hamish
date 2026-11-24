@@ -37,6 +37,11 @@ INSTALLED_APPS = [*INSTALLED_APPS, "tests.scoping_app"]  # noqa: F405
 # fake one (as in development). Tests of the production rule set this back to False.
 MARKET_FAKE_FOR_REAL_ACCOUNTS = True
 
+# A developer's real Gemini key (in .env for the live check) must never reach the tests:
+# pin the provider to the fake one, so the tests behave the same on every PC.
+MARKET_PROVIDER = "fake"
+GEMINI_API_KEY = ""
+
 # A fast password hasher: the default PBKDF2 is deliberately slow and every test that
 # creates a user would pay for it. Tests never need password strength.
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]

@@ -17,6 +17,7 @@
   {
     "category_code": "apparel_footwear",
     "category_name_en": "Fashion: Apparel, Footwear",
+    "category_name_ar": "الموضة: الملابس والأحذية",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.2700",
@@ -32,6 +33,7 @@
   {
     "category_code": "eyewear",
     "category_name_en": "Fashion: Eyewear",
+    "category_name_ar": "الموضة: النظارات",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -47,6 +49,7 @@
   {
     "category_code": "gold_bars_coins",
     "category_name_en": "Jewelry: Gold Bars & Coins",
+    "category_name_ar": "المجوهرات: سبائك وعملات الذهب",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0500",
@@ -62,6 +65,7 @@
   {
     "category_code": "silver_bars",
     "category_name_en": "Jewelry: Silver Bars",
+    "category_name_ar": "المجوهرات: سبائك الفضة",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -77,6 +81,7 @@
   {
     "category_code": "travel_luggage",
     "category_name_en": "Bags & Luggage: Travel Luggage",
+    "category_name_ar": "الحقائب: حقائب السفر",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.2000",
@@ -92,6 +97,7 @@
   {
     "category_code": "other_bags",
     "category_name_en": "Bags & Luggage: All other bags",
+    "category_name_ar": "الحقائب: كل الحقائب الأخرى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.2500",
@@ -107,6 +113,7 @@
   {
     "category_code": "cleaning_hygiene",
     "category_name_en": "Home: Cleaning & Hygiene",
+    "category_name_ar": "المنزل: التنظيف والنظافة",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0900",
@@ -122,6 +129,7 @@
   {
     "category_code": "home_kitchen_decor",
     "category_name_en": "Home: Bath, Bedding, Home Decor, Home Improvement, Gardening, Kitchen & Dining",
+    "category_name_ar": "المنزل: الحمام والمفروشات وديكور المنزل وتحسين المنزل والحدائق والمطبخ وتناول الطعام",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1400",
@@ -137,6 +145,7 @@
   {
     "category_code": "fragrance",
     "category_name_en": "Health & Beauty: Fragrance",
+    "category_name_ar": "الصحة والجمال: العطور",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -152,6 +161,7 @@
   {
     "category_code": "televisions",
     "category_name_en": "Electronics: Televisions",
+    "category_name_ar": "الإلكترونيات: أجهزة التلفاز",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0800",
@@ -167,6 +177,7 @@
   {
     "category_code": "projectors_streaming",
     "category_name_en": "Electronics: Projectors, Streaming Devices",
+    "category_name_ar": "الإلكترونيات: أجهزة العرض وأجهزة البث",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -182,6 +193,7 @@
   {
     "category_code": "tv_accessories_microphones",
     "category_name_en": "Electronics: TV Accessories, Microphones",
+    "category_name_ar": "الإلكترونيات: إكسسوارات التلفاز والميكروفونات",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -197,6 +209,7 @@
   {
     "category_code": "other_audio_video_accessories",
     "category_name_en": "Electronics: Other audio/video accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات صوت وفيديو أخرى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -212,6 +225,7 @@
   {
     "category_code": "sim_cards",
     "category_name_en": "Electronics: Sim Cards",
+    "category_name_ar": "الإلكترونيات: بطاقات الشرائح",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0400",
@@ -227,6 +241,7 @@
   {
     "category_code": "stylus_pens",
     "category_name_en": "Electronics: Stylus Digital Pens",
+    "category_name_ar": "الإلكترونيات: أقلام الستايلس الرقمية",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -242,6 +257,7 @@
   {
     "category_code": "laptops_desktops",
     "category_name_en": "Electronics: Laptops and Desktop",
+    "category_name_ar": "الإلكترونيات: أجهزة اللابتوب والمكتبية",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0600",
@@ -257,6 +273,7 @@
   {
     "category_code": "laptops_desktops",
     "category_name_en": "Electronics: Laptops and Desktop",
+    "category_name_ar": "الإلكترونيات: أجهزة اللابتوب والمكتبية",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0650",
@@ -272,6 +289,7 @@
   {
     "category_code": "memory_cards",
     "category_name_en": "Electronics: Memory Card",
+    "category_name_ar": "الإلكترونيات: بطاقات الذاكرة",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0700",
@@ -287,6 +305,7 @@
   {
     "category_code": "memory_cards",
     "category_name_en": "Electronics: Memory Card",
+    "category_name_ar": "الإلكترونيات: بطاقات الذاكرة",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0750",
@@ -302,6 +321,7 @@
   {
     "category_code": "other_storage",
     "category_name_en": "Electronics: Other Storage Devices",
+    "category_name_ar": "الإلكترونيات: أجهزة تخزين أخرى",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0600",
@@ -317,6 +337,7 @@
   {
     "category_code": "other_storage",
     "category_name_en": "Electronics: Other Storage Devices",
+    "category_name_ar": "الإلكترونيات: أجهزة تخزين أخرى",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0650",
@@ -332,6 +353,7 @@
   {
     "category_code": "networking_accessories",
     "category_name_en": "Electronics: Networking Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات الشبكات",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0600",
@@ -347,6 +369,7 @@
   {
     "category_code": "networking_accessories",
     "category_name_en": "Electronics: Networking Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات الشبكات",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0650",
@@ -362,6 +385,7 @@
   {
     "category_code": "monitors_graphic_cards",
     "category_name_en": "Electronics: Monitors, Graphic Cards",
+    "category_name_ar": "الإلكترونيات: الشاشات وكروت الشاشة",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0600",
@@ -377,6 +401,7 @@
   {
     "category_code": "monitors_graphic_cards",
     "category_name_en": "Electronics: Monitors, Graphic Cards",
+    "category_name_ar": "الإلكترونيات: الشاشات وكروت الشاشة",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0650",
@@ -392,6 +417,7 @@
   {
     "category_code": "other_computer_hardware",
     "category_name_en": "Electronics: Other Computer Hardware",
+    "category_name_ar": "الإلكترونيات: أجهزة حاسب أخرى",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1300",
@@ -407,6 +433,7 @@
   {
     "category_code": "other_computer_hardware",
     "category_name_en": "Electronics: Other Computer Hardware",
+    "category_name_ar": "الإلكترونيات: أجهزة حاسب أخرى",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1350",
@@ -422,6 +449,7 @@
   {
     "category_code": "other_pc_accessories",
     "category_name_en": "Electronics: Other PC Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات حاسب أخرى",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1300",
@@ -437,6 +465,7 @@
   {
     "category_code": "other_pc_accessories",
     "category_name_en": "Electronics: Other PC Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات حاسب أخرى",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1350",
@@ -452,6 +481,7 @@
   {
     "category_code": "software",
     "category_name_en": "Electronics: Software",
+    "category_name_ar": "الإلكترونيات: البرامج",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -467,6 +497,7 @@
   {
     "category_code": "software",
     "category_name_en": "Electronics: Software",
+    "category_name_ar": "الإلكترونيات: البرامج",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1550",
@@ -482,6 +513,7 @@
   {
     "category_code": "laptop_bags_sleeves",
     "category_name_en": "Electronics: Laptop Bags & Sleeves",
+    "category_name_ar": "الإلكترونيات: حقائب وأغلفة اللابتوب",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -497,6 +529,7 @@
   {
     "category_code": "laptop_bags_sleeves",
     "category_name_en": "Electronics: Laptop Bags & Sleeves",
+    "category_name_ar": "الإلكترونيات: حقائب وأغلفة اللابتوب",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1550",
@@ -512,6 +545,7 @@
   {
     "category_code": "printers_scanners",
     "category_name_en": "Electronics: Printers, Scanner & Accessories",
+    "category_name_ar": "الإلكترونيات: الطابعات والماسحات وإكسسواراتها",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0600",
@@ -527,6 +561,7 @@
   {
     "category_code": "printers_scanners",
     "category_name_en": "Electronics: Printers, Scanner & Accessories",
+    "category_name_ar": "الإلكترونيات: الطابعات والماسحات وإكسسواراتها",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0650",
@@ -542,6 +577,7 @@
   {
     "category_code": "other_office_electronics",
     "category_name_en": "Electronics: Other Office Electronics",
+    "category_name_ar": "الإلكترونيات: أجهزة مكتبية أخرى",
     "fulfilment_method": "fbn",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1300",
@@ -557,6 +593,7 @@
   {
     "category_code": "other_office_electronics",
     "category_name_en": "Electronics: Other Office Electronics",
+    "category_name_ar": "الإلكترونيات: أجهزة مكتبية أخرى",
     "fulfilment_method": "fbp",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1350",
@@ -572,6 +609,7 @@
   {
     "category_code": "headphones",
     "category_name_en": "Electronics: Headphones / Headphone Accessories",
+    "category_name_ar": "الإلكترونيات: سماعات وإكسسواراتها",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.2000",
@@ -587,6 +625,7 @@
   {
     "category_code": "ar_vr",
     "category_name_en": "Electronics: AR Glasses, VR Headsets",
+    "category_name_ar": "الإلكترونيات: نظارات الواقع المعزز والواقع الافتراضي",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1200",
@@ -602,6 +641,7 @@
   {
     "category_code": "smartwatches_wearables",
     "category_name_en": "Electronics: Smartwatches, Fitness Bands, Smart Glasses, Smart Rings",
+    "category_name_ar": "الإلكترونيات: الساعات الذكية وأساور اللياقة والنظارات الذكية والخواتم الذكية",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -617,6 +657,7 @@
   {
     "category_code": "wearable_accessories",
     "category_name_en": "Electronics: Wearable Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات القابلة للارتداء",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -632,6 +673,7 @@
   {
     "category_code": "compact_appliances",
     "category_name_en": "Electronics: Compact Refrigerators, Vacuums, Room Heater",
+    "category_name_ar": "الإلكترونيات: ثلاجات صغيرة ومكانس ومدافئ",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -647,6 +689,7 @@
   {
     "category_code": "vg_consoles",
     "category_name_en": "Electronics: VG Consoles",
+    "category_name_ar": "الإلكترونيات: أجهزة ألعاب الفيديو",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0500",
@@ -662,6 +705,7 @@
   {
     "category_code": "video_games",
     "category_name_en": "Electronics: Video Games",
+    "category_name_ar": "الإلكترونيات: ألعاب الفيديو",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1400",
@@ -677,6 +721,7 @@
   {
     "category_code": "gift_cards",
     "category_name_en": "Electronics: Gift Cards",
+    "category_name_ar": "الإلكترونيات: بطاقات الهدايا",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -692,6 +737,7 @@
   {
     "category_code": "other_vg_accessories",
     "category_name_en": "Electronics: Other Video Game Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات ألعاب فيديو أخرى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -707,6 +753,7 @@
   {
     "category_code": "books",
     "category_name_en": "Books & Media: Books",
+    "category_name_ar": "الكتب والوسائط: الكتب",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1300",
@@ -722,6 +769,7 @@
   {
     "category_code": "music",
     "category_name_en": "Books & Media: Music",
+    "category_name_ar": "الكتب والوسائط: الموسيقى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1500",
@@ -737,6 +785,7 @@
   {
     "category_code": "video",
     "category_name_en": "Books & Media: Video",
+    "category_name_ar": "الكتب والوسائط: الفيديو",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -752,6 +801,7 @@
   {
     "category_code": "toys",
     "category_name_en": "Baby & Kids: Toys",
+    "category_name_ar": "الأطفال: الألعاب",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1400",
@@ -767,6 +817,7 @@
   {
     "category_code": "auto_audio_video",
     "category_name_en": "Automotive: Audio & Video",
+    "category_name_ar": "السيارات: الصوت والفيديو",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0700",
@@ -782,6 +833,7 @@
   {
     "category_code": "vehicles",
     "category_name_en": "Automotive: Vehicles",
+    "category_name_ar": "السيارات: المركبات",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0500",
@@ -797,6 +849,7 @@
   {
     "category_code": "auto_others",
     "category_name_en": "Automotive: Others",
+    "category_name_ar": "السيارات: أخرى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1000",
@@ -812,6 +865,7 @@
   {
     "category_code": "food_beverages",
     "category_name_en": "Food & Beverages",
+    "category_name_ar": "الأغذية والمشروبات",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.0900",
@@ -827,6 +881,7 @@
   {
     "category_code": "stationery_office",
     "category_name_en": "Stationery & Office Supplies",
+    "category_name_ar": "القرطاسية ومستلزمات المكاتب",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": "0.1200",
@@ -842,6 +897,7 @@
   {
     "category_code": "garage_equipment_tyres",
     "category_name_en": "Automotive: Garage Equipment & Tyres",
+    "category_name_ar": "السيارات: معدات الورشة والإطارات",
     "fulfilment_method": "",
     "effective_from": "2026-01-01",
     "referral_pct": "0.0600",
@@ -857,6 +913,7 @@
   {
     "category_code": "watches",
     "category_name_en": "Fashion: Watches",
+    "category_name_ar": "الموضة: الساعات",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -872,6 +929,7 @@
   {
     "category_code": "fine_jewelry",
     "category_name_en": "Jewelry: Fine Jewelry / Other Jewelry",
+    "category_name_ar": "المجوهرات: المجوهرات الفاخرة والمجوهرات الأخرى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -887,6 +945,7 @@
   {
     "category_code": "furniture",
     "category_name_en": "Home: Furniture",
+    "category_name_ar": "المنزل: الأثاث",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -902,6 +961,7 @@
   {
     "category_code": "colour_cosmetics",
     "category_name_en": "Health & Beauty: Colour Cosmetics",
+    "category_name_ar": "الصحة والجمال: مستحضرات التجميل الملونة",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -917,6 +977,7 @@
   {
     "category_code": "hair_skin_personal_care",
     "category_name_en": "Health & Beauty: Hair, Skin & Personal Care",
+    "category_name_ar": "الصحة والجمال: الشعر والبشرة والعناية الشخصية",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -932,6 +993,7 @@
   {
     "category_code": "electronic_personal_care",
     "category_name_en": "Health & Beauty: Electronic Personal Care",
+    "category_name_ar": "الصحة والجمال: أجهزة العناية الشخصية الإلكترونية",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -947,6 +1009,7 @@
   {
     "category_code": "health_nutrition",
     "category_name_en": "Health & Beauty: Health Nutrition",
+    "category_name_ar": "الصحة والجمال: التغذية الصحية",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -962,6 +1025,7 @@
   {
     "category_code": "phones_tablets",
     "category_name_en": "Electronics: Phones, Tablets, E-Book Readers",
+    "category_name_ar": "الإلكترونيات: الجوالات والأجهزة اللوحية وقارئات الكتب",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -977,6 +1041,7 @@
   {
     "category_code": "mobile_accessories",
     "category_name_en": "Electronics: Mobile Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات الجوال",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -992,6 +1057,7 @@
   {
     "category_code": "flash_drives",
     "category_name_en": "Electronics: Flash Drives",
+    "category_name_ar": "الإلكترونيات: فلاش ميموري",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -1007,6 +1073,7 @@
   {
     "category_code": "cameras_lenses",
     "category_name_en": "Electronics: Cameras, Scopes, Lens, Studio Lights, Stabilizers, Blank Video Media",
+    "category_name_ar": "الإلكترونيات: الكاميرات والعدسات والإضاءة والمثبتات ووسائط الفيديو الفارغة",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -1022,6 +1089,7 @@
   {
     "category_code": "other_camera_accessories",
     "category_name_en": "Electronics: Other Camera Accessories",
+    "category_name_ar": "الإلكترونيات: إكسسوارات كاميرات أخرى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -1037,6 +1105,7 @@
   {
     "category_code": "large_appliances",
     "category_name_en": "Electronics: Large Appliances",
+    "category_name_ar": "الإلكترونيات: الأجهزة المنزلية الكبيرة",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -1052,6 +1121,7 @@
   {
     "category_code": "other_small_appliances",
     "category_name_en": "Electronics: Other Small Appliances",
+    "category_name_ar": "الإلكترونيات: أجهزة صغيرة أخرى",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -1067,6 +1137,7 @@
   {
     "category_code": "baby_products",
     "category_name_en": "Baby & Kids: Baby Products",
+    "category_name_ar": "الأطفال: منتجات الرضع",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -1082,6 +1153,7 @@
   {
     "category_code": "pet_furniture",
     "category_name_en": "Pets: Pet Furniture",
+    "category_name_ar": "الحيوانات الأليفة: أثاث الحيوانات الأليفة",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
@@ -1097,6 +1169,7 @@
   {
     "category_code": "sports_outdoors",
     "category_name_en": "Sports & Outdoors",
+    "category_name_ar": "الرياضة والأنشطة الخارجية",
     "fulfilment_method": "",
     "effective_from": "2025-09-01",
     "referral_pct": null,
