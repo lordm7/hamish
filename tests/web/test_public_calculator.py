@@ -519,3 +519,38 @@ def test_known_fee_summary_margin_has_no_at_most(client, fees):
     bar = bar[:bar.index("See the breakdown")]
     assert "at most" not in bar
     assert "10.73% margin" in text(bar)
+
+
+def test_signed_in_seller_starts_from_their_vat_setting(client, fees):
+    """A seller who is VAT-registered in settings does not have to tick the box again."""
+    from tests.factories import DEFAULT_PASSWORD, make_account, make_user
+
+    user = make_user()
+    account = make_account(user=user)
+    account.vat_registered = True
+    account.save()
+    client.login(email=user.email, password=DEFAULT_PASSWORD)
+    html = client.get(url()).content.decode()
+    checkbox = re.search(r'<input[^>]*name="vat_registered"[^>]*>', html).group(0)
+    assert "checked" in checkbox
+
+
+def test_visitor_starts_unregistered(client, fees):
+    html = client.get(url()).content.decode()
+    checkbox = re.search(r'<input[^>]*name="vat_registered"[^>]*>', html).group(0)
+    assert "checked" not in checkbox
+
+
+def test_more_details_stays_closed_on_a_fresh_page(client, fees):
+    """Defaults (and a seller's VAT setting) must not open the optional section."""
+    from tests.factories import DEFAULT_PASSWORD, make_account, make_user
+
+    html = client.get(url()).content.decode()
+    assert not re.search(r'<details class="calc-details"[^>]*open', html)
+    user = make_user()
+    account = make_account(user=user)
+    account.vat_registered = True
+    account.save()
+    client.login(email=user.email, password=DEFAULT_PASSWORD)
+    html = client.get(url()).content.decode()
+    assert not re.search(r'<details class="calc-details"[^>]*open', html)

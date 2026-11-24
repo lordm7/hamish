@@ -18,7 +18,6 @@ from decimal import Decimal
 from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from django.utils.text import format_lazy
 from django.utils.translation import gettext_lazy as _
 
 from accounts.models import Account
@@ -174,6 +173,105 @@ def _style_widgets(form):
 
 
 # --- Product ----------------------------------------------------------------------------
+
+
+class ProductQuickForm(forms.Form):
+    """The quick way to add a product: name, SKU, and the channels it sells on.
+
+    A channel is one row with a selling price. A price typed in means "sold here", so
+    there is no separate tick box. Amazon and noon each have an optional ID field (the
+    ASIN and the noon SKU), because those are the codes a seller looks for first.
+    Everything else (weight, brand, ads, returns) is on the product's edit page.
+
+    Needs `account`: SKUs are unique per account, so the duplicate check is here.
+    """
+
+    name_en = forms.CharField(label=_("Name in English"), max_length=200, required=False)
+    name_ar = forms.CharField(label=_("Name in Arabic"), max_length=200, required=False)
+    sku = forms.CharField(label=_("SKU"), max_length=64,
+                          error_messages={"required": _("Enter a SKU.")},
+                          help_text=_("Your own code for this product. It must be unique."))
+
+    def __init__(self, *args, account, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.account = account
+        # (channel code, short name for the field names, whether the channel has an ID field)
+        self.channel_codes = [("amazon_sa", "amazon", True), ("noon", "noon", True),
+                              ("salla", "salla", False), ("physical", "shop", False)]
+        labels = {c.code: c.display_name for c in Channel.objects.filter(
+            code__in=[code for code, _short, _id in self.channel_codes])}
+        self.channel_rows = []
+        for code, short, has_id in self.channel_codes:
+            self.fields[f"{short}_price"] = MoneyField(
+                label=_("Selling price, incl. VAT (SAR)"), required=False)
+            if has_id:
+                id_label = _("Amazon ASIN") if short == "amazon" else _("noon SKU")
+                max_length = 20 if short == "amazon" else 64
+                self.fields[f"{short}_id"] = forms.CharField(
+                    label=id_label, max_length=max_length, required=False)
+            # Bound fields, so the template can render each channel's row directly.
+            self.channel_rows.append({
+                "code": code,
+                "label": labels.get(code, code),
+                "price": self[f"{short}_price"],
+                "id": self[f"{short}_id"] if has_id else None,
+            })
+
+    def clean_sku(self):
+        sku = self.cleaned_data["sku"].strip()
+        if not sku:
+            raise ValidationError(_("Enter a SKU."))
+        if Product.objects.for_account(self.account).filter(sku=sku).exists():
+            raise ValidationError(DUPLICATE_SKU)
+        return sku
+
+    def clean(self):
+        cleaned = super().clean()
+        has_name = (cleaned.get("name_en") or "").strip() or (cleaned.get("name_ar") or "").strip()
+        if not has_name:
+            self.add_error("name_en", _("Enter an English or an Arabic name."))
+        for row in self.channel_rows:
+            name = row["price"].name
+            price = cleaned.get(name)
+            if price is not None and price <= 0:
+                self.add_error(name, _("The price must be more than 0."))
+        return cleaned
+
+    def listing_prices(self):
+        """{channel code: price} for each channel that got a price."""
+        return {
+            row["code"]: self.cleaned_data[row["price"].name]
+            for row in self.channel_rows
+            if self.cleaned_data.get(row["price"].name) is not None
+        }
+
+    def product_values(self):
+        """The product's text fields, ready for catalog.services.create_product()."""
+        data = self.cleaned_data
+        return {
+            "name_en": data["name_en"].strip(),
+            "name_ar": data["name_ar"].strip(),
+            "sku": data["sku"],
+            "asin": (data.get("amazon_id") or "").strip().upper(),
+            "noon_sku": (data.get("noon_id") or "").strip(),
+        }
+
+
+class ProductImportForm(forms.Form):
+    """The file for a product import. Size and type are checked here; the reading is in
+    catalog.importing, and the seller still confirms the preview before anything is saved."""
+
+    file = forms.FileField(label=_("Product list"))
+
+    def clean_file(self):
+        from catalog.importing import ALLOWED_EXTENSIONS, MAX_FILE_BYTES
+
+        upload = self.cleaned_data["file"]
+        if upload.size > MAX_FILE_BYTES:
+            raise ValidationError(_("The file is larger than 2 MB. Split it into smaller files."))
+        if not upload.name.lower().endswith(ALLOWED_EXTENSIONS):
+            raise ValidationError(_("Upload an Excel (.xlsx), CSV or PDF file."))
+        return upload
 
 
 class ProductForm(forms.ModelForm):
@@ -591,11 +689,17 @@ class PublicCalculatorForm(forms.Form):
     ZERO_IF_EMPTY = ("inbound_shipping", "customs", "packaging", "own_shipping",
                      "ad_cost_per_unit", "return_rate_pct", "cost_per_return")
     # The fields inside the collapsed "More costs" panel.
-    MORE_COSTS = ("own_shipping", "ad_cost_per_unit", "return_rate_pct", "cost_per_return")
+    CHECKBOXES = ("costs_include_vat", "vat_registered")
+    MORE_DETAILS = ("fx_rate", "inbound_shipping", "customs", "packaging", "costs_include_vat",
+                    "vat_registered", "own_shipping", "ad_cost_per_unit", "return_rate_pct",
+                    "cost_per_return", "target_margin")
 
-    def __init__(self, data=None, **kwargs):
+    def __init__(self, data=None, *, seller_vat_registered=None, **kwargs):
+        # seller_vat_registered: a signed-in seller's VAT setting, to start from (not for POSTs).
         initial = {"currency": "SAR", "channel": DEFAULT_CHANNEL,
                    "category_channel": DEFAULT_CHANNEL, "fulfilment": "self"}
+        if seller_vat_registered is not None:
+            initial["vat_registered"] = seller_vat_registered
         self.channel_changed = False
         if data is not None:
             data = data.copy()  # request.POST is read-only
@@ -623,9 +727,18 @@ class PublicCalculatorForm(forms.Form):
         return self["channel"].value() in MARKETPLACE_FULFILMENT
 
     @property
-    def more_costs_open(self):
-        """Open the "More costs" panel when one of its fields has a value or an error."""
-        return any(self[name].value() or self[name].errors for name in self.MORE_COSTS)
+    def more_details_open(self):
+        """Open "More details" only when the seller typed something there, or a field failed.
+
+        Defaults do not count (a fresh page stays closed), and the two checkboxes do not
+        count either: a seller's VAT setting is a default, not something they entered.
+        """
+        if self.errors and any(self[name].errors for name in self.MORE_DETAILS):
+            return True
+        if not self.is_bound:
+            return False
+        typed = [name for name in self.MORE_DETAILS if name not in self.CHECKBOXES]
+        return any(self[name].value() for name in typed)
 
     @property
     def has_unreadable_input(self):
@@ -697,10 +810,9 @@ class AccountSettingsForm(forms.ModelForm):
             "market_email": _("Weekly market email"),
         }
         help_texts = {
-            "vat_registered": format_lazy(
-                "{} {}", VAT_REGISTERED_HELP,
-                _("Changing it updates every profit figure in Hamish."),
-            ),
+            # The long registration explanation sits in a fold-out under the field
+            # (settings.html shows AccountSettingsForm.vat_explainer).
+            "vat_registered": _("Changing it updates every profit figure in Hamish."),
             "target_margin_pct": _("The margin you aim for. The “what price do I need?” "
                                    "calculator on each product starts here."),
             "thin_margin_pct": _("Profitable sales below this margin are marked "
@@ -709,6 +821,9 @@ class AccountSettingsForm(forms.ModelForm):
                               "attention. Your own prices and costs are never sent anywhere."),
         }
         field_classes = {"target_margin_pct": MoneyField, "thin_margin_pct": MoneyField}
+
+    # Shown in a fold-out under the VAT checkbox on the settings page.
+    vat_explainer = VAT_REGISTERED_HELP
 
     MARGINS = ("target_margin_pct", "thin_margin_pct")
 

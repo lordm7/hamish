@@ -201,7 +201,11 @@ class PublicCalculatorView(View):
     """The public profit calculator (see the table above)."""
 
     def get(self, request):
-        return self.page(request, PublicCalculatorForm(), result=None)
+        # A signed-in seller's VAT answer is already in their settings: start from it.
+        account = getattr(request, "account", None)
+        seller_vat = account.vat_registered if account else None
+        form = PublicCalculatorForm(seller_vat_registered=seller_vat)
+        return self.page(request, form, result=None)
 
     # Anyone can call this without logging in, so each IP gets CALCULATOR_RATE posts per
     # minute (default "30/m"). block=False: we do not raise; post() checks request.limited
