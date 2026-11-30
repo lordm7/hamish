@@ -2,9 +2,11 @@
 # Render's free plan has no cron jobs, so GitHub Actions runs the command against the
 # production database. Needs the repository secrets listed in docs/deploy.md.
 name: Sync stores
+# The nightly schedule is OFF until the Salla app is approved and the repository secrets
+# are set (without them every run fails). To turn it on, uncomment the two schedule lines.
 on:
-  schedule:
-    - cron: "0 1 * * *"   # 01:00 UTC = 04:00 Riyadh time
+  # schedule:
+  #   - cron: "0 1 * * *"   # 01:00 UTC = 04:00 Riyadh time
   workflow_dispatch:       # "Run workflow" button for a manual run
 jobs:
   sync:

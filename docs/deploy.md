@@ -75,23 +75,24 @@ secret is missing or a placeholder. The Salla variables stay empty until the app
 4. Add the environment variables from section 4. `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`
    need the final host name: choose the service name first (the URL is
    `https://<name>.onrender.com`), or edit them after the first deploy and redeploy.
-5. Deploy. The container runs `migrate` on start (`scripts/docker-entrypoint.sh`), then gunicorn.
+5. Deploy. The container runs `migrate` and `load_fees` on every start
+   (`scripts/docker-entrypoint.sh`), then gunicorn. So the fee tables load themselves, and an
+   edit to `catalog/fees/*.json` reaches production with the next deploy.
 6. Open `https://<name>.onrender.com/` and `/healthz`.
 
 ## 6. After the first deploy
 
-Run these once. The free plan has no shell, so run them from your PC against the Neon
-database (real values; never save them in a file inside the repo):
+Run this once. The free plan has no shell, so run it from your PC against the Neon
+database (real values; never save them in a file inside the repo). On this PC, Windows Smart
+App Control blocks the Postgres driver in the local venv, so run it in a Docker container
+instead (see CLAUDE.md):
 
 ```
 # PowerShell
 $env:DEBUG="false"; $env:SECRET_KEY="<same as Render>"; $env:ADMIN_URL="<same>"
 $env:FIELD_ENCRYPTION_KEY="<same>"; $env:DATABASE_URL="<Neon string>"; $env:SITE_URL="<same>"
-python -m uv run python manage.py load_fees
 python -m uv run python manage.py createsuperuser
 ```
-- `load_fees` loads the fee tables (safe to re-run; run it again after any change to
-  `catalog/fees/*.json`).
 - `createsuperuser` makes the admin login. Admin is at `https://<host>/<ADMIN_URL>`.
 - Optional demo data: `seed_demo` needs `--force` and `DEMO_PASSWORD` when DEBUG is off.
   Only do this if you want public demo logins.
@@ -108,7 +109,9 @@ In the Salla Partners portal, app settings (Custom Mode):
 - Test with a demo Salla store: connect, check that products and sales arrive, then disconnect.
 
 ### Nightly sync (`sync_stores`)
-`.github/workflows/sync-stores.yml` runs `manage.py sync_stores` every night at 04:00 Riyadh time.
+`.github/workflows/sync-stores.yml` runs `manage.py sync_stores` (04:00 Riyadh time once its
+schedule is on: it is commented out until the Salla app and the secrets exist, so only the
+manual "Run workflow" button works today).
 In GitHub -> Settings -> Secrets and variables -> Actions add: `SECRET_KEY`, `DATABASE_URL`,
 `ADMIN_URL`, `FIELD_ENCRYPTION_KEY`, `SITE_URL`, `SALLA_CLIENT_ID`, `SALLA_CLIENT_SECRET`,
 `SALLA_WEBHOOK_SECRET` (same values as Render). Test it from Actions -> Sync stores ->
@@ -120,7 +123,8 @@ Settings (Render and the GitHub secrets): `MARKET_PROVIDER` (`fake` or `gemini`)
 `MARKET_MANUAL_PER_ACCOUNT_DAILY` (3), and `SITE_URL` (required when DEBUG is off). The container
 starts gunicorn with `--timeout 60` so an inline search (up to 30 s) is not killed.
 
-`.github/workflows/market-checks.yml` runs `manage.py run_market_checks` every day at 05:00
+`.github/workflows/market-checks.yml` (schedule commented out until Gemini and the secrets
+exist; uncomment its three schedule lines to turn it on) runs `manage.py run_market_checks` every day at 05:00
 Riyadh time (as many due products as the daily search budget allows) and, on Sundays at
 06:00, `run_market_checks --summaries --limit 0` (the weekly summary emails only). It needs
 the same secrets as the nightly sync plus `MARKET_PROVIDER` (`gemini`), `GEMINI_API_KEY`,
@@ -158,7 +162,7 @@ Before any risky change, also take a Neon manual snapshot.
 - [ ] `/healthz` returns 200, HTTP redirects to HTTPS
 - [ ] Sign-up email arrives; login works; Arabic is the default language
 - [ ] Admin reachable at the secret path and NOT at `/admin/`
-- [ ] Public calculator works; fee tables loaded (`load_fees`)
+- [ ] Public calculator works; fee tables loaded (the start-up log shows `load_fees`)
 - [ ] Salla connect, sync, webhook, disconnect
 - [ ] Privacy page: export and account deletion
 - [ ] First backup dump taken

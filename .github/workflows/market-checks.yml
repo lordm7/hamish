@@ -8,10 +8,12 @@ name: Market checks
 concurrency:
   group: market-checks
   cancel-in-progress: false
+# The schedule is OFF until a real search provider (Gemini) and the repository secrets are
+# set (without them every run fails). To turn it on, uncomment the three schedule lines.
 on:
-  schedule:
-    - cron: "0 2 * * *"   # daily checks
-    - cron: "0 3 * * 0"   # Sunday: weekly summary emails
+  # schedule:
+  #   - cron: "0 2 * * *"   # daily checks
+  #   - cron: "0 3 * * 0"   # Sunday: weekly summary emails
   workflow_dispatch:       # "Run workflow" button: runs the daily checks
 jobs:
   market:
