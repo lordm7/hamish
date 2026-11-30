@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hamish Field Guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column with a sticky section index on wide screens; the project's own coral brand + Outfit/Inter. */
+:root {
+  --bg: #fbf8f6;
+  --surface: #ffffff;
+  --sunk: #f3eeea;
+  --fg: #231c1a;
+  --muted: #6b5f5a;
+  --line: #e7ded8;
+  --accent: #c2412f;       /* coral-700: text and links */
+  --accent-fill: #de4f42;  /* coral-500: fills */
+  --accent-wash: #fde9e5;
+  --good: #1d6b46;
+  --good-wash: #e3f3ea;
+  --warn: #8a5a00;
+  --warn-wash: #fdf1d6;
+  --bad: #9f1d2b;
+  --bad-wash: #fbe5e7;
+  --code-bg: #2a2220;
+  --code-fg: #f5ebe6;
+  --font-display: "Outfit", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #171312; --surface: #211b19; --sunk: #2a2321; --fg: #f3ebe7; --muted: #b3a49d; --line: #3a302d;
+  --accent: #ff8a7a; --accent-fill: #e8584a; --accent-wash: #3a2220;
+  --good: #7fd1a6; --good-wash: #1c3328; --warn: #f2c46b; --warn-wash: #3a2f17; --bad: #ff9aa5; --bad-wash: #3d1d22;
+  --code-bg: #0f0c0b; --code-fg: #f5ebe6; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #171312; --surface: #211b19; --sunk: #2a2321; --fg: #f3ebe7; --muted: #b3a49d; --line: #3a302d;
+  --accent: #ff8a7a; --accent-fill: #e8584a; --accent-wash: #3a2220;
+  --good: #7fd1a6; --good-wash: #1c3328; --warn: #f2c46b; --warn-wash: #3a2f17; --bad: #ff9aa5; --bad-wash: #3d1d22;
+  --code-bg: #0f0c0b; --code-fg: #f5ebe6; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.65; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+:not(pre) > code { background: var(--sunk); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+
+.shell { max-width: 1180px; margin: 0 auto; padding-block: 2.5rem 5rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+@media (min-width: 980px) { .shell { grid-template-columns: 220px minmax(0, 1fr); } }
+
+/* Sidebar index */
+.index { display: none; }
+@media (min-width: 980px) {
+  .index { display: block; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 1.5rem); align-self: start; font-size: 0.88rem; }
+  .index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; counter-reset: s; }
+  .index li { counter-increment: s; }
+  .index a { display: flex; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 6px; color: var(--muted); text-decoration: none; }
+  .index a::before { content: counter(s); font-family: var(--font-mono); font-size: 0.8em; color: var(--accent); min-width: 1.2em; padding-top: 0.15em; }
+  .index a:hover { background: var(--sunk); color: var(--fg); }
+  .index .label { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.6rem 0.6rem; }
+}
+main { min-width: 0; display: grid; gap: 4rem; }
+
+/* Header */
+.masthead { display: grid; gap: 1.2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line); }
+.eyebrow { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.masthead h1 { font-size: clamp(2rem, 5vw, 3.1rem); font-weight: 700; }
+.masthead h1 span { color: var(--accent); font-weight: 600; }
+.lede { max-width: 66ch; color: var(--muted); font-size: 1.06rem; margin: 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.fact { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 0.3rem 0.85rem; font-size: 0.85rem; }
+.fact b { font-family: var(--font-display); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 1.2rem; font-size: 0.85rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.dot { width: 0.7rem; height: 0.7rem; border-radius: 3px; display: inline-block; }
+
+/* Sections */
+section { display: grid; gap: 1.4rem; scroll-margin-top: 1.5rem; }
+.sec-head { display: grid; gap: 0.4rem; }
+.sec-num { font-family: var(--font-mono); color: var(--accent); font-size: 0.85rem; }
+.sec-head h2 { font-size: clamp(1.5rem, 3.2vw, 2rem); font-weight: 600; }
+.sec-head p { margin: 0; max-width: 68ch; color: var(--muted); }
+h3 { font-size: 1.2rem; font-weight: 600; margin-top: 0.6rem; }
+p { margin: 0; }
+.prose { display: grid; gap: 0.9rem; max-width: 70ch; }
+
+/* Concept card: three lenses */
+.concepts { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 760px) { .concepts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.concept { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem 1.3rem; display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+.concept h4 { font-size: 1.08rem; font-weight: 600; }
+.lens { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.8rem; font-size: 0.93rem; }
+.lens + .lens { border-top: 1px dashed var(--line); padding-top: 0.7rem; }
+.lens dt { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; padding-top: 0.25rem; }
+.lens dd { margin: 0; min-width: 0; }
+.l-simple dt { color: var(--muted); }
+.l-here dt { color: var(--accent); }
+.l-ai dt { color: var(--good); }
+@media (max-width: 520px) { .lens { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; } }
+
+/* Tables */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: start; vertical-align: top; padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--line); }
+th { font-size: 0.72rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); background: var(--sunk); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td.group { background: var(--accent-wash); color: var(--accent); font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 0.04em; }
+.stack-table td:nth-child(2) { min-width: 16rem; }
+.stack-table td:nth-child(3) { min-width: 15rem; color: var(--muted); }
+
+/* Diagrams */
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; display: grid; gap: 0.8rem; }
+figure .diagram { overflow-x: auto; }
+figcaption { font-size: 0.85rem; color: var(--muted); }
+pre.mermaid { margin: 0; background: transparent; text-align: center; }
+
+/* Code */
+pre.code { margin: 0; background: var(--code-bg); color: var(--code-fg); border-radius: 10px; padding: 1rem 1.1rem; overflow-x: auto; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.6; }
+pre.code .c { color: #a8968e; }
+
+/* Steps */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: st; }
+.steps li { counter-increment: st; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 0.9rem; padding: 0.9rem 0; border-bottom: 1px solid var(--line); }
+.steps li:last-child { border-bottom: 0; }
+.steps li::before { content: counter(st); font-family: var(--font-display); font-weight: 600; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--accent-wash); color: var(--accent); display: grid; place-items: center; }
+.steps b { font-family: var(--font-display); font-weight: 600; }
+.steps .where { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 0.15rem; }
+
+/* Callouts & status */
+.callout { border-radius: 10px; padding: 0.9rem 1.1rem; font-size: 0.93rem; display: grid; gap: 0.3rem; border: 1px solid var(--line); background: var(--sunk); }
+.callout b { font-family: var(--font-display); }
+.callout.warn { background: var(--warn-wash); border-color: transparent; }
+.callout.warn b { color: var(--warn); }
+.pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.15rem 0.55rem; border-radius: 999px; white-space: nowrap; }
+.pill.high { background: var(--bad-wash); color: var(--bad); }
+.pill.med { background: var(--warn-wash); color: var(--warn); }
+.pill.low { background: var(--sunk); color: var(--muted); }
+.pill.ok { background: var(--good-wash); color: var(--good); }
+
+.split { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 820px) { .split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem 1.3rem; display: grid; gap: 0.8rem; align-content: start; min-width: 0; }
+.panel h3 { margin: 0; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; font-size: 0.92rem; }
+.checks li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr); gap: 0.5rem; }
+.checks li::before { content: "✓"; color: var(--good); font-weight: 700; }
+.risks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; font-size: 0.92rem; }
+.risks li { display: grid; gap: 0.25rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--line); }
+.risks li:last-child { border-bottom: 0; padding-bottom: 0; }
+.risks .top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 600; }
+
+/* Learning checklist */
+.tiers { display: grid; gap: 1.2rem; }
+.tier { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.tier-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; padding: 0.9rem 1.2rem; background: var(--sunk); border-bottom: 1px solid var(--line); }
+.tier-head h3 { margin: 0; font-size: 1.05rem; }
+.tier-head span { font-size: 0.82rem; color: var(--muted); }
+.tier ul { list-style: none; margin: 0; padding: 0.4rem 0; }
+.tier li label { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: 0.6rem; padding: 0.6rem 1.2rem; cursor: pointer; font-size: 0.93rem; }
+.tier li label:hover { background: var(--sunk); }
+.tier input { margin-top: 0.3rem; accent-color: var(--accent-fill); width: 1rem; height: 1rem; }
+.tier li .file { display: block; font-size: 0.8rem; color: var(--muted); }
+.tier input:checked + span { color: var(--muted); }
+.tier input:checked + span b { text-decoration: line-through; }
+.progress { display: flex; align-items: center; gap: 0.8rem; font-size: 0.88rem; color: var(--muted); }
+.bar { flex: 1; max-width: 320px; height: 8px; border-radius: 999px; background: var(--sunk); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent-fill); transition: width .25s ease; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 1.5rem; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <nav class="index" aria-label="Sections">
+    <p class="label">Field guide</p>
+    <ol>
+      <li><a href="#stack">Technology stack</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#structure">Project structure</a></li>
+      <li><a href="#dataflow">Data flow</a></li>
+      <li><a href="#dependencies">Dependencies</a></li>
+      <li><a href="#local">Local environment</a></li>
+      <li><a href="#security">Security</a></li>
+      <li><a href="#deploy">Deployment readiness</a></li>
+      <li><a href="#learn">Learning checklist</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="masthead">
+      <p class="eyebrow">Mentor's breakdown · read from the code on 2026-11-27</p>
+      <h1>Hamish <span>هامش</span>, explained from the inside</h1>
+      <p class="lede">Hamish shows Saudi online sellers their real profit on each sale, per product and per sales channel (Amazon.sa, noon, Salla, physical shops). This guide walks through how the codebase on branch <code>feat/plan3-market-check</code> is built, so you can explain every part of it yourself. Nothing in the project was changed to write it.</p>
+      <div class="facts">
+        <span class="fact"><b>Python 3.14</b> · Django 5.2 LTS</span>
+        <span class="fact"><b>9</b> Python packages (apps)</span>
+        <span class="fact"><b>PostgreSQL 17</b> in Docker</span>
+        <span class="fact"><b>HTMX 2.0.11</b> + Tailwind v4</span>
+        <span class="fact"><b>72</b> test files</span>
+        <span class="fact"><b>3</b> GitHub Actions workflows</span>
+      </div>
+      <div class="legend" aria-label="How each concept is explained">
+        <span><i class="dot" style="background:var(--muted)"></i>In plain words</span>
+        <span><i class="dot" style="background:var(--accent)"></i>In your project</span>
+        <span><i class="dot" style="background:var(--good)"></i>Why it matters for AI automation</span>
+      </div>
+    </header>
+
+    <!-- 1. STACK -->
+    <section id="stack">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2>Technology stack</h2>
+        <p>Every technology below was found in the code: <code>pyproject.toml</code>, <code>Dockerfile</code>, <code>docker-compose.yml</code>, <code>config/settings.py</code>, <code>web/templates/base.html</code> and <code>.github/workflows/</code>.</p>
+      </div>
+      <div class="table-wrap">
+        <table class="stack-table">
+          <thead><tr><th>Technology</th><th>Why it is used here</th><th>If you removed it</th></tr></thead>
+          <tbody>
+            <tr><td class="group" colspan="3">Language and runtime</td></tr>
+            <tr><td>Python 3.14</td><td>The language for everything on the server. Pinned in <code>.python-version</code>. 3.14 rather than 3.13 because Windows Application Control on your PC blocked the database driver's DLL under 3.13.</td><td>Nothing runs. Changing the version risks the Windows DLL block again and a mismatch with CI.</td></tr>
+            <tr><td>uv</td><td>Installs packages and creates the virtual environment (<code>.venv</code>) from <code>pyproject.toml</code> + <code>uv.lock</code>. Used in dev, CI and the Docker build.</td><td>You'd fall back to <code>pip</code> + <code>venv</code> and lose the lock file, so installs could differ between machines.</td></tr>
+
+            <tr><td class="group" colspan="3">Backend framework</td></tr>
+            <tr><td>Django 5.2 LTS</td><td>The web framework: URL routing, views, forms, templates, the ORM (database layer), migrations, sessions, CSRF protection, admin, translations. LTS = long-term support with security fixes for years.</td><td>You'd have to rebuild routing, auth, forms, database access and security yourself. It is the backbone.</td></tr>
+            <tr><td>django-allauth</td><td>Sign up, sign in, email verification, password reset. Configured for email + password only (<code>ACCOUNT_LOGIN_METHODS = {"email"}</code>).</td><td>No accounts. You'd write login, email confirmation and reset flows by hand, which is where security bugs usually hide.</td></tr>
+            <tr><td>django-environ</td><td>Reads settings from environment variables and the optional <code>.env</code> file, including <code>DATABASE_URL</code> and <code>EMAIL_URL</code> in one string each.</td><td>Secrets and per-machine settings would end up hard-coded in <code>settings.py</code>.</td></tr>
+            <tr><td>django-htmx</td><td>Middleware that sets <code>request.htmx</code>, so a view knows whether to return a full page or just a fragment.</td><td>Views would have to read the <code>HX-Request</code> header themselves (the helper <code>web/views/htmx.py::is_htmx</code> wraps this).</td></tr>
+            <tr><td>django-ratelimit</td><td>Limits POSTs to the public calculator per visitor IP (<code>CALCULATOR_RATE</code>, default <code>30/m</code>).</td><td>Anyone could hammer the calculator, the one page that needs no login.</td></tr>
+
+            <tr><td class="group" colspan="3">Frontend</td></tr>
+            <tr><td>Django templates</td><td>Server-rendered HTML in <code>web/templates/</code>, split into small partials (<code>partials/</code>) that are reused in full pages and in HTMX responses.</td><td>You'd need a JavaScript framework (React, Vue) and a separate JSON API.</td></tr>
+            <tr><td>HTMX 2.0.11</td><td>Vendored in <code>web/static/vendor/htmx.min.js</code>. HTML attributes like <code>hx-post</code> and <code>hx-target</code> send a form in the background and swap just one part of the page.</td><td>Every form submit reloads the whole page. The app still works (forms also have a normal <code>action</code>), just less smoothly.</td></tr>
+            <tr><td>Tailwind CSS v4.3.3</td><td>Standalone CLI (no Node.js), downloaded by <code>scripts/get_tailwind.py</code>. Builds <code>web/static/src/input.css</code> into <code>dist/app.css</code>, which holds the coral design tokens and components.</td><td>No styles at all: <code>dist/app.css</code> is generated, not committed.</td></tr>
+            <tr><td>Vanilla JavaScript</td><td>One small file, <code>web/static/js/app.js</code>, for the phone sidebar drawer.</td><td>The phone menu stops opening.</td></tr>
+            <tr><td>Google Fonts</td><td>Outfit, Inter and Tajawal (Arabic), loaded in <code>base.html</code>.</td><td>The browser falls back to system fonts; Arabic looks less polished.</td></tr>
+
+            <tr><td class="group" colspan="3">Data</td></tr>
+            <tr><td>PostgreSQL 17</td><td>Stores accounts, products, costs, listings, fee tables, synced orders and market offers. Runs in Docker locally (<code>docker-compose.yml</code>), Neon in the planned production setup.</td><td>No persistence. Django supports SQLite, but the project and CI are built and tested on Postgres.</td></tr>
+            <tr><td>psycopg 3 (binary)</td><td>The driver Django uses to talk to Postgres.</td><td>Django can't connect to the database.</td></tr>
+
+            <tr><td class="group" colspan="3">Integrations and AI</td></tr>
+            <tr><td>httpx</td><td>The HTTP client for Salla and Gemini. Only <code>integrations/http.py</code> may import it, and it only allows three https hosts.</td><td>No outgoing calls: Salla sync and the live market check stop.</td></tr>
+            <tr><td>Salla API (OAuth 2 + webhooks)</td><td>Read-only connection to a seller's Salla store: products and orders, to measure real return rates and sales. Code in <code>integrations/salla/</code>.</td><td>Profit still works from typed-in data; you lose real sales figures.</td></tr>
+            <tr><td>Google Gemini API</td><td>Searches the web (with Google Search grounding) for competitor prices. Plain REST in <code>ai/gemini.py</code>; <code>ai/fake.py</code> is the offline stand-in.</td><td>The market check falls back to the fake provider for demos, or is switched off for real sellers.</td></tr>
+
+            <tr><td class="group" colspan="3">Security and files</td></tr>
+            <tr><td>cryptography (Fernet)</td><td>Encrypts stored Salla tokens in the database (<code>integrations/crypto.py::EncryptedTextField</code>).</td><td>Shop tokens would sit in plain text; anyone with a database copy could use them.</td></tr>
+            <tr><td>openpyxl, pdfplumber</td><td>Read Excel and PDF product lists for the file import (<code>catalog/importing.py</code>).</td><td>Import works for CSV only.</td></tr>
+
+            <tr><td class="group" colspan="3">Serving and delivery</td></tr>
+            <tr><td>gunicorn</td><td>The production web server that runs Django (<code>scripts/docker-entrypoint.sh</code>: 2 workers, 60 s timeout).</td><td><code>runserver</code> is for development only; production would have no proper server.</td></tr>
+            <tr><td>WhiteNoise</td><td>Serves CSS, JS and images straight from Django, compressed and with content-hashed file names.</td><td>You'd need nginx or a CDN in front of the app for static files.</td></tr>
+            <tr><td>Docker + Compose</td><td>Compose runs the dev database; the <code>Dockerfile</code> builds the production image (also builds CSS, collects static files, compiles Arabic translations, runs as a non-root user).</td><td>No reproducible environment. On your PC it's also the only way to reach Postgres, because Windows blocks the driver's DLL.</td></tr>
+            <tr><td>GitHub Actions</td><td><code>ci.yml</code> (lint, migrations check, tests, deploy check, Docker build), <code>sync-stores.yml</code> (nightly Salla sync), <code>market-checks.yml</code> (daily market checks).</td><td>No automatic quality gate and no scheduled jobs (Render's free plan has no cron).</td></tr>
+
+            <tr><td class="group" colspan="3">Quality tools (dev only)</td></tr>
+            <tr><td>pytest + pytest-django</td><td>Runs the test suite in <code>tests/</code> with <code>config/settings_test.py</code>.</td><td>No safety net when you change code.</td></tr>
+            <tr><td>Ruff</td><td>Linter: catches errors, unused imports, import order, likely bugs (rules E, F, I, B; 100-char lines).</td><td>Style drifts and small bugs slip through.</td></tr>
+            <tr><td>gettext / Django i18n</td><td>Arabic is the default language; strings live in <code>locale/ar/LC_MESSAGES/django.po</code>.</td><td>The app becomes English-only.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="concepts two">
+        <article class="concept">
+          <h4>A web framework</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>A ready-made skeleton for a website: it receives a request, decides which code answers it, and sends back a response, with security built in.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd>Django receives <code>POST /ar/products/12/listings/new/</code>, matches it in <code>web/urls.py</code>, and runs <code>ListingCreateView.post</code>.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>Every automation needs a place where humans trigger it, see results and approve them. A framework gives you that surface quickly and safely.</dd></div>
+          </dl>
+        </article>
+        <article class="concept">
+          <h4>Pure business logic, separated</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>Keep the core calculation free of web and database code, so it's simple to test and reuse.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>pricing/engine.py</code> has no Django import. You pass in costs, price and fees; it returns a <code>Breakdown</code> (profit, margin, ROI). <code>ai/</code> is also Django-free.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>When an LLM or a script calls your logic as a "tool", a pure function with typed inputs is exactly what you expose. It's the same function the web page calls.</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. ARCHITECTURE -->
+    <section id="architecture">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2>Project architecture</h2>
+        <p>Hamish is a server-rendered monolith: one Django application produces the HTML, owns the business logic and talks to the database. There is no separate frontend app and no JSON API between them.</p>
+      </div>
+      <figure>
+        <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  subgraph Browser
+    UI["HTML pages + HTMX<br/>Tailwind CSS"]
+  end
+  subgraph Server["Django app (gunicorn, Docker)"]
+    MW["Middleware<br/>security, session, language,<br/>CSRF, auth, request.account"]
+    URL["URL routing<br/>config/urls.py, web/urls.py"]
+    V["Views<br/>web/views/*"]
+    F["Forms<br/>web/forms.py"]
+    S["Services<br/>catalog, market, integrations"]
+    E["Pure engine<br/>pricing/engine.py"]
+    T["Templates + partials<br/>web/templates"]
+    HC["Allow-listed HTTP client<br/>integrations/http.py"]
+  end
+  DB[("PostgreSQL<br/>ORM via account-scoped managers")]
+  SALLA["Salla API"]
+  GEM["Gemini API"]
+  GHA["GitHub Actions<br/>CI + nightly jobs"]
+
+  UI -- "GET / POST (hx-post)" --> MW --> URL --> V
+  V --> F
+  V --> S --> DB
+  S --> E
+  V --> T -- "full page or fragment" --> UI
+  S --> HC --> SALLA
+  HC --> GEM
+  SALLA -- "signed webhook" --> URL
+  GHA -- "manage.py sync_stores / run_market_checks" --> S
+</pre>
+        </div>
+        <figcaption>How a request moves through Hamish. Arrows into the browser carry HTML, not JSON.</figcaption>
+      </figure>
+      <div class="concepts two">
+        <article class="concept">
+          <h4>Frontend: HTML over the wire</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>The server sends finished HTML. A small library (HTMX) swaps pieces of the page without a reload, so it feels like an app.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>partials/listing_form.html</code> has <code>hx-post</code> + <code>hx-target="this"</code>: on an error the form replaces itself; on success the view retargets to <code>#listings-section</code>.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>Internal tools around AI (review queues, approval screens) are built fastest this way: one language, one codebase, no API layer to maintain.</dd></div>
+          </dl>
+        </article>
+        <article class="concept">
+          <h4>Backend: layers with one job each</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>Views handle the web request, forms check input, services hold the business rules, models describe the tables.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>web/views/dashboard.py</code> asks <code>catalog/services.py::dashboard_rows</code> for data; the service calls the engine and <code>pricing/status.py::profit_status</code>.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>Because rules live in services, a scheduled job (<code>run_market_checks</code>) reuses them without going through a web page. Automations plug into services, not views.</dd></div>
+          </dl>
+        </article>
+        <article class="concept">
+          <h4>Database: one per environment, scoped per seller</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>Many sellers share one database. Each row carries an owner, and every query must filter by it.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>accounts/models.py::AccountScopedQuerySet</code> refuses to run any query on seller data unless you called <code>.for_account(account)</code> (or <code>.unscoped()</code> in admin/commands). It raises <code>UnscopedQueryError</code> otherwise.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>Multi-tenant isolation is the first question any client asks about an AI product that touches their data. This guard is a strong interview story.</dd></div>
+          </dl>
+        </article>
+        <article class="concept">
+          <h4>Outside world: one controlled door</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>All internet calls go through one gate that only allows a short list of addresses.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>integrations/http.py</code> allows only <code>api.salla.dev</code>, <code>accounts.salla.sa</code> and <code>generativelanguage.googleapis.com</code>, https only, no redirects. A test enforces that no other file imports httpx.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>LLM agents can be tricked into calling arbitrary URLs. An egress allow-list is a standard defence; you already have one.</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <!-- 3. STRUCTURE -->
+    <section id="structure">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2>Project structure</h2>
+        <p>Each top-level folder is a Python package; most are Django "apps" listed in <code>INSTALLED_APPS</code>. <code>ai/</code> and <code>pricing/</code> are plain Python with no Django.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Folder / file</th><th>Purpose</th><th>Look at first</th></tr></thead>
+          <tbody>
+            <tr><td>config/</td><td>Project settings, root URLs, WSGI entry for gunicorn, test settings.</td><td><code>settings.py</code>, <code>urls.py</code></td></tr>
+            <tr><td>accounts/</td><td>Seller <code>Account</code>, <code>Membership</code> (user → account), the account-scoping manager, the middleware that sets <code>request.account</code>.</td><td><code>models.py</code>, <code>middleware.py</code></td></tr>
+            <tr><td>catalog/</td><td>Channels, fee tables (<code>fees/*.json</code> with sources), products, costs, listings, fee overrides, file import, demo seeding.</td><td><code>models.py</code>, <code>services.py</code></td></tr>
+            <tr><td>pricing/</td><td>Pure profit engine, target-price search, status rules, market verdict, money rounding.</td><td><code>engine.py</code>, <code>status.py</code></td></tr>
+            <tr><td>web/</td><td>All views, forms, templates, static files, template tags, charts, breakdown presentation.</td><td><code>views/products.py</code>, <code>breakdown.py</code></td></tr>
+            <tr><td>integrations/</td><td>Salla OAuth, API client, sync, webhooks, encrypted tokens, the allow-listed HTTP client.</td><td><code>http.py</code>, <code>salla/</code></td></tr>
+            <tr><td>ai/</td><td>Competitor-offer search: types, Gemini provider, fake provider, validation of AI answers.</td><td><code>offers.py</code>, <code>validation.py</code></td></tr>
+            <tr><td>market/</td><td>Market-check orchestration: provider choice, daily budget, which products to check, emails, bell alerts.</td><td><code>providers.py</code>, <code>services.py</code></td></tr>
+            <tr><td>privacy/</td><td>PDPL (Saudi data law): data export ZIP and account deletion with an anonymous log.</td><td><code>services.py</code></td></tr>
+            <tr><td>tests/</td><td>pytest suite mirroring the apps, plus settings guards and a test-only app for scoping.</td><td><code>conftest.py</code>, <code>factories.py</code></td></tr>
+            <tr><td>locale/</td><td>Arabic translations (<code>.po</code> source, <code>.mo</code> compiled).</td><td><code>ar/LC_MESSAGES/django.po</code></td></tr>
+            <tr><td>scripts/</td><td>Container entrypoint, health check, Tailwind download, i18n helpers.</td><td><code>docker-entrypoint.sh</code></td></tr>
+            <tr><td>docs/</td><td>Design specs, plans, research, deploy runbook, privacy records, design systems.</td><td><code>deploy.md</code>, <code>superpowers/specs/</code></td></tr>
+            <tr><td>.github/workflows/</td><td>CI and the two scheduled jobs.</td><td><code>ci.yml</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h3>Entry points</h3>
+          <ul class="checks">
+            <li><span><code>manage.py</code>: the command-line entry. Runs the dev server, migrations, tests' setup and custom commands (<code>load_fees</code>, <code>seed_demo</code>, <code>sync_stores</code>, <code>run_market_checks</code>).</span></li>
+            <li><span><code>config/wsgi.py</code>: the production entry. gunicorn loads <code>config.wsgi</code> and hands it every request.</span></li>
+            <li><span><code>scripts/docker-entrypoint.sh</code>: the container's first command. Runs <code>migrate</code>, then starts gunicorn.</span></li>
+            <li><span><code>config/urls.py</code>: where every web request starts its journey to a view.</span></li>
+          </ul>
+        </div>
+        <article class="concept">
+          <h4>Django "apps"</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>A Django project is split into apps, each a folder with its own models, views and tests. Like packages in Java.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>catalog</code> owns products; <code>integrations</code> owns Salla; <code>market</code> owns competitor checks. Each has its own <code>migrations/</code>.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>Keeping the AI feature in its own app (<code>ai/</code> + <code>market/</code>) means you can swap the model provider without touching profit code.</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. DATA FLOW -->
+    <section id="dataflow">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2>Data flow</h2>
+        <p>One real journey, start to finish: a signed-in seller adds a channel listing (for example "sell on noon at 149 SAR") on the product page.</p>
+      </div>
+      <ol class="steps">
+        <li><div><b>The browser sends the form in the background</b><span class="where">partials/listing_form.html · hx-post with the CSRF token</span></div></li>
+        <li><div><b>Middleware prepares the request</b> — checks the CSRF token, loads the session and user, picks Arabic or English from the <code>/ar/</code> prefix, and <code>CurrentAccountMiddleware</code> attaches <code>request.account</code>.<span class="where">config/settings.py MIDDLEWARE · accounts/middleware.py</span></div></li>
+        <li><div><b>The URL picks a view</b>: <code>ListingCreateView.post</code>. <code>AccountRequiredMixin</code> turns away anyone without an account.<span class="where">web/urls.py · web/views/products.py</span></div></li>
+        <li><div><b>The view loads the product for this seller only</b>: <code>get_owned_or_404(Product, account=request.account, pk=pk)</code>. Another seller's product gives 404.<span class="where">web/views/products.py</span></div></li>
+        <li><div><b>The form validates the input</b>. Account and product never come from the POST data; the view sets them first. <code>MoneyField</code> also accepts Arabic digits.<span class="where">web/forms.py</span></div></li>
+        <li><div><b>The ORM writes to Postgres</b>: <code>form.save()</code> becomes an <code>INSERT</code> into the listing table. A duplicate channel is caught and shown as a form error.<span class="where">web/views/common.py::save_or_duplicate_error</span></div></li>
+        <li><div><b>The profit is computed</b>: services resolve the fees (actual → seller override → fee table → unknown) and call the pure engine.<span class="where">catalog/services.py · pricing/engine.py::breakdown</span></div></li>
+        <li><div><b>The template renders HTML</b>: the listings section with each profit card.<span class="where">partials/listing_section.html · partials/breakdown_card.html</span></div></li>
+        <li><div><b>HTMX swaps it in</b>: the response carries <code>HX-Retarget</code>, and the success message goes out of band into <code>#messages</code>.<span class="where">web/views/htmx.py</span></div></li>
+      </ol>
+      <figure>
+        <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  participant B as Browser (HTMX)
+  participant M as Middleware
+  participant V as ListingCreateView
+  participant F as ListingForm
+  participant DB as PostgreSQL
+  participant E as pricing.engine
+  B->>M: POST /ar/products/12/listings/new/
+  M->>V: request + request.account
+  V->>DB: product for this account only
+  V->>F: validate POST data
+  F-->>V: clean data (or errors)
+  V->>DB: INSERT listing
+  V->>E: breakdown(costs, price, fees)
+  E-->>V: profit, margin, status
+  V-->>B: HTML fragment + HX-Retarget
+</pre>
+        </div>
+        <figcaption>The same flow as a sequence. On a validation error the view returns the form partial with status 200 and it replaces itself.</figcaption>
+      </figure>
+      <div class="concepts two">
+        <article class="concept">
+          <h4>ORM (object-relational mapping)</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>You work with Python classes; Django writes the SQL. A class is a table, an object is a row.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>Listing.objects.for_account(acct).filter(product=p)</code> becomes <code>SELECT … WHERE account_id = … AND product_id = …</code>.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>Automations read and write records all day. The ORM and migrations keep that safe when the schema changes.</dd></div>
+          </dl>
+        </article>
+        <article class="concept">
+          <h4>Two more flows worth tracing</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Market check</dt><dd><code>web/views/market.py</code> → <code>market/services.py</code> (budget check) → <code>market/providers.py</code> picks Gemini or fake → <code>ai/gemini.py</code> → <code>ai/validation.py</code> checks the answer is grounded → offers saved → seller confirms matches → <code>pricing/market.py</code> gives a verdict.</dd></div>
+            <div class="lens l-here"><dt>Salla webhook</dt><dd>Salla POSTs to <code>/integrations/salla/webhook/</code> → HMAC signature checked (<code>integrations/salla/webhooks.py</code>) → the changed product/order is re-fetched → only non-personal fields stored in <code>OrderLine</code>.</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <!-- 5. DEPENDENCIES -->
+    <section id="dependencies">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2>Dependencies</h2>
+        <p>There is no <code>requirements.txt</code>. Hamish uses the modern Python standard: <code>pyproject.toml</code> lists what you need, and <code>uv.lock</code> records the exact versions of everything, including packages your packages need.</p>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h3>pyproject.toml, simplified</h3>
+<pre class="code"><span class="c"># what the app needs to run</span>
+dependencies = [
+  "django&gt;=5.2,&lt;5.3",     <span class="c"># stay on the 5.2 LTS line</span>
+  "django-allauth", "django-environ",
+  "django-htmx", "django-ratelimit",
+  "psycopg[binary]", "httpx", "cryptography",
+  "openpyxl", "pdfplumber",
+  "gunicorn", "whitenoise",
+]
+<span class="c"># only for developers and CI</span>
+[dependency-groups]
+dev = ["pytest", "pytest-django", "ruff"]</pre>
+        </div>
+        <article class="concept">
+          <h4>Lock files</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd><code>pyproject.toml</code> says "Django 5.2 or newer patch". The lock file says "exactly 5.2.x, and these exact 40 other packages". Everyone installs the same thing.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd>CI runs <code>uv sync --locked</code>, which fails if the lock is out of date. The Docker build uses <code>--no-dev</code> so pytest and ruff never ship.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>AI SDKs change fast. A locked environment is how you stop an automation from breaking overnight because a library updated.</dd></div>
+          </dl>
+        </article>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Outside Python</th><th>Where it comes from</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td>htmx.min.js 2.0.11</td><td>Copied into <code>web/static/vendor/</code></td><td>Vendored, so no CDN is needed at runtime.</td></tr>
+            <tr><td>Tailwind CLI v4.3.3</td><td><code>scripts/get_tailwind.py</code> into <code>bin/</code></td><td>Hash-verified download; gitignored.</td></tr>
+            <tr><td>Postgres 17 image</td><td><code>docker-compose.yml</code>, CI service</td><td>Same major version in dev and CI.</td></tr>
+            <tr><td>python:3.14-slim image</td><td><code>Dockerfile</code></td><td>Base of the production image.</td></tr>
+            <tr><td>gettext</td><td>Installed in the Dockerfile</td><td>Compiles translations during the build.</td></tr>
+            <tr><td>Google Fonts</td><td>Linked in <code>base.html</code></td><td>The only runtime third-party request the browser makes.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. LOCAL -->
+    <section id="local">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2>Local environment</h2>
+        <p>On most machines this is "start the database, run migrations, run the server". Your Windows PC adds one twist, explained below.</p>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h3>The normal path</h3>
+<pre class="code"><span class="c"># 1. database in Docker, reachable only from this PC</span>
+docker compose up -d db
+<span class="c"># 2. create .venv and install the locked packages</span>
+python -m uv sync
+<span class="c"># 3. copy .env.example to .env, set DEBUG=true</span>
+<span class="c"># 4. create the tables, load fee tables and demo data</span>
+uv run python manage.py migrate
+uv run python manage.py seed_demo
+<span class="c"># 5. run the dev server</span>
+uv run python manage.py runserver 0.0.0.0:8000</pre>
+        </div>
+        <div class="panel">
+          <h3>Ports and addresses</h3>
+          <ul class="checks">
+            <li><span><b>8000</b>: the Django app (dev server, or gunicorn in the container). Open <code>http://127.0.0.1:8000</code>.</span></li>
+            <li><span><b>5432</b>: Postgres, bound to <code>127.0.0.1</code> only, so your local network can't reach it.</span></li>
+            <li><span>Always <code>127.0.0.1</code> in <code>DATABASE_URL</code>, never <code>localhost</code>: on this PC <code>localhost</code> tries IPv6 first and each connection hung about 130 s.</span></li>
+          </ul>
+          <div class="callout warn"><b>Your PC's twist</b><span>Windows Application Control blocks psycopg's compiled driver in <code>.venv</code>, so the Windows venv can't reach Postgres. The app and tests run in a Linux container (<code>hamish-dev</code>) using the uv image, mounted on your project folder.</span></div>
+        </div>
+      </div>
+      <div class="concepts two">
+        <article class="concept">
+          <h4>Virtual environment</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>A private folder of packages for one project, so projects don't fight over versions. Like a per-project Maven repository.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>.venv/</code> on Windows (gitignored); <code>/opt/venv</code> inside the dev container (<code>UV_PROJECT_ENVIRONMENT</code>); <code>/app/.venv</code> in the production image.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>You'll run many small bots and scripts with clashing SDK versions. One venv each keeps them independent.</dd></div>
+          </dl>
+        </article>
+        <article class="concept">
+          <h4>Environment variables and configuration</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>Settings that change per machine (passwords, keys, on/off switches) come from outside the code, so the same code runs everywhere.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>settings.py</code> reads them with django-environ. With <code>DEBUG</code> off it refuses to start if <code>SECRET_KEY</code>, <code>ADMIN_URL</code>, <code>FIELD_ENCRYPTION_KEY</code> or <code>SITE_URL</code> is missing or unsafe.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>Switching AI provider or model is a config change here (<code>MARKET_PROVIDER</code>, <code>GEMINI_MODEL</code>), not a code change. That's how you test models cheaply.</dd></div>
+          </dl>
+        </article>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Variable (values never shown)</th><th>What it controls</th><th>Needed</th></tr></thead>
+          <tbody>
+            <tr><td>DEBUG</td><td>Development mode: detailed errors, relaxed security checks.</td><td>Local: <code>true</code>. Production: off.</td></tr>
+            <tr><td>SECRET_KEY</td><td>Signs sessions, CSRF tokens and password-reset links.</td><td>Production</td></tr>
+            <tr><td>DATABASE_URL</td><td>Which Postgres to use, with user and password in one URL.</td><td>Always</td></tr>
+            <tr><td>ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS</td><td>Which domain names the app answers and accepts forms from.</td><td>Production</td></tr>
+            <tr><td>ADMIN_URL</td><td>Secret path for Django admin (not <code>admin/</code>).</td><td>Production</td></tr>
+            <tr><td>FIELD_ENCRYPTION_KEY</td><td>Fernet key that encrypts Salla tokens.</td><td>Production</td></tr>
+            <tr><td>EMAIL_URL, DEFAULT_FROM_EMAIL</td><td>Email backend; unset prints emails to the console.</td><td>Production</td></tr>
+            <tr><td>SITE_URL</td><td>Public address for links in emails.</td><td>Production</td></tr>
+            <tr><td>CALCULATOR_RATE</td><td>Public calculator limit per IP.</td><td>Optional</td></tr>
+            <tr><td>SALLA_CLIENT_ID / _SECRET / _WEBHOOK_SECRET / _REDIRECT_URI</td><td>Salla app credentials.</td><td>For Salla</td></tr>
+            <tr><td>MARKET_PROVIDER, GEMINI_API_KEY, GEMINI_MODEL</td><td>Which competitor-search provider, its key and model.</td><td>For live checks</td></tr>
+            <tr><td>MARKET_SEARCH_DAILY_LIMIT, MARKET_MANUAL_PER_ACCOUNT_DAILY</td><td>Protect the free AI quota.</td><td>Optional</td></tr>
+            <tr><td>DEMO_PASSWORD</td><td>Password for demo accounts made by <code>seed_demo</code>.</td><td>Demo, DEBUG off</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. SECURITY -->
+    <section id="security">
+      <div class="sec-head">
+        <span class="sec-num">07</span>
+        <h2>Security</h2>
+        <p>The project is careful about security for its size. Below: what protects it, then the risks still open, highest first. No secret values appear on this page.</p>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h3>What already protects it</h3>
+          <ul class="checks">
+            <li><span><b>Authentication</b>: allauth, email + password, Django's four password validators, mandatory email verification when <code>DEBUG</code> is off.</span></li>
+            <li><span><b>Authorization</b>: <code>AccountRequiredMixin</code> on every seller view; settings and overrides are owner-only (<code>accounts.mixins.is_account_owner</code>).</span></li>
+            <li><span><b>Tenant isolation</b>: scoped querysets refuse unscoped SQL; forms never take account or product from POST.</span></li>
+            <li><span><b>Startup guards</b>: the app won't start in production with a placeholder secret key, the default admin path, a missing encryption key or a localhost site URL.</span></li>
+            <li><span><b>HTTPS hardening</b> when <code>DEBUG</code> is off: SSL redirect, secure cookies, HSTS for one year, nosniff, <code>X-Frame-Options: DENY</code>. CI runs <code>check --deploy</code> and fails on any warning.</span></li>
+            <li><span><b>Secrets at rest</b>: Salla tokens encrypted with Fernet; <code>.env</code> is gitignored and was never committed.</span></li>
+            <li><span><b>Integrations</b>: OAuth <code>state</code> stored in the session against forged callbacks; webhooks verified with HMAC-SHA256 and <code>compare_digest</code>.</span></li>
+            <li><span><b>AI and egress</b>: Gemini key sent in a header (not the URL); outbound calls limited to three https hosts; daily search budget.</span></li>
+            <li><span><b>Privacy (PDPL)</b>: no end-customer personal data stored from orders; data export and account deletion.</span></li>
+            <li><span><b>Container</b>: runs as a non-root user; Postgres bound to localhost in dev.</span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Risks to address</h3>
+          <ul class="risks">
+            <li><div class="top"><span class="pill high">High</span>A live Gemini API key sits in your local <code>.env</code></div><span>It's gitignored, which is right. But it's in plain text on disk and inside the folder mounted into containers. Never paste <code>.env</code> anywhere, and rotate the key in Google AI Studio if it was ever shared.</span></li>
+            <li><div class="top"><span class="pill high">High</span>GitHub secrets will hold the production database URL</div><span><code>sync-stores.yml</code> and <code>market-checks.yml</code> connect to production from GitHub's runners. Use a database user with only the rights those jobs need, and protect the repository (private, 2FA).</span></li>
+            <li><div class="top"><span class="pill med">Medium</span>No Content-Security-Policy header</div><span>No CSP setting was found. A CSP limits which scripts may run if an attacker ever injects HTML. Django's template auto-escaping is the current defence.</span></li>
+            <li><div class="top"><span class="pill med">Medium</span>Client IP trust for rate limits</div><span><code>web/ratelimit.py</code> trusts the last <code>X-Forwarded-For</code> entry. That's correct behind exactly one proxy (Render). Behind a CDN plus Render it would limit the CDN, not the visitor.</span></li>
+            <li><div class="top"><span class="pill med">Medium</span>No error monitoring or audit log</div><span>No logging configuration or error tracker was found. In production you'd learn about crashes from users. Failed webhooks are logged in <code>WebhookDelivery</code>, but general errors are not.</span></li>
+            <li><div class="top"><span class="pill low">Low</span>Public dummy values in example files</div><span><code>.env.example</code> holds a dummy Fernet key and a weak demo password default. Startup guards block the worst cases; just never copy them into production.</span></li>
+            <li><div class="top"><span class="pill low">Low</span>Dev database password is the project name</div><span>Fine because port 5432 is bound to <code>127.0.0.1</code>. Don't change that binding to <code>0.0.0.0</code>.</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="concepts two">
+        <article class="concept">
+          <h4>Authentication vs authorization</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>Authentication asks "who are you?" (login). Authorization asks "are you allowed to touch this?" (permissions).</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd>allauth does the first. The second is <code>AccountRequiredMixin</code> + <code>get_owned_or_404</code> + scoped querysets: being logged in never gives access to another seller's product.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>An AI agent acting for a user must inherit that user's permissions, never more. The same two questions apply to every tool call.</dd></div>
+          </dl>
+        </article>
+        <article class="concept">
+          <h4>Validating what the AI returns</h4>
+          <dl>
+            <div class="lens l-simple"><dt>Plain words</dt><dd>Treat model output like user input: check it before you trust or store it.</dd></div>
+            <div class="lens l-here"><dt>Your project</dt><dd><code>ai/validation.py</code> runs grounding checks on Gemini's offers, and the seller confirms each match before it affects a verdict.</dd></div>
+            <div class="lens l-ai"><dt>AI automation</dt><dd>This "validate, then human-confirm" loop is the core pattern of reliable AI automation. Lead with it in interviews.</dd></div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <!-- 8. DEPLOY -->
+    <section id="deploy">
+      <div class="sec-head">
+        <span class="sec-num">08</span>
+        <h2>Deployment readiness</h2>
+        <p>The plan in <code>docs/deploy.md</code> is Render (web container) + Neon (Postgres) + Resend (email) + GitHub Actions (scheduled jobs). Much of the hard work is done.</p>
+      </div>
+      <div class="split">
+        <div class="panel">
+          <h3>Ready</h3>
+          <ul class="checks">
+            <li><span>Production <code>Dockerfile</code> with CSS build, <code>collectstatic</code>, translations, non-root user, health check on <code>/healthz</code>.</span></li>
+            <li><span>Migrations squashed to one <code>0001_initial</code> per app; entrypoint runs <code>migrate</code> on start.</span></li>
+            <li><span>Security settings and startup guards; <code>check --deploy</code> in CI.</span></li>
+            <li><span>404 and 500 templates, non-default admin path, rate-limited public calculator.</span></li>
+            <li><span>Step-by-step runbook with researched free-tier limits; <code>.env.production.example</code>.</span></li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>Missing before production</h3>
+          <ul class="risks">
+            <li><div class="top"><span class="pill high">Blocker</span>No Git remote</div><span>Render deploys from GitHub. Create the repository, merge <code>feat/plan3-market-check</code> into <code>main</code>, push.</span></li>
+            <li><div class="top"><span class="pill high">Blocker</span>Hosting accounts and secrets</div><span>Render, Neon and Resend accounts, a domain for the email sender, and every production variable from section 06.</span></li>
+            <li><div class="top"><span class="pill med">Needed</span>Live AI provider</div><span>Gemini free quota is exhausted and <code>gemini-2.5-flash</code> is retired for new keys. Until billing or a new model is set, real sellers see "Market check isn't switched on yet."</span></li>
+            <li><div class="top"><span class="pill med">Needed</span>Salla Partner registration</div><span>Required before any real store can connect.</span></li>
+            <li><div class="top"><span class="pill med">Needed</span>Backups, monitoring, logging</div><span>Neon free has a 6-hour history and one manual snapshot. Add an error tracker or at least log configuration, and an uptime check on <code>/healthz</code>.</span></li>
+            <li><div class="top"><span class="pill low">Check</span>CSS caching after deploy</div><span>Your pending list says to version <code>app.css</code>. The project already uses <code>CompressedManifestStaticFilesStorage</code> and <code>{% static %}</code>, which give hashed file names when <code>DEBUG</code> is off. The stale CSS you saw was probably the dev server; confirm with one production build before adding anything.</span></li>
+            <li><div class="top"><span class="pill low">Check</span>Long requests</div><span>An inline market search can take up to 30 s, hence the 60 s gunicorn timeout. Render's free plan also sleeps after 15 idle minutes (about 1 min to wake).</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. LEARN -->
+    <section id="learn">
+      <div class="sec-head">
+        <span class="sec-num">09</span>
+        <h2>Your learning checklist</h2>
+        <p>Ordered by priority: what you need to explain Hamish in an interview first, then what makes you an AI automation engineer. Each item points to a file to study. Ticks are saved in this browser only.</p>
+      </div>
+      <div class="progress"><span id="progress-text">0 of 0 done</span><div class="bar" aria-hidden="true"><i id="progress-bar"></i></div></div>
+      <div class="tiers">
+        <div class="tier">
+          <div class="tier-head"><h3>Priority 1 · Explain the core</h3><span>Weeks 1–3</span></div>
+          <ul>
+            <li><label><input type="checkbox" id="l1"><span><b>Python for Java developers</b>: dataclasses, type hints, <code>Decimal</code> for money, modules and imports<span class="file">pricing/engine.py, pricing/money.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l2"><span><b>Django request cycle</b>: URLs, class-based views, mixins, middleware<span class="file">config/urls.py, web/views/products.py, accounts/middleware.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l3"><span><b>Django models and the ORM</b>: fields, ForeignKey, QuerySets, managers, migrations<span class="file">catalog/models.py, accounts/models.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l4"><span><b>Django forms</b>: validation, <code>clean_*</code> methods, why account never comes from POST<span class="file">web/forms.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l5"><span><b>Templates and partials</b>: <code>{% include %}</code>, template tags, filters<span class="file">web/templates/partials/, web/templatetags/money.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l6"><span><b>Testing with pytest</b>: fixtures, factories, testing pure functions vs views<span class="file">tests/conftest.py, tests/pricing/</span></span></label></li>
+          </ul>
+        </div>
+        <div class="tier">
+          <div class="tier-head"><h3>Priority 2 · Run it anywhere</h3><span>Weeks 3–5</span></div>
+          <ul>
+            <li><label><input type="checkbox" id="l7"><span><b>HTTP basics + HTMX</b>: methods, status codes, headers, partial swaps, out-of-band updates<span class="file">web/views/htmx.py, partials/listing_form.html</span></span></label></li>
+            <li><label><input type="checkbox" id="l8"><span><b>PostgreSQL and SQL</b>: tables, indexes, constraints, reading the SQL the ORM makes<span class="file">catalog/migrations/0001_initial.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l9"><span><b>Environment config and secrets</b>: 12-factor settings, startup guards<span class="file">config/settings.py, .env.example</span></span></label></li>
+            <li><label><input type="checkbox" id="l10"><span><b>Docker and Compose</b>: images, layers, volumes, networks, entrypoints<span class="file">Dockerfile, docker-compose.yml, scripts/docker-entrypoint.sh</span></span></label></li>
+            <li><label><input type="checkbox" id="l11"><span><b>uv and dependency locking</b><span class="file">pyproject.toml, uv.lock</span></span></label></li>
+            <li><label><input type="checkbox" id="l12"><span><b>Git workflow</b>: branches, merges, remotes (you have none yet)<span class="file">git log on feat/plan3-market-check</span></span></label></li>
+          </ul>
+        </div>
+        <div class="tier">
+          <div class="tier-head"><h3>Priority 3 · The automation skills</h3><span>Weeks 5–8</span></div>
+          <ul>
+            <li><label><input type="checkbox" id="l13"><span><b>Calling external APIs safely</b>: httpx, timeouts, allow-lists, mocking in tests<span class="file">integrations/http.py, integrations/salla/client.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l14"><span><b>OAuth 2 and webhooks</b>: authorization code flow, state, HMAC signatures<span class="file">integrations/salla/oauth.py, integrations/salla/webhooks.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l15"><span><b>LLM APIs with grounding</b>: prompts, structured output, validation, provider interface + fake for tests<span class="file">ai/offers.py, ai/gemini.py, ai/validation.py, ai/fake.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l16"><span><b>Scheduled jobs and budgets</b>: management commands, cron, daily quotas<span class="file">market/budget.py, market/management/commands/run_market_checks.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l17"><span><b>CI with GitHub Actions</b>: services, secrets, scheduled workflows<span class="file">.github/workflows/ci.yml, sync-stores.yml</span></span></label></li>
+          </ul>
+        </div>
+        <div class="tier">
+          <div class="tier-head"><h3>Priority 4 · Production polish</h3><span>Weeks 8+</span></div>
+          <ul>
+            <li><label><input type="checkbox" id="l18"><span><b>Web security</b>: CSRF, XSS and auto-escaping, HSTS, secure cookies, CSP, multi-tenant isolation<span class="file">config/settings.py hardening block, accounts/models.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l19"><span><b>Encryption at rest</b>: symmetric keys, Fernet, key rotation<span class="file">integrations/crypto.py</span></span></label></li>
+            <li><label><input type="checkbox" id="l20"><span><b>Deploying a container</b>: Render, Neon, gunicorn, WhiteNoise, health checks<span class="file">docs/deploy.md</span></span></label></li>
+            <li><label><input type="checkbox" id="l21"><span><b>i18n and right-to-left layout</b>: gettext, plural forms, logical CSS<span class="file">locale/ar/LC_MESSAGES/django.po, docs/i18n-glossary.md</span></span></label></li>
+            <li><label><input type="checkbox" id="l22"><span><b>Tailwind CSS and design tokens</b><span class="file">web/static/src/input.css</span></span></label></li>
+            <li><label><input type="checkbox" id="l23"><span><b>Data privacy law (PDPL)</b>: data minimisation, export, deletion<span class="file">privacy/services.py, docs/privacy/record-of-processing.md</span></span></label></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer>Written from a read-only pass over the Hamish repository on 2026-11-27. File paths and settings are quoted from the code; secret values were not read into this page.</footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  var KEY = "hamish-learning-checklist";
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.tier input[type="checkbox"]'));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+  boxes.forEach(function (b) { b.checked = !!saved[b.id]; });
+  function update() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    document.getElementById("progress-text").textContent = done + " of " + boxes.length + " done";
+    document.getElementById("progress-bar").style.width = (boxes.length ? (100 * done / boxes.length) : 0) + "%";
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener("change", function () {
+      saved[b.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+      update();
+    });
+  });
+  update();
+})();
+</script>
+<!-- Draws the two diagrams (section 2 and 4). Needs an internet connection. -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+  var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  mermaid.initialize({ startOnLoad: true, theme: dark ? "dark" : "default" });
+</script>
+</body>
+</html>
