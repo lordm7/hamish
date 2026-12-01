@@ -41,6 +41,8 @@ from typing import Literal
 
 from django.db import transaction
 from django.db.models import Prefetch
+from django.db.models.signals import post_delete, post_save
+from django.dispatch import receiver
 from django.utils import timezone
 
 from integrations.services import ORDER_CHANNELS, SalesSummary, actual_return_rate, sales_summary
@@ -56,7 +58,7 @@ from pricing.engine import (
     target_price,
 )
 from pricing.money import q
-from pricing.status import profit_status
+from pricing.status import is_upper_bound, profit_status
 
 from .models import (
     AccountFeeOverride,
@@ -180,7 +182,63 @@ def _category_default_used(channel, category_code, schedule):
     """
     if not category_code or schedule is None or schedule.category_code != "":
         return False
-    return FeeSchedule.objects.filter(channel=channel).exclude(category_code="").exists()
+    return channel_has_categories(channel)
+
+
+# Ids of the channels whose fee tables name categories (Amazon.sa, noon), loaded once and
+# kept until a FeeSchedule is saved or deleted (see forget_category_channels below). It
+# saves one query per listing on the dashboard and product page.
+_category_channel_ids = None
+
+
+def channel_has_categories(channel) -> bool:
+    """True when this channel's fees depend on the product category."""
+    global _category_channel_ids
+    if _category_channel_ids is None:
+        _category_channel_ids = set(
+            FeeSchedule.objects.exclude(category_code="").values_list("channel_id", flat=True)
+        )
+    return channel.pk in _category_channel_ids
+
+
+@receiver([post_save, post_delete], sender=FeeSchedule)
+def forget_category_channels(**kwargs):
+    """A fee row changed (load_fees, the admin, a test): load the channel list again."""
+    global _category_channel_ids
+    _category_channel_ids = None
+
+
+def _category_not_chosen(channel, category_code, schedule):
+    """True when NO category was chosen on a channel whose fees depend on the category.
+
+    Same channels as _category_default_used (Amazon.sa, noon: their fee tables name
+    categories). The default rate is used then, and the card asks the seller to pick
+    the category, because the right category's rate may be higher or lower.
+    """
+    if category_code or schedule is None:
+        return False
+    return channel_has_categories(channel)
+
+
+def seller_ships(listing) -> bool:
+    """True when the seller sends the order themselves, so shipping costs them money.
+
+    Self-ship (no fulfilment method) on any channel except a physical shop, where the
+    customer takes the product home. With FBA/FBN/FBP the marketplace ships it.
+    """
+    return listing.fulfilment_method == "" and listing.channel.kind != "physical"
+
+
+def shipping_for_engine(listing):
+    """The engine's own_shipping: the seller's number, or None when it is unknown.
+
+    Listing.own_shipping is None until the seller enters it ("0" is a real answer:
+    e.g. the customer pays shipping). Unknown matters only when the seller ships the
+    order; otherwise nobody pays it, so it is 0.
+    """
+    if listing.own_shipping is not None:
+        return listing.own_shipping
+    return None if seller_ships(listing) else ZERO
 
 
 def resolve_fees(
@@ -295,6 +353,7 @@ def resolve_fees(
         # gets noon's default rate. We keep that rate (it is the channel's own rule for
         # "other" categories) but say so, instead of passing it off as the category's.
         category_default_used=_category_default_used(channel, category_code, schedule),
+        category_not_chosen=_category_not_chosen(channel, category_code, schedule),
     )
     return rule, schedule
 
@@ -366,7 +425,7 @@ def _engine_inputs(listing: Listing, on: date):
         weight_g=product.weight_g,
         longest_cm=product.longest_cm,
         fulfilment_fee_override=listing.fulfilment_fee_override,  # engine labels it "seller"
-        own_shipping=listing.own_shipping,
+        own_shipping=shipping_for_engine(listing),  # None = the seller ships, cost unknown
         ad_cost_per_unit=product.ad_cost_per_unit,
         return_rate_pct=product.return_rate_pct if actual_rate is None else actual_rate,
         cost_per_return=product.cost_per_return,
@@ -498,7 +557,7 @@ def all_dashboard_rows(account, on: date, with_sales=False) -> list[DashboardRow
             breakdown=result,
             # Same function as the profit cards (pricing/status.py): they never disagree.
             status=profit_status(result, account.thin_margin_pct, has_cost),
-            upper_bound="fees_incomplete" in result.warnings or not has_cost,
+            upper_bound=is_upper_bound(result, has_cost),
             sales=sales,
         ))
     return rows

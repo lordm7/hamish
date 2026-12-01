@@ -468,6 +468,9 @@ class ListingForm(forms.ModelForm):
         help_texts = {
             "price": _("The price the customer pays, with 15% VAT included."),
             "fulfilment_fee_override": _("Optional. Leave empty to use the channel's fee table."),
+            # Empty = not entered yet (the profit then shows "at most" when you ship it).
+            "own_shipping": _("If you ship the order yourself, what one order costs you to "
+                              "ship. Enter 0 if the customer pays for shipping."),
         }
         field_classes = {
             "price": MoneyField,
@@ -502,8 +505,6 @@ class ListingForm(forms.ModelForm):
     def clean(self):
         cleaned = super().clean()
         channel = cleaned.get("channel")
-        if cleaned.get("own_shipping") is None and "own_shipping" not in self.errors:
-            cleaned["own_shipping"] = ZERO
         price = cleaned.get("price")
         if price is not None and price <= 0:
             self.add_error("price", _("Enter a price above zero."))

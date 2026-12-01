@@ -100,6 +100,10 @@ def make_listing(product, channel_code="amazon_sa", price="99", **fields):
 
     from catalog.models import Listing
 
+    # Shipping 0 unless a test says otherwise: an empty shipping cost (None) now means
+    # "not entered yet" and makes a self-ship profit "at most" (tests that check that
+    # pass own_shipping=None on purpose).
+    fields.setdefault("own_shipping", Decimal("0"))
     return Listing.objects.create(
         account=product.account, product=product, channel=channel(channel_code),
         price=Decimal(price), **fields,

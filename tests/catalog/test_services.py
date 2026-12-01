@@ -534,3 +534,64 @@ def test_listing_breakdown_at_scales_actual_referral_with_price(two_accounts):
     # The listing's own price still pays the actual amount; double the price doubles it.
     assert listing_breakdown_at(listing, D("99"), on=ON).referral_fee == D("14.85")
     assert listing_breakdown_at(listing, D("198"), on=ON).referral_fee == D("29.70")
+
+
+# --- Shipping the seller has not entered, and products with no category ---------------
+
+
+def test_self_ship_without_shipping_cost_is_unknown(two_accounts):
+    from catalog.services import shipping_for_engine
+
+    a, _ = two_accounts
+    make_schedule(referral_pct=D("0.10"))
+    product = make_product(a)
+    make_cost(product, purchase="40")
+    listing = make_listing(product, price="99", own_shipping=None)  # self-ship, not entered
+    assert shipping_for_engine(listing) is None
+    assert "shipping_unknown" in listing_breakdown(listing, on=ON).warnings
+
+
+def test_entered_zero_shipping_is_a_real_answer(two_accounts):
+    a, _ = two_accounts
+    make_schedule(referral_pct=D("0.10"))
+    listing = make_listing(make_product(a), price="99", own_shipping=D("0"))
+    assert "shipping_unknown" not in listing_breakdown(listing, on=ON).warnings
+
+
+@pytest.mark.parametrize(("channel_code", "method"), [("amazon_sa", "fba"), ("physical", "")])
+def test_nobody_ships_so_empty_shipping_is_zero(two_accounts, channel_code, method):
+    """FBA: the marketplace ships it. A physical shop: the customer takes it home."""
+    from catalog.services import shipping_for_engine
+
+    a, _ = two_accounts
+    listing = make_listing(make_product(a), channel_code, fulfilment_method=method,
+                           own_shipping=None)
+    assert shipping_for_engine(listing) == D("0")
+
+
+def test_dashboard_row_with_unknown_shipping_is_at_most(two_accounts):
+    from catalog.services import all_dashboard_rows
+
+    a, _ = two_accounts
+    make_schedule(referral_pct=D("0.10"))
+    product = make_product(a)
+    make_cost(product, purchase="10")
+    make_listing(product, price="99", own_shipping=None)
+    (row,) = all_dashboard_rows(a, ON)
+    assert row.upper_bound is True
+    assert row.status == "nocost"
+
+
+def test_no_category_chosen_is_flagged_where_categories_matter():
+    make_schedule(referral_pct=D("0.10"))
+    make_schedule(category_code="beauty", referral_pct=D("0.08"))
+    rule, _ = resolve_fees(None, channel(), "", "", ON)
+    assert rule.category_not_chosen is True
+    rule, _ = resolve_fees(None, channel(), "beauty", "", ON)
+    assert rule.category_not_chosen is False
+
+
+def test_no_category_is_fine_where_the_channel_has_one_rate():
+    make_schedule(channel_code="salla", referral_pct=D("0"))
+    rule, _ = resolve_fees(None, channel("salla"), "", "", ON)
+    assert rule.category_not_chosen is False

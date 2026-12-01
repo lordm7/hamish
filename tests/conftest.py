@@ -64,3 +64,14 @@ def two_accounts(db):
     user_a = make_user("a@example.com")
     user_b = make_user("b@example.com")
     return make_account("Shop A", user=user_a), make_account("Shop B", user=user_b)
+
+
+@pytest.fixture(autouse=True)
+def fresh_category_channels():
+    """catalog.services caches which channels name categories. A test's rows are rolled
+    back without any signal, so every test starts with an empty cache."""
+    import catalog.services
+
+    catalog.services._category_channel_ids = None
+    yield
+    catalog.services._category_channel_ids = None

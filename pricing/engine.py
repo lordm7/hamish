@@ -57,6 +57,8 @@ reports (actual_referral_fee, actual_payment_fee, actual_fulfilment_fee). When o
 it is used as-is for that component instead of the percentage/band calculation. (The
 fixed fee is already an amount, so an actual fixed fee simply goes in fixed_fee.)
 Any "unknown" source (or an incomplete rule) adds the warning "fees_incomplete" once.
+A missing shipping cost (own_shipping=None) adds "shipping_unknown"; a rule with
+category_not_chosen adds "category_not_chosen" (a note, like category_default_used).
 A rule built from the channel's default row for a requested category
 (FeeRule.category_default_used) adds the note "category_default_used".
 """
@@ -134,6 +136,10 @@ class FeeRule:
     # method. The rate is real but may not be this category's: warns
     # "category_default_used" (a note only; it does not make the fees "unknown").
     category_default_used: bool = False
+    # No category was chosen at all on a channel whose fees depend on the category
+    # (Amazon.sa, noon), so the channel's default rate is used: "category_not_chosen".
+    # Also a note only: the right category's rate may be higher or lower.
+    category_not_chosen: bool = False
 
 
 @dataclass(frozen=True)
@@ -144,7 +150,11 @@ class ListingInputs:
     weight_g: int | None
     longest_cm: Decimal | None
     fulfilment_fee_override: Decimal | None
-    own_shipping: Decimal
+    # What the seller pays to ship one order themselves. None = the seller ships it but
+    # has not told us the cost yet: counted as 0 with the warning "shipping_unknown",
+    # so the profit is only an upper bound ("at most"). Pass ZERO when nobody pays
+    # shipping (the marketplace fulfils, a physical shop, or the customer pays).
+    own_shipping: Decimal | None
     ad_cost_per_unit: Decimal = ZERO
     return_rate_pct: Decimal = ZERO  # 0 to 100
     cost_per_return: Decimal = ZERO
@@ -277,7 +287,8 @@ def breakdown(
 
     # --- Ads and returns ---------------------------------------------------
     ad_cost = q(listing.ad_cost_per_unit)
-    own_shipping = q(listing.own_shipping)
+    shipping_unknown = listing.own_shipping is None
+    own_shipping = ZERO if shipping_unknown else q(listing.own_shipping)
     returns_cost = q(listing.return_rate_pct / Decimal("100") * listing.cost_per_return)
 
     profit = (
@@ -311,6 +322,12 @@ def breakdown(
         warnings.append("fees_incomplete")  # added once, however many reasons there are
     if fees.category_default_used:
         warnings.append("category_default_used")
+    if fees.category_not_chosen:
+        warnings.append("category_not_chosen")
+    if shipping_unknown:
+        # The seller ships it but we do not know the cost: like a missing product cost,
+        # the real profit can only be lower (pricing.status treats it the same way).
+        warnings.append("shipping_unknown")
 
     return Breakdown(
         price=price,

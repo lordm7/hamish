@@ -270,3 +270,29 @@ def test_missing_band_still_unknown():
     assert (b.fulfilment_fee, b.fulfilment_method) == (D("0"), "missing")
     assert b.fee_sources["fulfilment"] == "unknown"
     assert "fulfilment_fee_missing" in b.warnings and "fees_incomplete" in b.warnings
+
+
+# --- Shipping the seller has not entered yet (own_shipping=None) -----------------------
+
+
+def test_unknown_shipping_counts_as_zero_and_warns():
+    known = breakdown(L(own_shipping="0"), C(40, 0, 0, 0, 0), F(referral_pct=D("0.10")),
+                      vat_registered=False)
+    listing = ListingInputs(price=D("99"), weight_g=None, longest_cm=None,
+                            fulfilment_fee_override=None, own_shipping=None)
+    unknown = breakdown(listing, C(40, 0, 0, 0, 0), F(referral_pct=D("0.10")),
+                        vat_registered=False)
+    assert unknown.own_shipping == D("0")
+    assert unknown.profit == known.profit  # same number, but only an upper bound
+    assert "shipping_unknown" in unknown.warnings
+    assert "shipping_unknown" not in known.warnings
+    assert "fees_incomplete" not in unknown.warnings  # shipping is a cost, not a fee
+
+
+def test_category_not_chosen_rule_adds_a_note():
+    rule = FeeRule(referral_pct=D("0.10"), min_referral_fee=D("0"), fixed_fee=D("0"),
+                   payment_pct=D("0"), bands=(), verified_on=None, complete=True,
+                   category_not_chosen=True)
+    b = breakdown(L(), C(40, 0, 0, 0, 0), rule, vat_registered=False)
+    assert "category_not_chosen" in b.warnings
+    assert "fees_incomplete" not in b.warnings  # a note, not an unknown fee

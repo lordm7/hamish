@@ -32,7 +32,7 @@ from django.utils.translation import gettext_lazy as _
 
 from pricing.engine import Breakdown
 from pricing.money import q
-from pricing.status import profit_status
+from pricing.status import is_upper_bound, profit_status
 from web.links import fee_overrides_url
 from web.templatetags.money import money, plain_number
 
@@ -57,6 +57,14 @@ WARNING_MESSAGES = {
         "We don't have a fee for this category on this fulfilment type, so the channel's "
         "default rate is used."
     ),
+    "category_not_chosen": _(
+        "No category chosen, so the channel's default fee rate is used. Choose the "
+        "category for the exact fee."
+    ),
+    "shipping_unknown": _(
+        "You ship this yourself, but no shipping cost is entered, so this profit leaves "
+        "out what each order costs you to ship."
+    ),
     "no_cost": _(
         "No product cost entered yet, so this profit leaves out what the product costs you."
     ),
@@ -74,6 +82,7 @@ UNKNOWN_HINTS = {
     "fulfilment": UNKNOWN_FULFILMENT_HINT,
 }
 NO_COST_HINT = _("No cost entered yet: add it under Costs")
+SHIPPING_UNKNOWN_HINT = _("Unknown: add your shipping cost on the listing")
 # Source text for a fee the channel does not charge (fee source "none"): self-ship
 # fulfilment says why; a physical shop's referral/fixed/payment fees just say "Not charged".
 NOT_CHARGED_HINT = _("Not charged")
@@ -180,7 +189,13 @@ def waterfall_rows(result: Breakdown, *, vat_registered, fulfilment_method, has_
     else:
         rows.append(_row("cost", _("Product cost (landed)"), result.landed_cost,
                          source="unknown", source_label=NO_COST_HINT, unknown=True))
-    if result.own_shipping:
+    if "shipping_unknown" in result.warnings:
+        # The seller ships it but has not entered the cost: an unknown row, with a link
+        # to the listing form where it goes (hint_links["shipping"] on product cards).
+        rows.append(_row("shipping", _("Your shipping"), result.own_shipping,
+                         source="unknown", source_label=SHIPPING_UNKNOWN_HINT, unknown=True,
+                         link=(hint_links or {}).get("shipping", "")))
+    elif result.own_shipping:
         rows.append(_row("shipping", _("Your shipping"), result.own_shipping, source="seller"))
     if result.ad_cost or not hide_empty_extras:
         rows.append(_row("ads", _("Ads per unit sold"), result.ad_cost, source="seller"))
@@ -202,6 +217,7 @@ def card_hint_links(listing):
         "fixed": rates_url,
         "payment": rates_url,
         "fulfilment": reverse("listing_edit", args=[listing.pk]),
+        "shipping": reverse("listing_edit", args=[listing.pk]),
     }
 
 
@@ -270,11 +286,17 @@ def breakdown_context(result: Breakdown, *, vat_registered, fulfilment_method, h
     # Unknown fees or a missing cost can only lower the profit, so the figures shown
     # are an upper bound: the card says "at most" and tones them down.
     fees_incomplete = "fees_incomplete" in result.warnings
-    upper_bound = fees_incomplete or not has_cost
-    if fees_incomplete and not has_cost:
+    shipping_unknown = "shipping_unknown" in result.warnings
+    upper_bound = is_upper_bound(result, has_cost)
+    missing = sum((fees_incomplete, not has_cost, shipping_unknown))
+    if missing > 1 and shipping_unknown:
+        upper_note = _("before the missing costs and fees")
+    elif fees_incomplete and not has_cost:
         upper_note = _("before unknown fees and the missing cost")
     elif fees_incomplete:
         upper_note = _("before unknown fees")
+    elif shipping_unknown:
+        upper_note = _("before your shipping cost")
     else:
         upper_note = _("before the missing product cost")
 

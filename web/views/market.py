@@ -162,6 +162,9 @@ class MarketView(AccountRequiredMixin, View):
             })
         return render(request, "market.html", {
             "cards": cards,
+            # No provider (production without a search key): the page must not promise
+            # searches or weekly checks that never run. The template says so instead.
+            "market_available": provider_for(account) is not None,
             "checks_left": manual_checks_left(account),
         })
 

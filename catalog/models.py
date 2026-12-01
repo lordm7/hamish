@@ -326,7 +326,10 @@ class Listing(SameAccountProductMixin, AccountOwned):
     fulfilment_method = models.CharField(max_length=30, blank=True)
     category_code = models.SlugField(blank=True)  # blank = use the product's category
     fulfilment_fee_override = _money(null=True, blank=True)  # the seller's own number
-    own_shipping = _money(default=ZERO)
+    # What the seller pays to ship one order. None = not entered yet: when the seller
+    # ships it, the profit is then only "at most" (catalog.services.shipping_for_engine).
+    # 0 is a real answer (e.g. the customer pays shipping).
+    own_shipping = _money(null=True, blank=True)
 
     class Meta:
         constraints = [

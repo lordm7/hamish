@@ -42,3 +42,24 @@ def result(price="100", cost="0", complete=True):
 ])
 def test_profit_status_precedence(res, has_cost, expected):
     assert profit_status(result(**res), THIN, has_cost) == expected
+
+
+def test_unknown_shipping_is_cost_missing_and_an_upper_bound():
+    from pricing.status import is_upper_bound
+
+    listing = ListingInputs(price=D("100"), weight_g=None, longest_cm=None,
+                            fulfilment_fee_override=D("0"), own_shipping=None)
+    costs = CostInputs(D("20"), D("0"), D("0"), D("0"), D("0"), vat_inclusive=False)
+    fees = FeeRule(referral_pct=D("0.10"), min_referral_fee=D("0"), fixed_fee=D("0"),
+                   payment_pct=D("0"), bands=(), verified_on=None, complete=True)
+    res = breakdown(listing, costs, fees, False)
+    assert profit_status(res, THIN, True) == "nocost"  # never a green "Profitable"
+    assert is_upper_bound(res, True) is True
+
+
+def test_is_upper_bound_for_known_results():
+    from pricing.status import is_upper_bound
+
+    assert is_upper_bound(result(cost="20"), True) is False
+    assert is_upper_bound(result(cost="20"), False) is True  # no product cost
+    assert is_upper_bound(result(cost="20", complete=False), True) is True  # unknown fees

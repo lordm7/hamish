@@ -16,3 +16,4 @@ __pycache__/
 staticfiles/
 web/static/dist/
 bin/tailwindcss*
+samples/

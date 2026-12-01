@@ -14,6 +14,7 @@ from catalog.models import Listing
 from catalog.services import listing_breakdown_at
 from integrations.models import StoreConnection
 from pricing.market import ALERT_KINDS, Verdict, market_verdict
+from pricing.status import is_upper_bound
 
 from .budget import manual_checks_left, try_spend
 from .models import FRESH_DAYS, CompetitorOffer, MarketCheck, OfferPrice, PriceAlertDismissal
@@ -187,7 +188,7 @@ def listing_verdict(listing, prices: list[Decimal] | None = None, today=None) ->
 
     at_cheapest = listing_breakdown_at(listing, cheapest, today)
     # Same "at most" rule as the profit cards and the dashboard.
-    upper_bound = "fees_incomplete" in at_cheapest.warnings or not has_cost
+    upper_bound = is_upper_bound(at_cheapest, has_cost)
 
     at_listing = at_headroom = None
     if listing.price <= cheapest:
@@ -197,7 +198,7 @@ def listing_verdict(listing, prices: list[Decimal] | None = None, today=None) ->
     # Fee bands can differ by price, so incomplete fees at the listing or headroom price
     # also make the profit there an upper bound (no headroom suggestion).
     for extra in (at_listing, at_headroom):
-        if extra is not None and "fees_incomplete" in extra.warnings:
+        if extra is not None and is_upper_bound(extra):
             upper_bound = True
     return market_verdict(listing.price, cheapest, at_cheapest, target, upper_bound,
                           at_headroom, at_listing)

@@ -39,7 +39,9 @@ Salla app's client id is set on this server).
     {% if can_edit and salla_configured %}
       <div><a class="btn btn-primary" href="{% url 'salla_connect' %}">{% translate "Connect Salla" %}</a></div>
     {% elif can_edit %}
-      <div class="alert alert-info">{% include "partials/icon.html" with name="info" %}<p>{% translate "Connecting Salla is not available yet. Hamish's Salla app is not set up on this server." %}</p></div>
+      {# No Salla app credentials on this server: offer the way that works today. #}
+      <div class="alert alert-info">{% include "partials/icon.html" with name="info" %}<p>{% translate "Connecting your Salla store directly isn't available yet. For now, add your products from a file: fill in our Excel template and import it." %}</p></div>
+      <div><a class="btn btn-secondary" href="{% url 'product_import' %}">{% translate "Import products from a file" %}</a></div>
     {% else %}
       <p class="text-sm text-ink-soft">{% translate "Only the account owner can connect a store." %}</p>
     {% endif %}

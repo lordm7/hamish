@@ -5,7 +5,8 @@ The Market page (web/views/market.py MarketView): the products that need attenti
 compact card each. A card shows every listing's price against the cheapest competitor;
 its Review button opens the details (the full Market check section) in a dialog.
 Context: cards (each: product, section HTML, rows of (listing, verdict, alert_active,
-gap)), checks_left.
+gap)), market_available (False: no search provider, so no counter and no promise of
+weekly checks), checks_left.
 {% endcomment %}
 {% block title %}{% translate "Market check" %} | Hamish{% endblock title %}
 
@@ -16,7 +17,9 @@ gap)), checks_left.
       <h1 class="page-title">{% translate "Market check" %}</h1>
       <p class="page-sub">{% translate "Competitor offers to review and prices to look at." %}</p>
     </div>
-    <p class="side-chip-plain">{% translate "Searches left today" %}: <span class="money">{{ checks_left }}</span></p>
+    {% if market_available %}
+      <p class="side-chip-plain">{% translate "Searches left today" %}: <span class="money">{{ checks_left }}</span></p>
+    {% endif %}
   </header>
 
   {% if cards %}
@@ -25,8 +28,10 @@ gap)), checks_left.
         {% include "partials/market_product_card.html" with product=card.product section=card.section rows=card.rows %}
       {% endfor %}
     </div>
-  {% else %}
+  {% elif market_available %}
     <div class="alert alert-info mt-8 max-w-3xl">{% include "partials/icon.html" with name="info" %}<p>{% translate "Nothing needs your attention. Hamish checks your products every week." %}</p></div>
+  {% else %}
+    <div class="alert alert-info mt-8 max-w-3xl">{% include "partials/icon.html" with name="info" %}<p>{% translate "Market check isn't switched on yet. When it is, Hamish will compare your prices with competitors here." %}</p></div>
   {% endif %}
 </section>
 {% endblock content %}

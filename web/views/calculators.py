@@ -55,6 +55,7 @@ def target_result(listing, form):
     kind = form.cleaned_data["kind"]
     value = form.cleaned_data["value"]
     price = listing_target_price(listing, Target(kind, value))
+    current = listing_breakdown(listing)
     return {
         "kind": kind,
         "value": value,
@@ -63,7 +64,9 @@ def target_result(listing, form):
         "difference": price - listing.price if price is not None else None,
         # Unknown fees or a missing cost make the suggested price too low; the result
         # says so.
-        "fees_incomplete": "fees_incomplete" in listing_breakdown(listing).warnings,
+        "fees_incomplete": "fees_incomplete" in current.warnings,
+        # The seller ships it but entered no shipping cost: the price needed is higher.
+        "shipping_unknown": "shipping_unknown" in current.warnings,
         "no_cost": listing.product.cost_on(timezone.localdate()) is None,
     }
 
