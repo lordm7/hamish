@@ -60,12 +60,18 @@ with `/`, not `admin/`).
 
 The full annotated list is `.env.production.example`. Required with `DEBUG=false`:
 `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`, `ADMIN_URL`,
-`FIELD_ENCRYPTION_KEY`, `EMAIL_URL`, `DEFAULT_FROM_EMAIL`, `SITE_URL` (the public address,
+`FIELD_ENCRYPTION_KEY`, `BREVO_API_KEY` (or `EMAIL_URL`), `DEFAULT_FROM_EMAIL`, `SITE_URL` (the public address,
 e.g. `https://<name>.onrender.com`, used for links in emails). The app refuses to start if a
 secret is missing or a placeholder. The Salla variables stay empty until the app is registered.
 
 `DATABASE_URL` comes from Neon ("Connect" -> connection string); keep `?sslmode=require`.
-`EMAIL_URL` for Resend: `smtp+tls://resend:<API_KEY>@smtp.resend.com:587`.
+Email: Render's free plan blocks outgoing SMTP ports (25/465/587, since September 2025), so
+an `EMAIL_URL` pointing at Gmail or any SMTP server hangs and the sign-up page times out. On
+the free plan set `BREVO_API_KEY` (Brevo -> Settings -> SMTP & API -> API keys; free, 300
+emails a day, sent over HTTPS) and leave `EMAIL_URL` empty. `DEFAULT_FROM_EMAIL` must be a
+sender verified in Brevo (Settings -> Senders). On a paid Render plan, SMTP works again:
+Gmail `smtp+tls://NAME%40gmail.com:APPPASSWORD@smtp.gmail.com:587` or Resend
+`smtp+tls://resend:<API_KEY>@smtp.resend.com:587` (Resend needs your own domain).
 
 ## 5. First deploy (Render)
 
@@ -128,7 +134,7 @@ exist; uncomment its three schedule lines to turn it on) runs `manage.py run_mar
 Riyadh time (as many due products as the daily search budget allows) and, on Sundays at
 06:00, `run_market_checks --summaries --limit 0` (the weekly summary emails only). It needs
 the same secrets as the nightly sync plus `MARKET_PROVIDER` (`gemini`), `GEMINI_API_KEY`,
-`EMAIL_URL`, `DEFAULT_FROM_EMAIL` and `SITE_URL` (same as Render); `GEMINI_MODEL`,
+`BREVO_API_KEY` (or `EMAIL_URL`), `DEFAULT_FROM_EMAIL` and `SITE_URL` (same as Render); `GEMINI_MODEL`,
 `MARKET_SEARCH_DAILY_LIMIT` and `MARKET_MANUAL_PER_ACCOUNT_DAILY` are optional secrets. An
 unset secret reaches the app as an empty value, which the settings treat as "use the default"
 (an empty `SITE_URL` stops the job when DEBUG is off). Until a real search provider is

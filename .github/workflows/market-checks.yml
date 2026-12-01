@@ -33,6 +33,8 @@ jobs:
       GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
       MARKET_SEARCH_DAILY_LIMIT: ${{ secrets.MARKET_SEARCH_DAILY_LIMIT }}
       MARKET_MANUAL_PER_ACCOUNT_DAILY: ${{ secrets.MARKET_MANUAL_PER_ACCOUNT_DAILY }}
+      # Brevo (web API) wins over EMAIL_URL when set; GitHub runners could use either.
+      BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
       EMAIL_URL: ${{ secrets.EMAIL_URL }}
       # The sender must be on the email provider's verified domain (as on Render).
       DEFAULT_FROM_EMAIL: ${{ secrets.DEFAULT_FROM_EMAIL }}

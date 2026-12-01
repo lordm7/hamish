@@ -214,6 +214,17 @@ LOGIN_REDIRECT_URL = "dashboard"
 # production must set a real one (email verification is mandatory when DEBUG is off).
 # An empty EMAIL_URL (an unset CI secret) also means the console default.
 globals().update(env.email_url_config(env_or_default("EMAIL_URL", "consolemail://")))
+# SMTP gives up after 10 s, so a blocked or slow mail server never freezes a web worker
+# (gunicorn kills a request after 60 s, which the seller sees as a server error).
+EMAIL_TIMEOUT = 10
+# Brevo sends over HTTPS (its web API). Render's free plan blocks the SMTP ports, so this
+# is how production sends email. When BREVO_API_KEY is set it wins over EMAIL_URL;
+# leave it empty to go back to EMAIL_URL (e.g. Gmail SMTP on a paid plan, or Resend).
+# Free tier: 300 emails a day. The sender (DEFAULT_FROM_EMAIL) must be verified in Brevo.
+BREVO_API_KEY = env_or_default("BREVO_API_KEY", "")
+if BREVO_API_KEY:
+    EMAIL_BACKEND = "anymail.backends.brevo.EmailBackend"
+    ANYMAIL = {"BREVO_API_KEY": BREVO_API_KEY, "REQUESTS_TIMEOUT": 10}
 DEFAULT_FROM_EMAIL = env_or_default("DEFAULT_FROM_EMAIL", "Hamish <noreply@hamish.local>")
 
 AUTH_PASSWORD_VALIDATORS = [

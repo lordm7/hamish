@@ -146,3 +146,35 @@ def test_fake_provider_for_real_sellers_only_in_debug(monkeypatch):
     assert load_settings(monkeypatch)["MARKET_FAKE_FOR_REAL_ACCOUNTS"] is False
     s = load_settings(monkeypatch, DEBUG="true", ADMIN_URL="admin/")
     assert s["MARKET_FAKE_FOR_REAL_ACCOUNTS"] is True
+
+
+# --- Email: Brevo's web API when BREVO_API_KEY is set, else EMAIL_URL ------------------------
+# Render's free plan blocks outgoing SMTP ports (25/465/587), so production sends through
+# Brevo over HTTPS. Switching provider must stay a settings change (no code change).
+
+
+def test_brevo_key_selects_the_brevo_api_backend(monkeypatch):
+    s = load_settings(monkeypatch, BREVO_API_KEY="xkeysib-test", EMAIL_URL="")
+    assert s["EMAIL_BACKEND"] == "anymail.backends.brevo.EmailBackend"
+    assert s["ANYMAIL"]["BREVO_API_KEY"] == "xkeysib-test"
+    # A slow email service must never hold a web worker until gunicorn kills it.
+    assert s["ANYMAIL"]["REQUESTS_TIMEOUT"] == 10
+
+
+def test_brevo_key_wins_over_email_url(monkeypatch):
+    s = load_settings(monkeypatch, BREVO_API_KEY="xkeysib-test",
+                      EMAIL_URL="smtp+tls://a%40b.com:pw@smtp.gmail.com:587")
+    assert s["EMAIL_BACKEND"] == "anymail.backends.brevo.EmailBackend"
+
+
+def test_without_brevo_key_email_url_is_used_with_a_timeout(monkeypatch):
+    s = load_settings(monkeypatch, BREVO_API_KEY="",
+                      EMAIL_URL="smtp+tls://a%40b.com:pw@smtp.gmail.com:587")
+    assert s["EMAIL_BACKEND"] == "django.core.mail.backends.smtp.EmailBackend"
+    assert s["EMAIL_HOST"] == "smtp.gmail.com"
+    assert s["EMAIL_TIMEOUT"] == 10  # SMTP gives up after 10 s instead of hanging
+
+
+def test_no_email_settings_prints_to_the_console(monkeypatch):
+    s = load_settings(monkeypatch, BREVO_API_KEY="", EMAIL_URL="")
+    assert s["EMAIL_BACKEND"] == "django.core.mail.backends.console.EmailBackend"
