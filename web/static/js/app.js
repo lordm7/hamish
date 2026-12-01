@@ -128,3 +128,70 @@
   var root = document.querySelector("[data-settings-tabs]");
   if (root) setup(root);
 })();
+
+/*
+ * Show/hide password: every password field on every page (sign up, sign in, reset and
+ * change password) gets an eye button inside the field, so the seller can check what
+ * they typed (a wrong keyboard language is easy to miss). Plain JavaScript, no library.
+ *
+ * - The button labels come from <body data-show-password / data-hide-password>
+ *   (translated in base.html); aria-pressed tells screen readers the state.
+ * - Without JavaScript the fields work as normal password fields.
+ */
+(function () {
+  "use strict";
+
+  var body = document.body;
+  var SHOW = body.getAttribute("data-show-password") || "Show password";
+  var HIDE = body.getAttribute("data-hide-password") || "Hide password";
+  // Eye (show) and eye with a slash (hide), same style as partials/icon.html.
+  var SVG_START = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
+  var EYE = SVG_START + '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>' +
+    '<circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = SVG_START + '<path d="M9.9 4.2A10 10 0 0 1 12 4c6.5 0 10 8 10 8a17 17 0 0 1-2.2 3.2"/>' +
+    '<path d="M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/>' +
+    '<path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg>';
+
+  function addToggle(input) {
+    if (input.closest(".password-wrap")) return; // already done (e.g. after an HTMX swap)
+    var wrap = document.createElement("span");
+    wrap.className = "password-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    var button = document.createElement("button");
+    button.type = "button"; // never submits the form
+    button.className = "password-toggle";
+    wrap.appendChild(button);
+
+    function render(shown) {
+      button.innerHTML = shown ? EYE_OFF : EYE;
+      button.setAttribute("aria-label", shown ? HIDE : SHOW);
+      button.setAttribute("aria-pressed", shown ? "true" : "false");
+      button.title = shown ? HIDE : SHOW;
+    }
+    button.addEventListener("click", function () {
+      var shown = input.type === "password";
+      input.type = shown ? "text" : "password";
+      render(shown);
+      input.focus();
+    });
+    // Hide the password again before the form is sent, so the browser never keeps it
+    // as plain text (for example in "save form data").
+    if (input.form) {
+      input.form.addEventListener("submit", function () {
+        input.type = "password";
+        render(false);
+      });
+    }
+    render(false);
+  }
+
+  function scan(root) {
+    root.querySelectorAll('input[type="password"]').forEach(addToggle);
+  }
+
+  scan(document);
+  body.addEventListener("htmx:afterSettle", function (event) { scan(event.target); });
+})();

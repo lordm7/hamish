@@ -16,7 +16,7 @@
   {% block extra_head %}{% endblock extra_head %}
 </head>
 {# hx-headers: every HTMX request sends the CSRF token, so hx-post passes Django's CSRF check. #}
-<body class="{% block body_class %}{% endblock body_class %}" data-layout="hamish-base" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body class="{% block body_class %}{% endblock body_class %}" data-layout="hamish-base" data-show-password="{% translate 'Show password' %}" data-hide-password="{% translate 'Hide password' %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
   {% comment %}
   Two frames share this template (docs/design/app-design-system.html):
@@ -49,10 +49,12 @@
       </footer>
     </div>
   </div>
-  <script src="{% static 'js/app.js' %}" defer></script>
   {% else %}
   {% block footer %}{% include "partials/footer.html" %}{% endblock footer %}
   {% endif %}
+  {# Every page: the drawer and settings tabs parts do nothing on public pages; the #}
+  {# show/hide password button is needed on the public sign-up and sign-in pages. #}
+  <script src="{% static 'js/app.js' %}" defer></script>
   {% block extra_body %}{% endblock extra_body %}
 </body>
 </html>
