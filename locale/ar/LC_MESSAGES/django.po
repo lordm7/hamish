@@ -2606,9 +2606,6 @@ msgstr "انتهت صلاحية اتصالك بـ %(store)s، لذلك لا تت
 msgid "Connecting your Salla store directly isn't available yet. For now, add your products from a file: fill in our Excel template and import it."
 msgstr "ربط متجرك في سلة مباشرةً غير متاح حاليًا. أضف منتجاتك الآن من ملف: املأ قالب إكسل الخاص بنا ثم استورده."
 
-msgid "Import products from a file"
-msgstr "استيراد المنتجات من ملف"
-
 msgid "Only the account owner can connect a store."
 msgstr "فقط مالك الحساب يستطيع ربط متجر."
 

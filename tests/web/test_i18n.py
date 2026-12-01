@@ -401,3 +401,18 @@ def test_mixed_direction_amounts_wrapped():
         f"Found {len(unwrapped)} unwrapped amounts on Arabic pages: "
         f"{unwrapped[:10]}"
     )
+
+
+def test_po_file_has_no_duplicate_entries():
+    """Linux msgfmt (compilemessages in the Docker build) refuses a .po file with the same
+    msgid twice, which fails the deploy; the Windows helper script does not notice."""
+    import re
+    from collections import Counter
+    from pathlib import Path
+
+    po = Path(__file__).resolve().parents[2] / "locale" / "ar" / "LC_MESSAGES" / "django.po"
+    text = po.read_text(encoding="utf-8")
+    # One key per entry: optional msgctxt + msgid (the header's empty msgid is skipped).
+    keys = re.findall(r'^(?:msgctxt "(.*)"\n)?msgid "(.+)"$', text, flags=re.MULTILINE)
+    duplicates = [key for key, count in Counter(keys).items() if count > 1]
+    assert not duplicates, f"Duplicate entries in django.po: {duplicates}"
