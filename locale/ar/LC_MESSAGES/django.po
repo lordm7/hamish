@@ -1788,8 +1788,23 @@ msgstr "إذا أُضيفت قراءة الفواتير، تُحذف الفات�
 msgid "Where your data is processed"
 msgstr "أين تُعالَج بياناتك"
 
-msgid "Our hosting and email providers may be outside Saudi Arabia. Before real users join, we will apply the safeguards the Saudi data protection rules require for such transfers, and we will list the providers here."
-msgstr "قد يكون مزوّدا الاستضافة والبريد الإلكتروني خارج المملكة العربية السعودية. قبل انضمام مستخدمين حقيقيين سنطبّق الضمانات التي تشترطها قواعد حماية البيانات السعودية لمثل هذا النقل، وسنذكر المزوّدين هنا."
+msgid "Hamish runs on the services below. Your data is stored in Germany, outside Saudi Arabia. Each provider receives only what it needs to do its job."
+msgstr "يعمل هامش على الخدمات التالية. تُخزَّن بياناتك في ألمانيا، أي خارج المملكة العربية السعودية. ولا يتلقى كل مزوّد إلا ما يحتاجه لأداء عمله."
+
+msgid "Runs the Hamish website. Servers in Frankfurt, Germany."
+msgstr "يشغّل موقع هامش. خوادمه في فرانكفورت بألمانيا."
+
+msgid "Stores the database with your account and business data. Servers in Frankfurt, Germany (on Amazon Web Services)."
+msgstr "يخزّن قاعدة البيانات التي تضم حسابك وبيانات تجارتك. خوادمه في فرانكفورت بألمانيا (على خدمات أمازون السحابية)."
+
+msgid "Sends our account emails (such as confirming your email address), so it receives your email address and the message."
+msgstr "يرسل رسائل الحساب (مثل تأكيد بريدك الإلكتروني)، لذلك يتلقى بريدك الإلكتروني ونص الرسالة."
+
+msgid "Only when the market check is switched on: receives your product's public details (name, brand, model, barcode) to find competitor prices. Never your costs, prices, sales or anything about you or your customers."
+msgstr "فقط عند تشغيل فحص السوق: يتلقى البيانات العامة لمنتجك (الاسم والعلامة التجارية والطراز والباركود) للبحث عن أسعار المنافسين. ولا يتلقى أبدًا تكاليفك أو أسعارك أو مبيعاتك أو أي شيء عنك أو عن عملائك."
+
+msgid "These transfers rely on each provider's data protection terms. The safeguards the Saudi Personal Data Protection Law requires for transfers abroad will be confirmed with a lawyer before public launch."
+msgstr "يستند هذا النقل إلى شروط حماية البيانات لدى كل مزوّد. وسيُراجَع مع محامٍ قبل الإطلاق العام ما يشترطه نظام حماية البيانات الشخصية السعودي من ضمانات للنقل إلى الخارج."
 
 msgid "Your rights"
 msgstr "حقوقك"

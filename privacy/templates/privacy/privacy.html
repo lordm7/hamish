@@ -46,7 +46,27 @@ Marked as a draft until a lawyer has confirmed the wording.
   </dl>
 
   <h2 class="privacy-h2">{% translate "Where your data is processed" %}</h2>
-  <p class="privacy-text">{% translate "Our hosting and email providers may be outside Saudi Arabia. Before real users join, we will apply the safeguards the Saudi data protection rules require for such transfers, and we will list the providers here." %}</p>
+  <p class="privacy-text">{% translate "Hamish runs on the services below. Your data is stored in Germany, outside Saudi Arabia. Each provider receives only what it needs to do its job." %}</p>
+  {# Provider names stay in Latin script inside <bdi> (they are company names, not UI words), so they are not part of the translated sentences. #}
+  <dl class="privacy-grid">
+    <div class="panel">
+      <dt class="font-semibold"><bdi>Render</bdi></dt>
+      <dd class="text-sm text-ink-soft">{% translate "Runs the Hamish website. Servers in Frankfurt, Germany." %}</dd>
+    </div>
+    <div class="panel">
+      <dt class="font-semibold"><bdi>Neon</bdi></dt>
+      <dd class="text-sm text-ink-soft">{% translate "Stores the database with your account and business data. Servers in Frankfurt, Germany (on Amazon Web Services)." %}</dd>
+    </div>
+    <div class="panel">
+      <dt class="font-semibold"><bdi>Google</bdi></dt>
+      <dd class="text-sm text-ink-soft">{% translate "Sends our account emails (such as confirming your email address), so it receives your email address and the message." %}</dd>
+    </div>
+    <div class="panel">
+      <dt class="font-semibold"><bdi>Google Gemini</bdi></dt>
+      <dd class="text-sm text-ink-soft">{% translate "Only when the market check is switched on: receives your product's public details (name, brand, model, barcode) to find competitor prices. Never your costs, prices, sales or anything about you or your customers." %}</dd>
+    </div>
+  </dl>
+  <p class="privacy-text">{% translate "These transfers rely on each provider's data protection terms. The safeguards the Saudi Personal Data Protection Law requires for transfers abroad will be confirmed with a lawyer before public launch." %}</p>
 
   <h2 class="privacy-h2">{% translate "Your rights" %}</h2>
   <p class="privacy-text">{% translate "You can download everything we hold about your account, and you can delete your account and all its data, at any time from Settings. Deletion is permanent; we keep only an anonymous count that a deletion happened." %}</p>
