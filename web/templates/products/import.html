@@ -19,7 +19,7 @@ Context: form (ProductImportForm).
       <legend class="card-title float-start w-full">{% translate "How it works" %}</legend>
       <ol class="clear-both mt-4 flex flex-col gap-3 list-decimal ps-5">
         <li>{% translate "Download the Excel template. It has one row of column headers." %} <a class="font-semibold" href="{% url 'product_import_template' %}">{% translate "Download the template" %}</a></li>
-        <li>{% translate "Add one row per product. A SKU and a name are required. A selling price in a channel's column lists the product there." %}</li>
+        <li>{% translate "Add one row per product. A SKU and a name are required. A selling price in a channel's column lists the product there." %} {% translate "If you ship orders yourself, put what one order costs you to ship in the shipping column (0 if the customer pays)." %}</li>
         <li>{% translate "Upload the file here. Excel (.xlsx), CSV and PDF are accepted, up to 1000 products and 2 MB." %}</li>
         <li>{% translate "Check the preview. Rows with a problem are skipped and the reason is shown next to them." %}</li>
       </ol>

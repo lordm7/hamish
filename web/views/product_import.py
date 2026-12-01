@@ -122,6 +122,7 @@ class ProductImportPreviewView(AccountRequiredMixin, View):
                         values=product_values(row),
                         listing_prices=row.price_by_channel(),
                         cost=row.cost(),
+                        own_shipping=row.shipping(),
                     )
         except IntegrityError:
             # Another window added one of these SKUs after the preview. Nothing was saved.

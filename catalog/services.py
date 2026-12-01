@@ -636,12 +636,15 @@ def dashboard_summary(rows) -> dict:
 # --- Adding products (quick add and file import share this) -------------------------
 
 
-def create_product(account, *, values, listing_prices, cost=None, today=None):
+def create_product(account, *, values, listing_prices, cost=None, own_shipping=None,
+                   today=None):
     """Save a new product, its channel listings and optionally its first cost.
 
     `values` holds the product's text fields (name_en, name_ar, sku, barcode, brand,
     asin, noon_sku). `listing_prices` maps a channel code (e.g. "noon") to the selling
-    price in SAR, VAT included. `cost` is the purchase cost in SAR, or None. The
+    price in SAR, VAT included. `cost` is the purchase cost in SAR, or None.
+    `own_shipping` is what one order costs the seller to ship (every listing gets it),
+    or None when not entered. The
     caller checks the input (forms or catalog.importing); this function only saves it,
     inside one transaction, so a failure leaves no half-made product behind.
     """
@@ -652,6 +655,7 @@ def create_product(account, *, values, listing_prices, cost=None, today=None):
             Listing.objects.create(
                 account=account, product=product,
                 channel=Channel.objects.get(code=code), price=price,
+                own_shipping=own_shipping,
             )
         if cost is not None:
             # The import only knows the purchase price; the other parts are zero.

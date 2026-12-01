@@ -205,3 +205,29 @@ def test_template_round_trips_through_the_reader():
     # Only the header row: the template has no product, so reading it is an error.
     with pytest.raises(ImportFileError, match="no products"):
         parse_rows(table)
+
+
+# --- Shipping per order (2026-12-01) ------------------------------------------------------
+
+
+def test_shipping_column_empty_zero_and_amount():
+    rows = parse([
+        ["SKU", "Name (English)", "Shipping per order (SAR)", "noon price (SAR)"],
+        ["S-1", "Cream", "", 89],     # not entered
+        ["S-2", "Serum", "0", 99],    # the customer pays shipping
+        ["S-3", "Mist", "18.5", 95],
+    ])
+    assert [row.ok for row in rows] == [True, True, True]
+    assert [row.shipping() for row in rows] == [None, Decimal("0"), Decimal("18.5")]
+
+
+def test_shipping_column_arabic_header_and_negative_is_an_error():
+    rows = parse([["رمز المنتج", "الاسم بالعربية", "تكلفة الشحن"], ["S-4", "كريم", "-5"]])
+    assert rows[0].values["shipping"] == "-5"
+    assert not rows[0].ok
+
+
+def test_template_has_the_shipping_column():
+    sheet = openpyxl.load_workbook(io.BytesIO(template_workbook())).active
+    headers = [cell.value for cell in sheet[1]]
+    assert "Shipping per order (SAR)" in headers

@@ -2406,6 +2406,9 @@ msgstr "%(column)s ليس رقمًا."
 msgid "%(column)s must be more than 0."
 msgstr "يجب أن يكون %(column)s أكبر من 0."
 
+msgid "%(column)s cannot be negative."
+msgstr "لا يمكن أن يكون %(column)s أقل من 0."
+
 msgid "Your own code for this product. It must be unique."
 msgstr "رمزك الخاص بهذا المنتج. يجب أن يكون فريدًا."
 
@@ -2780,3 +2783,6 @@ msgstr "لم تُدخل تكلفة الشحن، لذلك لا يحسب هذا ا
 
 msgid "If you ship the order yourself, what one order costs you to ship. Enter 0 if the customer pays for shipping."
 msgstr "إذا كنت تشحن الطلب بنفسك، فكم يكلّفك شحن طلب واحد. أدخل 0 إذا كان العميل يدفع الشحن."
+
+msgid "If you ship orders yourself, put what one order costs you to ship in the shipping column (0 if the customer pays)."
+msgstr "إذا كنت تشحن الطلبات بنفسك، فاكتب في عمود الشحن ما يكلّفك شحن طلب واحد (0 إذا كان العميل يدفع الشحن)."

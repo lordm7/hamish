@@ -43,6 +43,10 @@ COLUMNS = (
     ("barcode", "Barcode", ("الباركود",)),
     ("brand", "Brand", ("الماركة",)),
     ("cost", "Cost (SAR)", ("cost sar", "التكلفة")),
+    # What the seller pays to ship one order themselves (same for each channel in the
+    # row). Empty = not entered (the profit shows "at most"); 0 = the customer pays.
+    ("shipping", "Shipping per order (SAR)", ("shipping", "shipping sar",
+                                              "shipping per order", "تكلفة الشحن")),
     ("amazon_price", "Amazon.sa price (SAR)", ("amazon price", "amazon sa price",
                                                "amazon.sa price", "سعر أمازون")),
     ("asin", "Amazon ASIN", ("asin",)),
@@ -52,7 +56,9 @@ COLUMNS = (
 LABELS = {key: label for key, label, _aliases in COLUMNS}
 # Which price column lists the product on which channel (channel codes from catalog.Channel).
 PRICE_CHANNELS = {"amazon_price": "amazon_sa", "noon_price": "noon"}
-MONEY_KEYS = ("cost", "amazon_price", "noon_price")
+MONEY_KEYS = ("cost", "shipping", "amazon_price", "noon_price")
+# Money columns where 0 is a real answer (a price must be more than 0).
+ZERO_OK_KEYS = ("cost", "shipping")
 # Longest text each column may hold (the database columns are this long too).
 MAX_LENGTHS = {"name_en": 200, "name_ar": 200, "sku": 64, "barcode": 64, "brand": 120,
                "asin": 20, "noon_sku": 64}
@@ -90,6 +96,10 @@ class ImportRow:
     def cost(self):
         """The cost as a Decimal, or None when the row has no cost."""
         return parse_money(self.values["cost"]) if self.values.get("cost") else None
+
+    def shipping(self):
+        """Shipping per order as a Decimal, or None when the cell is empty (not entered)."""
+        return parse_money(self.values["shipping"]) if self.values.get("shipping") else None
 
 
 # --- Reading the file -----------------------------------------------------------------
@@ -256,7 +266,10 @@ def _validate(values):
         except ValueError:
             errors.append(_("%(column)s is not a number.") % {"column": LABELS[key]})
             continue
-        if key != "cost" and amount <= Decimal("0"):
+        if key in ZERO_OK_KEYS:
+            if amount < Decimal("0"):
+                errors.append(_("%(column)s cannot be negative.") % {"column": LABELS[key]})
+        elif amount <= Decimal("0"):
             errors.append(_("%(column)s must be more than 0.") % {"column": LABELS[key]})
     return errors
 

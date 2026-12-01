@@ -154,3 +154,24 @@ def test_template_download_is_an_excel_file(seller):
     assert response.status_code == 200
     assert "attachment" in response["Content-Disposition"]
     assert response.content[:2] == b"PK"  # an .xlsx file is a zip archive
+
+
+def test_confirm_saves_shipping_on_every_listing(seller):
+    client, account, _ = seller
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.append(["SKU", "Name (English)", "Shipping per order (SAR)",
+                  "Amazon.sa price (SAR)", "noon price (SAR)"])
+    sheet.append(["SH-1", "Cream", "15", 99, 95])
+    sheet.append(["SH-2", "Serum", "", 89, ""])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    client.post(reverse("product_import"),
+                {"file": SimpleUploadedFile("p.xlsx", buffer.getvalue())})
+    client.post(reverse("product_import_preview"))
+
+    from catalog.models import Listing
+
+    listings = Listing.objects.for_account(account)
+    assert {lst.own_shipping for lst in listings.filter(product__sku="SH-1")} == {Decimal("15")}
+    assert listings.get(product__sku="SH-2").own_shipping is None  # empty = not entered
